@@ -29,6 +29,7 @@ pub struct Step<const K: usize> {
 }
 
 impl<const K: usize> Step<K> {
+    #[must_use]
     pub fn new(
         index: usize,
         drift: Drift<K>,
@@ -49,30 +50,37 @@ impl<const K: usize> Step<K> {
         }
     }
 
+    #[must_use]
     pub fn index(&self) -> usize {
         self.index
     }
 
+    #[must_use]
     pub fn drift(&self) -> &Drift<K> {
         &self.drift
     }
 
+    #[must_use]
     pub fn elapsed(&self) -> Duration {
         self.elapsed
     }
 
+    #[must_use]
     pub fn last(&self) -> bool {
         self.last
     }
 
+    #[must_use]
     pub fn frozen(&self) -> bool {
         self.frozen
     }
 
+    #[must_use]
     pub fn sizes(&self) -> &[u64; K] {
         &self.sizes
     }
 
+    #[must_use]
     pub fn reassignment(&self) -> f64 {
         self.reassignment
     }

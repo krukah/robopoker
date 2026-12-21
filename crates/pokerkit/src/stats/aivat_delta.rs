@@ -12,22 +12,27 @@ pub struct AivatDelta {
 }
 
 impl AivatDelta {
+    #[must_use]
     pub fn series(&self) -> &[Utility] {
         &self.series
     }
 
+    #[must_use]
     pub fn won(&self) -> Utility {
         self.won
     }
 
+    #[must_use]
     pub fn stderr(&self) -> Utility {
         self.stderr
     }
 
+    #[must_use]
     pub fn reduction(&self) -> f32 {
         self.reduction
     }
 
+    #[must_use]
     pub fn pvalue(&self) -> f32 {
         self.pvalue
     }

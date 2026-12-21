@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use super::*;
 
 /// Process-wide interrupt handling and duration parsing.
@@ -9,22 +7,13 @@ impl Signals {
     /// Table-name component that isolates training-derived (`regime!`) tables by player count, so a
     /// compile-time `N` change can never address another game's
     /// blueprint/epoch/staging/snapshot/fingerprint tables regardless of the runtime regime.
+    #[must_use]
     pub const fn players_suffix() -> &'static str {
         match N {
             2 => "",
             6 => "_6max",
             _ => panic!("add a players_suffix arm for this N"),
         }
-    }
-
-    const fn pick<const N: usize>(idx: [usize; N]) -> [(Chips, Chips); N] {
-        let mut r = [(0, 0); N];
-        let mut i = 0;
-        while i < N {
-            r[i] = RAISES[idx[i]];
-            i += 1;
-        }
-        r
     }
 
     /// Register Ctrl+C handler for immediate (non-graceful) termination.

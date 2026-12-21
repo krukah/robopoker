@@ -7,7 +7,6 @@ use parlor::records::{Hand as HandRecord, Participant, Play};
 use pokerkit::*;
 
 /// Bulk data access for evaluation queries.
-#[allow(async_fn_in_trait)]
 pub trait EvaluationRepository {
     async fn eval_hands(&self, user: ID<Member>, limit: i64, offset: i64) -> Result<Vec<ID<HandRecord>>, PgErr>;
     async fn eval_bundle(&self, hand: ID<HandRecord>) -> Result<(HandRecord, Vec<Participant>, Vec<Play>), PgErr>;

@@ -8,10 +8,12 @@ pub struct ApiDecision {
 }
 
 impl ApiDecision {
+    #[must_use]
     pub fn edge(&self) -> Edge {
         self.edge
     }
 
+    #[must_use]
     pub fn mass(&self) -> f32 {
         self.mass
     }

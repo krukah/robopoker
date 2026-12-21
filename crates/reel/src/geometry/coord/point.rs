@@ -8,14 +8,17 @@ pub struct Point {
 }
 
 impl Point {
+    #[must_use]
     pub fn new(x: f64, y: f64) -> Self {
         Self { x, y }
     }
 
+    #[must_use]
     pub fn x(&self) -> f64 {
         self.x
     }
 
+    #[must_use]
     pub fn y(&self) -> f64 {
         self.y
     }

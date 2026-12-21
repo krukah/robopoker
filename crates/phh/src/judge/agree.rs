@@ -24,6 +24,7 @@ pub struct Verdict {
 
 impl Verdict {
     /// Scores one spot against a strategy's distribution over edges.
+    #[must_use]
     pub fn new(spot: &Spot, policy: &Policy) -> Option<Self> {
         Some(Self {
             street: spot.street(),
@@ -34,31 +35,37 @@ impl Verdict {
         })
     }
 
+    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
 
     /// The edge Pluribus's action snapped to.
+    #[must_use]
     pub fn played(&self) -> Edge {
         self.played
     }
 
     /// The edge our blueprint would have taken.
+    #[must_use]
     pub fn chosen(&self) -> Edge {
         self.chosen
     }
 
     /// Our probability on the action actually played.
+    #[must_use]
     pub fn likelihood(&self) -> Probability {
         self.likelihood
     }
 
+    #[must_use]
     pub fn agrees(&self) -> bool {
         self.played() == self.chosen()
     }
 }
 
 impl Verdict {
+    #[must_use]
     pub fn choices(&self) -> usize {
         self.choices
     }

@@ -35,7 +35,6 @@ impl Handlers {
 
     /// actix's `web::Query<HashMap>` is an opaque extractor, so the hasher
     /// parameter would not propagate usefully.
-    #[allow(clippy::implicit_hasher)]
     pub async fn enter(
         casino: web::Data<Casino>,
         tokens: web::Data<bouncer::Crypto>,

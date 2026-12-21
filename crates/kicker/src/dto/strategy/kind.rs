@@ -15,6 +15,7 @@ impl Kind {
     /// Wire-format label, also used as the route segment and the FE
     /// provenance strip. Single source of truth so client and server
     /// agree.
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Blueprint => "blueprint",
@@ -26,6 +27,7 @@ impl Kind {
     /// Project a cube [`pokerkit::Config`] onto its route corner. `dirac` is
     /// post-processing on top of any of these — it doesn't pick a
     /// kind, it transforms the resulting distribution client-side.
+    #[must_use]
     pub fn from_config(config: Config) -> Self {
         match (config.depth(), config.world()) {
             (false, false) => Self::Blueprint,

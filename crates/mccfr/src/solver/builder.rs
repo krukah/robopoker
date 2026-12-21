@@ -52,25 +52,30 @@ where
     ///
     /// Only complete once the iterator has returned `None`; called mid-iteration
     /// it yields a partial witness tree.
+    #[must_use]
     pub fn finish(self) -> Tree<N::F> {
         self.tree
     }
 
     /// Inspect the tree mid-construction without consuming the builder.
+    #[must_use]
     pub fn tree(&self) -> &Tree<N::F> {
         &self.tree
     }
 
     /// Nodes in the tree so far.
+    #[must_use]
     pub fn len(&self) -> usize {
         self.tree().n()
     }
 
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.tree().n() == 0
     }
 
     /// Branches still awaiting exploration.
+    #[must_use]
     pub fn pending(&self) -> usize {
         self.todo().len()
     }
@@ -96,6 +101,7 @@ where
     }
 
     /// Iterate to completion and return the finished tree.
+    #[must_use]
     pub fn build(mut self) -> Tree<N::F> {
         while self.next().is_some() {}
         self.finish()

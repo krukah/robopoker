@@ -222,7 +222,7 @@ impl Benchmark {
                 self.rival().service(),
                 self.variant().label(),
                 epoch,
-                i64::try_from(chips.hands()).expect("hand count fits in i64"),
+                chips.hands() as i64,
                 chips.rate(),
                 chips.confidence(),
                 chips.stddev(),

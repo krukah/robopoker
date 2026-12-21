@@ -11,6 +11,7 @@ pub struct Ledger {
 }
 
 impl Ledger {
+    #[must_use]
     pub fn new(pot: Chips, call: Chips, stacks: [Chips; N], effective: Chips) -> Self {
         Self {
             pot,
@@ -20,18 +21,22 @@ impl Ledger {
         }
     }
 
+    #[must_use]
     pub fn pot(&self) -> Chips {
         self.pot
     }
 
+    #[must_use]
     pub fn call(&self) -> Chips {
         self.call
     }
 
+    #[must_use]
     pub fn stacks(&self) -> [Chips; N] {
         self.stacks
     }
 
+    #[must_use]
     pub fn effective(&self) -> Chips {
         self.effective
     }

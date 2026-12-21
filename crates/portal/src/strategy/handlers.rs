@@ -24,7 +24,7 @@ impl Handlers {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::unused_async,
         clippy::unused_async_trait_impl,
         reason = "actix-web route handlers must return a future"
@@ -68,7 +68,7 @@ impl Handlers {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::unused_async,
         clippy::unused_async_trait_impl,
         reason = "actix-web route handlers must return a future"
@@ -77,7 +77,7 @@ impl Handlers {
         Handlers::posterior(&req, |r| api.range(r))
     }
 
-    #[allow(
+    #[expect(
         clippy::unused_async,
         clippy::unused_async_trait_impl,
         reason = "actix-web route handlers must return a future"

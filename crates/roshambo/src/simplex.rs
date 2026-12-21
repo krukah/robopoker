@@ -11,6 +11,7 @@ use pokerkit::*;
 pub struct Simplex([Probability; 3]);
 
 impl Simplex {
+    #[must_use]
     pub fn cartesian(&self) -> (f32, f32) {
         let [_, p, s] = self.0;
         let x = p + 0.5 * s;
@@ -18,6 +19,7 @@ impl Simplex {
         (x, y)
     }
 
+    #[must_use]
     pub fn coords(&self) -> [Probability; 3] {
         self.0
     }

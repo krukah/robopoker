@@ -19,19 +19,23 @@ const _: () = assert!(N > 2 || std::mem::size_of::<Field>() == 0, "heads-up Fiel
 impl Field {
     /// Constructs a field. Multiway asserts the acting player is live; at
     /// heads-up the payload is discarded (zero slots).
+    #[must_use]
     pub const fn new(live: Live, hero: Position) -> Self {
         debug_assert!(SLOTS == 0 || live.contains(hero), "hero must be live to act");
         Self([(live, hero); SLOTS])
     }
     /// The button-anchored live set (all players heads-up).
+    #[must_use]
     pub fn live(&self) -> Live {
         self.0.first().map_or_else(|| (0..N).collect(), |&(live, _)| live)
     }
     /// The acting player's offset from the button (0 heads-up).
+    #[must_use]
     pub fn hero(&self) -> Position {
         self.0.first().map_or(0, |&(_, hero)| hero)
     }
     /// Number of players still live.
+    #[must_use]
     pub fn count(&self) -> usize {
         self.0.first().map_or(N, |&(live, _)| live.count())
     }
@@ -39,17 +43,16 @@ impl Field {
 
 impl From<Field> for i32 {
     fn from(field: Field) -> Self {
-        field.0.first().map_or(0, |&(live, hero)| {
-            i32::try_from(hero).expect("seat index fits i32") << 16 | i32::from(u16::from(live))
-        })
+        field
+            .0
+            .first()
+            .map_or(0, |&(live, hero)| (hero as i32) << 16 | i32::from(u16::from(live)))
     }
 }
 
 impl From<i32> for Field {
     fn from(bits: i32) -> Self {
-        let [lo, hi, ..] = bits.to_le_bytes();
-        let hero = Position::try_from(bits >> 16).expect("non-negative seat index");
-        Self::new(Live::from(u16::from_le_bytes([lo, hi])), hero)
+        Self::new(Live::from(bits as u16), (bits >> 16) as Position)
     }
 }
 
@@ -64,6 +67,7 @@ impl<const P: usize> GameN<P> {
     /// chance/terminal node (no actor) `hero` falls back to the lowest live seat, so the
     /// invariant `hero ∈ live` holds and callers on a degenerate node never panic; such fields
     /// are never used for lookup.
+    #[must_use]
     pub fn field(&self) -> Field {
         if SLOTS == 0 {
             return Field::default();

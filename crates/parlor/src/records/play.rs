@@ -15,6 +15,7 @@ pub struct Play {
 }
 
 impl Play {
+    #[must_use]
     pub fn new(hand: ID<Hand>, seq: Epoch, player: Option<ID<Member>>, action: Action, elapsed: Option<i32>) -> Self {
         Self {
             seq,
@@ -25,22 +26,27 @@ impl Play {
         }
     }
 
+    #[must_use]
     pub fn seq(&self) -> Epoch {
         self.seq
     }
 
+    #[must_use]
     pub fn hand(&self) -> ID<Hand> {
         self.hand
     }
 
+    #[must_use]
     pub fn player(&self) -> Option<ID<Member>> {
         self.player
     }
 
+    #[must_use]
     pub fn action(&self) -> Action {
         self.action
     }
 
+    #[must_use]
     pub fn elapsed(&self) -> Option<i32> {
         self.elapsed
     }

@@ -12,16 +12,19 @@ pub struct Hand(u64);
 
 impl Hand {
     /// The empty hand containing no cards.
+    #[must_use]
     pub fn empty() -> Self {
         Self(0)
     }
     /// Union of two hands. Allows overlap (idempotent).
+    #[must_use]
     pub fn or(lhs: Self, rhs: Self) -> Self {
         lhs + rhs
     }
     /// Union of two disjoint hands. Panics if hands overlap. Distinct
     /// from `Add::add` (which is bitwise OR with no disjointness check).
-    #[allow(clippy::should_implement_trait)]
+    #[expect(clippy::should_implement_trait, reason = "disjoint union, distinct from Add's unchecked bitwise OR")]
+    #[must_use]
     pub fn add(lhs: Self, rhs: Self) -> Self {
         debug_assert_eq!((lhs.0 & rhs.0), 0);
         lhs + rhs
@@ -32,6 +35,7 @@ impl Hand {
         Self(self.0 ^ Self::mask())
     }
     /// Number of cards in the hand.
+    #[must_use]
     pub fn size(&self) -> usize {
         self.0.count_ones() as usize
     }
@@ -43,6 +47,7 @@ impl Hand {
         Self::from(this & mask)
     }
     /// Lowest rank in the hand, if non-empty.
+    #[must_use]
     pub fn min_rank(&self) -> Option<Rank> {
         match self.size() {
             0 => None,
@@ -50,6 +55,7 @@ impl Hand {
         }
     }
     /// Highest rank in the hand, if non-empty.
+    #[must_use]
     pub fn max_rank(&self) -> Option<Rank> {
         match self.size() {
             0 => None,
@@ -63,14 +69,17 @@ impl Hand {
         self.0 &= mask;
     }
     /// Tests whether the hand contains a specific card.
+    #[must_use]
     pub fn contains(&self, card: &Card) -> bool {
         self.0 & (1 << u8::from(*card)) != 0
     }
     /// Tests whether two hands share any cards.
+    #[must_use]
     pub fn overlaps(a: &Hand, b: &Hand) -> bool {
         a.0 & b.0 != 0
     }
     /// Returns the cards in random order.
+    #[must_use]
     pub fn shuffle(&self) -> Vec<Card> {
         use rand::seq::SliceRandom;
         let ref mut rng = rand::rng();
@@ -80,42 +89,44 @@ impl Hand {
     }
     /// Collapses suit information into a 13-bit rank bitmask — one bit per
     /// rank present. Pure bit manipulation, no iteration.
+    #[must_use]
     pub fn ranks(&self) -> u16 {
         let mut x = self.0;
         x |= x >> 1;
         x |= x >> 2;
-        x &= 0x1_1111_1111_1111;
+        x &= 0x1111111111111;
         let mut y = 0u64;
-        y |= x & 0b0_0000_0000_0001;
-        y |= (x >> 3) & 0b0_0000_0000_0010;
-        y |= (x >> 6) & 0b0_0000_0000_0100;
-        y |= (x >> 9) & 0b0_0000_0000_1000;
-        y |= (x >> 12) & 0b0_0000_0001_0000;
-        y |= (x >> 15) & 0b0_0000_0010_0000;
-        y |= (x >> 18) & 0b0_0000_0100_0000;
-        y |= (x >> 21) & 0b0_0000_1000_0000;
-        y |= (x >> 24) & 0b0_0001_0000_0000;
-        y |= (x >> 27) & 0b0_0010_0000_0000;
-        y |= (x >> 30) & 0b0_0100_0000_0000;
-        y |= (x >> 33) & 0b0_1000_0000_0000;
-        y |= (x >> 36) & 0b1_0000_0000_0000;
-        u16::try_from(y).expect("13 rank bits fit u16")
+        y |= x & 0b_0000000000001;
+        y |= (x >> 03) & 0b_0000000000010;
+        y |= (x >> 06) & 0b_0000000000100;
+        y |= (x >> 09) & 0b_0000000001000;
+        y |= (x >> 12) & 0b_0000000010000;
+        y |= (x >> 15) & 0b_0000000100000;
+        y |= (x >> 18) & 0b_0000001000000;
+        y |= (x >> 21) & 0b_0000010000000;
+        y |= (x >> 24) & 0b_0000100000000;
+        y |= (x >> 27) & 0b_0001000000000;
+        y |= (x >> 30) & 0b_0010000000000;
+        y |= (x >> 33) & 0b_0100000000000;
+        y |= (x >> 36) & 0b_1000000000000;
+        y as u16
     }
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(not(feature = "shortdeck"))]
     pub const fn mask() -> u64 {
-        0x000F_FFFF_FFFF_FFFF
+        0x000FFFFFFFFFFFFF
     }
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(feature = "shortdeck")]
+    #[must_use]
     pub const fn mask() -> u64 {
-        0x000F_FFFF_FFFF_0000
+        0x000FFFFFFFFF0000
     }
 }
 
 /// Yields cards lowest to highest index (2c → As), popping the lowest set bit
 /// until the hand is empty.
-#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl Iterator for Hand {
     type Item = Card;
 
@@ -123,7 +134,7 @@ impl Iterator for Hand {
         if self.size() == 0 {
             None
         } else {
-            let card = u8::try_from(self.0.trailing_zeros()).expect("bit index < 64");
+            let card = self.0.trailing_zeros() as u8;
             let card = Card::from(card);
             self.remove(card);
             Some(card)
@@ -193,7 +204,6 @@ impl TryFrom<&str> for Hand {
 impl std::ops::Add<Self> for Hand {
     type Output = Self;
 
-    #[allow(clippy::suspicious_arithmetic_impl)]
     fn add(self, other: Self) -> Self {
         // A Hand is a bitset, so union is bitwise OR.
         Self(self.0 | other.0)

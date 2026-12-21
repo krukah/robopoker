@@ -92,7 +92,6 @@ impl Remote {
     }
 
     /// The `policy.accumulated` map of a `/strategy` reply, unparseable edges dropped.
-    #[allow(clippy::cast_possible_truncation, reason = "probabilities are f32 on our side of the wire")]
     pub fn accumulated(reply: &serde_json::Value) -> Policy {
         reply
             .get("policy")

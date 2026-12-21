@@ -5,6 +5,7 @@ use pokerkit::*;
 pub struct RpsNash;
 
 impl RpsNash {
+    #[must_use]
     pub fn policy(edge: RpsEdge) -> Probability {
         match edge {
             RpsEdge::R | RpsEdge::P => 0.4,

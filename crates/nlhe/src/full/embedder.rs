@@ -58,18 +58,18 @@ mod tests {
 
     #[test]
     fn rows_fill_the_inputs() {
-        for (_, info) in NlheEmbedder::infos() {
+        NlheEmbedder::infos().into_iter().for_each(|(_, info)| {
             let row = NlheEmbedder.features(&info).into_iter().collect::<Vec<_>>();
             assert_eq!(row.len(), NlheEmbedder.inputs(), "{info:?}");
             assert!(row.iter().all(|x| x.is_finite() && (-1. ..=1.).contains(x)), "{row:?}");
-        }
+        });
     }
 
     #[test]
     fn turns_agree_with_the_game() {
-        for (game, info) in NlheEmbedder::infos() {
-            assert_eq!(NlheEmbedder.turn(&info), NlheTurn::from(game.turn()));
-        }
+        NlheEmbedder::infos()
+            .into_iter()
+            .for_each(|(game, info)| assert_eq!(NlheEmbedder.turn(&info), NlheTurn::from(game.turn())));
     }
 
     #[test]

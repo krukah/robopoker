@@ -24,6 +24,7 @@ where
     /// epoch, so trees needing independent sampling must get distinct ids.
     /// [`Solver::batch`] passes the `par_iter` index; single-tree tests can pass
     /// anything.
+    #[must_use]
     pub fn new(id: usize) -> Self {
         Self {
             id,
@@ -31,10 +32,12 @@ where
         }
     }
     /// Number of nodes in the tree.
+    #[must_use]
     pub fn n(&self) -> usize {
         self.graph().node_count()
     }
     /// The tree's batch-local identifier (see [`Tree::new`]).
+    #[must_use]
     pub fn id(&self) -> usize {
         self.id
     }
@@ -43,6 +46,7 @@ where
         self.graph().node_indices().map(|n| self.at(n))
     }
     /// Reference to the underlying petgraph `DiGraph`.
+    #[must_use]
     pub fn graph(&self) -> &petgraph::graph::DiGraph<(GameOf<F>, F), EdgeOf<F>> {
         &self.graph
     }
@@ -50,6 +54,7 @@ where
         &mut self.graph
     }
     /// get a Node by index
+    #[must_use]
     pub fn at(&self, index: petgraph::graph::NodeIndex) -> Node<'_, F> {
         Node::from(index, self)
     }
@@ -66,6 +71,7 @@ where
         self.at(tail)
     }
     /// group non-leaf Nodes by Info into `InfoSets`
+    #[must_use]
     pub fn partition(self) -> crate::FxHashMap<F, InfoSet<F>> {
         let tree = std::sync::Arc::new(self);
         let mut info = crate::FxHashMap::default();
@@ -78,6 +84,7 @@ where
     }
 
     /// Nodes in BFS order — parents before children, for top-down traversal.
+    #[must_use]
     pub fn bfs(&self) -> Vec<NodeIndex> {
         use petgraph::visit::Walker;
         petgraph::visit::Bfs::new(self.graph(), NodeIndex::new(0))
@@ -85,6 +92,7 @@ where
             .collect()
     }
     /// Nodes in postorder — leaves first, for bottom-up value propagation.
+    #[must_use]
     pub fn postorder(&self) -> Vec<NodeIndex> {
         let mut result = Vec::with_capacity(self.n());
         let mut stack = vec![(NodeIndex::new(0), false)];

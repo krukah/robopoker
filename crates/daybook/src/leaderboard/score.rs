@@ -19,6 +19,7 @@ pub struct Score {
 impl Score {
     /// A run scored by the chips that actually moved. Stamped now — the
     /// timestamp is what makes this row the latest for its key.
+    #[must_use]
     pub fn new(
         opponent: &'static str,
         variant: &'static str,
@@ -38,13 +39,10 @@ impl Score {
             stddev,
             aivat: None,
             aconf: None,
-            stamped: i64::try_from(
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .expect("system clock before the epoch")
-                    .as_secs(),
-            )
-            .expect("unix time fits i64"),
+            stamped: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock before the epoch")
+                .as_secs() as i64,
         }
     }
 
@@ -57,42 +55,52 @@ impl Score {
 }
 
 impl Score {
+    #[must_use]
     pub fn opponent(&self) -> &&'static str {
         &self.opponent
     }
 
+    #[must_use]
     pub fn variant(&self) -> &&'static str {
         &self.variant
     }
 
+    #[must_use]
     pub fn epoch(&self) -> i64 {
         self.epoch
     }
 
+    #[must_use]
     pub fn hands(&self) -> i64 {
         self.hands
     }
 
+    #[must_use]
     pub fn bb(&self) -> f64 {
         self.bb
     }
 
+    #[must_use]
     pub fn conf(&self) -> f64 {
         self.conf
     }
 
+    #[must_use]
     pub fn stddev(&self) -> f64 {
         self.stddev
     }
 
+    #[must_use]
     pub fn aivat(&self) -> &Option<f64> {
         &self.aivat
     }
 
+    #[must_use]
     pub fn aconf(&self) -> &Option<f64> {
         &self.aconf
     }
 
+    #[must_use]
     pub fn stamped(&self) -> i64 {
         self.stamped
     }

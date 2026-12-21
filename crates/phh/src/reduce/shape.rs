@@ -15,6 +15,7 @@ pub enum Shape {
 }
 impl Shape {
     /// The two seats, when the hand reduces.
+    #[must_use]
     pub fn seats(&self) -> Option<Seats> {
         match self {
             Self::HeadsUp(seats) => Some(*seats),
@@ -23,6 +24,7 @@ impl Shape {
     }
 
     /// A short label for census tables.
+    #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
             Self::Preflop => "preflop",

@@ -15,7 +15,7 @@ impl<const N: usize> Prior<N> {
     {
         let inner: Box<[u8; N]> = bounds
             .iter()
-            .map(|b| u8::try_from(b.j()).expect("cluster ids < 256"))
+            .map(|b| b.j() as u8)
             .collect::<Vec<_>>()
             .try_into()
             .expect("N");
@@ -24,7 +24,6 @@ impl<const N: usize> Prior<N> {
 
     /// One pass: cluster sizes and the share of points whose cluster changed since the last call,
     /// in `[0, 1]`. Updates the snapshot.
-    #[allow(clippy::cast_precision_loss, reason = "point counts stay far below 2^52")]
     pub fn tally<const K: usize, B>(&mut self, bounds: &[B; N]) -> ([u64; K], f64)
     where
         B: Prune<K>,
@@ -34,10 +33,9 @@ impl<const N: usize> Prior<N> {
         bounds.iter().enumerate().for_each(|(i, b)| {
             let j = b.j();
             sizes[j] += 1;
-            let j = u8::try_from(j).expect("cluster ids < 256");
-            if j != self.0[i] {
+            if (j as u8) != self.0[i] {
                 moved += 1;
-                self.0[i] = j;
+                self.0[i] = j as u8;
             }
         });
         (sizes, moved as f64 / N as f64)

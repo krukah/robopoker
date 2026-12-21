@@ -60,7 +60,7 @@ impl DeepSession {
             .net()
             .save(self.dir())
             .expect("save strategy net");
-        self.saved = Instant::now();
+        *self.saved_mut() = Instant::now();
         tracing::debug!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), dir = ?self.dir(), "strategy net saved");
     }
 
@@ -78,6 +78,10 @@ impl DeepSession {
 
     fn saved(&self) -> Instant {
         self.saved
+    }
+
+    fn saved_mut(&mut self) -> &mut Instant {
+        &mut self.saved
     }
 
     fn started(&self) -> Instant {

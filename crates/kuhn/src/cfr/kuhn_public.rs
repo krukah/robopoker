@@ -13,6 +13,7 @@ pub struct KuhnPublic {
     node: History,
 }
 impl KuhnPublic {
+    #[must_use]
     pub fn new(acting: bool, node: History) -> Self {
         Self { acting, node }
     }
@@ -24,6 +25,7 @@ impl KuhnPublic {
 impl KuhnPublic {
     /// Current-phase edge history. Inherent rather than a `CfrPublic`
     /// member: the generic key needs identity and a menu, not a transcript.
+    #[must_use]
     pub fn subgame(&self) -> Vec<KuhnEdge> {
         match self.node() {
             History::Open => vec![],

@@ -4,15 +4,16 @@ use serde::{Deserialize, Serialize};
 pub struct HandDef {
     /// Hole-card encoding parsed by `Observation::try_from`. e.g. "`AcKd`".
     pub cards: String,
-    #[allow(dead_code)]
     pub name: String,
 }
 
 impl HandDef {
+    #[must_use]
     pub fn cards(&self) -> &str {
         &self.cards
     }
 
+    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }

@@ -12,6 +12,7 @@ pub struct Checkpoint {
 }
 
 impl Checkpoint {
+    #[must_use]
     pub fn new(epoch: usize, nodes: usize, infos: usize, rate: f64, cpu_util: f64) -> Self {
         Self {
             epoch,
@@ -22,22 +23,27 @@ impl Checkpoint {
         }
     }
 
+    #[must_use]
     pub fn epoch(&self) -> usize {
         self.epoch
     }
 
+    #[must_use]
     pub fn nodes(&self) -> usize {
         self.nodes
     }
 
+    #[must_use]
     pub fn infos(&self) -> usize {
         self.infos
     }
 
+    #[must_use]
     pub fn rate(&self) -> f64 {
         self.rate
     }
 
+    #[must_use]
     pub fn cpu_util(&self) -> f64 {
         self.cpu_util
     }

@@ -42,6 +42,7 @@ where
 {
     /// Construct a scalar. Panics if not finite — callers are expected
     /// to validate at the system boundary, not pass NaN/inf in.
+    #[must_use]
     pub fn new(value: f64) -> Self {
         assert!(value.is_finite(), "Scalar must be finite, got {value}");
         Self {
@@ -51,6 +52,7 @@ where
     }
 
     /// Raw value.
+    #[must_use]
     pub fn value(&self) -> f64 {
         self.value
     }

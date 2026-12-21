@@ -37,21 +37,3 @@ impl Recall for Perfect {
         &self.actions
     }
 }
-
-#[allow(dead_code)]
-impl Perfect {
-    /// Erases opponent information, returning hero's perspective.
-    ///
-    /// Rebuilds the [`Arrangement`] from hero's hole cards and the history's
-    /// [`Draw`](Action::Draw)s, preserving per-street card assignment.
-    fn erase(&self, hero: Turn) -> Witness {
-        let hole = self.root().seats()[hero.position()].cards();
-        let reveals = Arrangement::from(
-            Hand::from(hole)
-                .chain(self.actions().iter().copied().filter_map(Action::hand).flatten())
-                .collect::<Vec<Card>>(),
-        );
-        let actions = self.actions().iter().copied().filter(Action::is_choice).collect();
-        Witness::try_arrange(hero, reveals, actions).expect("valid erase")
-    }
-}

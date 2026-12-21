@@ -22,21 +22,25 @@ pub struct Trace {
 
 impl Trace {
     /// Decision nodes walked.
+    #[must_use]
     pub fn decisions(&self) -> usize {
         self.decisions
     }
 
     /// Decision indices where the engine expected a different seat to act.
+    #[must_use]
     pub fn misordered(&self) -> &[usize] {
         &self.misordered
     }
 
     /// Decision indices where the engine rejected the logged action outright.
+    #[must_use]
     pub fn illegal(&self) -> &[usize] {
         &self.illegal
     }
 
     /// Raises whose amount `snap` had to move — chip-scale rounding, expected.
+    #[must_use]
     pub fn coerced(&self) -> usize {
         self.coerced
     }
@@ -44,11 +48,13 @@ impl Trace {
     /// Decision index at which the engine and the log lost step without either
     /// disagreeing outright — the engine was not at a chance node when the log
     /// dealt, or the deal was rejected.
+    #[must_use]
     pub fn stalled(&self) -> Option<usize> {
         self.stalled
     }
 
     /// Whether the walk consumed the whole log and reached a terminal node.
+    #[must_use]
     pub fn terminated(&self) -> bool {
         self.terminated
     }
@@ -78,6 +84,7 @@ impl Trace {
     }
 
     /// Nothing structural disagreed.
+    #[must_use]
     pub fn clean(&self) -> bool {
         self.misordered().is_empty() && self.illegal().is_empty() && self.stalled().is_none() && self.terminated()
     }

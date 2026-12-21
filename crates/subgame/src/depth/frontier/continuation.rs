@@ -11,6 +11,7 @@ impl Continuation {
         (0..D).map(Self)
     }
 
+    #[must_use]
     pub fn index(self) -> usize {
         self.0
     }

@@ -107,7 +107,7 @@ mod tests {
         }
 
         fn seeded() -> SmallRng {
-            SmallRng::seed_from_u64(0xDEAD_BEEF)
+            SmallRng::seed_from_u64(0xDEADBEEF)
         }
     }
 
@@ -155,7 +155,7 @@ mod tests {
         let lo_hits = (0..trials)
             .filter(|_| l.harmonic(T::obs(0.75), rng) == Anchor::new(0))
             .count();
-        let empirical = f64::from(u32::try_from(lo_hits).expect("hits bounded by trials")) / f64::from(trials);
+        let empirical = lo_hits as f64 / f64::from(trials);
         let bracket = l.bracket(T::obs(0.75));
         let expected = l.pharmonic(bracket, T::obs(0.75));
         assert!((empirical - expected).abs() < 0.005, "empirical {empirical} vs expected {expected}");

@@ -10,7 +10,6 @@ impl Rows {
             .await
             .ok()
             .flatten()
-            .and_then(|r| usize::try_from(r.get::<_, i64>(0)).ok())
-            .unwrap_or(0)
+            .map_or(0, |r| r.get::<_, i64>(0) as usize)
     }
 }

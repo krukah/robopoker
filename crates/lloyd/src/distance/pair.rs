@@ -18,13 +18,14 @@ impl Pair {
     ///
     /// Indices are automatically sorted so `i < j`. When `i == j`,
     /// returns a degenerate pair with triangular index 0 (self-distance).
-    #[allow(clippy::cast_possible_truncation, reason = "triangular index of at most 256 buckets fits u32")]
+    #[must_use]
     pub const fn new(street: Street, i: usize, j: usize) -> Self {
         let lo_bits = Self::merge(i, j) as u32;
         let hi_bits = street as u32;
         Self(hi_bits << STREET_SHIFT | lo_bits)
     }
     /// Extracts the street from the packed representation.
+    #[must_use]
     pub const fn street(&self) -> Street {
         match (self.0 & STREET_MASK) >> STREET_SHIFT {
             0 => Street::Pref,
@@ -35,16 +36,19 @@ impl Pair {
         }
     }
     /// Extracts the triangular index for array indexing.
+    #[must_use]
     pub const fn triangular(&self) -> usize {
         (self.0 & INDEX_MASK) as usize
     }
     /// Triangular index back to `(i, j)`, via the inverse triangular number.
+    #[must_use]
     pub const fn split(t: usize) -> (usize, usize) {
         let j = (1 + 8 * t).isqrt().div_ceil(2);
         let i = t - j * (j - 1) / 2;
         (i, j)
     }
     /// `(i, j)` to triangular index, sorting so `i < j`.
+    #[must_use]
     pub const fn merge(i: usize, j: usize) -> usize {
         let (lo, hi) = if i < j { (i, j) } else { (j, i) };
         if hi == 0 { 0 } else { hi * (hi - 1) / 2 + lo }
@@ -53,10 +57,12 @@ impl Pair {
 
 impl Pair {
     /// Recover the original (lo, hi) index pair from the triangular index.
+    #[must_use]
     pub fn indices(&self) -> (usize, usize) {
         Self::split(self.triangular())
     }
     /// Recover the two abstractions that form this pair.
+    #[must_use]
     pub fn abstractions(&self) -> (Abstraction, Abstraction) {
         let (i, j) = self.indices();
         let street = self.street();

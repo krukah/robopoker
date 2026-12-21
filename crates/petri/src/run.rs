@@ -19,13 +19,13 @@ where
     P: RegretNet<F = G::F> + StrategyNet + Send + Sync,
 {
     fn step(&mut self, epochs: usize) -> Frame {
-        (0..epochs).for_each(|_| self.solver.step());
+        (0..epochs).for_each(|_| self.solver_mut().step());
         self.frame(None)
     }
 
     fn checkpoint(&mut self) -> Frame {
-        self.solver.profile_mut().net_mut().fit_strategy();
-        self.frame(Some(self.solver.exploitability()))
+        self.solver_mut().profile_mut().net_mut().fit_strategy();
+        self.frame(Some(self.solver().exploitability()))
     }
 }
 
@@ -46,10 +46,18 @@ where
     G: Probe,
     P: RegretNet<F = G::F> + StrategyNet + Send + Sync,
 {
+    fn solver(&self) -> &DeepCfr<G::N, P, ExternalSampling> {
+        &self.solver
+    }
+
+    fn solver_mut(&mut self) -> &mut DeepCfr<G::N, P, ExternalSampling> {
+        &mut self.solver
+    }
+
     fn frame(&self, exploitability: Option<Utility>) -> Frame {
         Frame::new(
-            self.solver.profile().epoch(),
-            self.solver.profile().iteration(),
+            self.solver().profile().epoch(),
+            self.solver().profile().iteration(),
             exploitability,
             G::infos()
                 .iter()
@@ -59,7 +67,7 @@ where
     }
 
     fn reading(&self, info: &InfoOf<G>, averaged: bool) -> Reading {
-        let profile = self.solver.profile();
+        let profile = self.solver().profile();
         let regret = profile.net().est_regret(info);
         let current = profile.iterated_strategy(info);
         let average = averaged.then(|| profile.averaged_strategy(info));

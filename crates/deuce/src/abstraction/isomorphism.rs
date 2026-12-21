@@ -43,6 +43,7 @@ impl Arbitrary for Isomorphism {
 impl Isomorphism {
     /// True when the canonicalizing permutation is the identity — i.e. the
     /// observation is already canonical.
+    #[must_use]
     pub fn is_canonical(observation: &Observation) -> bool {
         Permutation::from(observation) == Permutation::identity()
     }

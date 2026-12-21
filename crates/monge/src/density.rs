@@ -31,8 +31,10 @@ where
     }
 }
 
-// Density impl is consumed via concrete HashMap construction; generic hasher param would propagate noise.
-#[allow(clippy::implicit_hasher)]
+#[expect(
+    clippy::implicit_hasher,
+    reason = "consumed via concrete HashMap construction; a hasher param would propagate noise"
+)]
 impl<T> Density for HashMap<T, f32>
 where
     T: Eq + Hash + Support,

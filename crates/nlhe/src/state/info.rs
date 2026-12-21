@@ -15,14 +15,17 @@ impl NlheInfo {
         Self(Composite::new(public, secret))
     }
     /// The current street (from secret's embedded street).
+    #[must_use]
     pub fn street(&self) -> Street {
         self.0.secret().street()
     }
     /// Depth (trailing aggressive actions) for bet sizing grid selection.
+    #[must_use]
     pub fn aggression(&self) -> usize {
         self.0.public().aggression()
     }
     /// Current-street historical edges as a Path.
+    #[must_use]
     pub fn subgame(&self) -> Subgame {
         self.0.public().subgame()
     }
@@ -31,10 +34,12 @@ impl NlheInfo {
         CfrPublic::menu(&self.0.public()).map(Edge::from).collect()
     }
     /// The private abstraction bucket.
+    #[must_use]
     pub fn bucket(&self) -> NlheSecret {
         self.0.secret()
     }
     /// Button-anchored live set + acting position.
+    #[must_use]
     pub fn field(&self) -> Field {
         self.0.public().field()
     }
@@ -114,7 +119,11 @@ impl Arbitrary for NlheInfo {
                         .map(|&e| {
                             let a = if e.is_chance() { game.reveal(&mut rand::rng()) } else { game.actionize(e) };
                             game = game.apply(game.snap(a));
-                            depth = if e.is_chance().not() { depth + usize::from(e.is_aggro()) } else { 0 };
+                            depth = e
+                                .is_chance()
+                                .not()
+                                .then(|| depth + usize::from(e.is_aggro()))
+                                .unwrap_or(0);
                             e
                         })
                 })?

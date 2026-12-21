@@ -19,15 +19,18 @@ impl<E> Verdict<E>
 where
     E: CfrEdge,
 {
+    #[must_use]
     pub fn new(decisions: Vec<Decision<E>>, payoff: Utility) -> Self {
         Self { decisions, payoff }
     }
 
+    #[must_use]
     pub fn decisions(&self) -> &[Decision<E>] {
         &self.decisions
     }
 
     /// The information set's expected value.
+    #[must_use]
     pub fn payoff(&self) -> Utility {
         self.payoff
     }

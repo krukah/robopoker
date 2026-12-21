@@ -17,6 +17,7 @@ pub enum Size {
 
 impl Size {
     /// Converts Size to chip amount.
+    #[must_use]
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
             Self::SPR(n, d) => Numeric::chips(Utility::from(pot) * Utility::from(n) / Utility::from(d)),
@@ -25,6 +26,7 @@ impl Size {
     }
     /// Converts to Odds for interop with code expecting Odds type.
     /// BBs variant returns synthetic n:1 odds.
+    #[must_use]
     pub fn odds(self) -> Odds {
         match self {
             Self::SPR(n, d) => Odds::new(n, d),
@@ -92,6 +94,7 @@ impl Size {
 
     /// Returns the axis-typed raise grid for a given street and depth.
     /// `None` if depth exceeds [`pokerkit::MAX_RAISE_REPEATS`].
+    #[must_use]
     pub fn grid(street: Street, depth: usize) -> Option<Grid> {
         <dyn Regimen>::active().grid(street, depth)
     }
@@ -221,7 +224,7 @@ mod tests {
 
     impl Size {
         fn seeded() -> SmallRng {
-            SmallRng::seed_from_u64(0xF00D_CAFE)
+            SmallRng::seed_from_u64(0xF00DCAFE)
         }
     }
 

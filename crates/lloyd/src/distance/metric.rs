@@ -29,6 +29,7 @@ impl Default for Metric {
 impl Metric {
     /// Distance over raw `Abstraction` references, for Sinkhorn and other
     /// internals that don't go through [`ClusterAbs`].
+    #[must_use]
     pub fn raw_distance(&self, x: &Abstraction, y: &Abstraction) -> Energy {
         if x == y {
             0.
@@ -53,12 +54,9 @@ impl Measure for Metric {
     }
 }
 
-#[allow(
-    clippy::match_same_arms,
-    reason = "Flop and Turn share a table type only while their cluster counts coincide"
-)]
 impl Metric {
     /// Creates a new metric for the given street with zero distances.
+    #[must_use]
     pub const fn new(street: Street) -> Self {
         match street {
             Street::Pref => Metric::Pref(Distances::new(street)),
@@ -68,6 +66,7 @@ impl Metric {
         }
     }
     /// The street this metric measures distances for.
+    #[must_use]
     pub fn street(&self) -> Street {
         match self {
             Metric::Pref(_) => Street::Pref,
@@ -98,6 +97,7 @@ impl Metric {
     /// Earth Mover's Distance between two histograms. Flop/turn use the
     /// Sinkhorn divergence (debiased entropic OT) so `emd(μ, μ) = 0` despite
     /// finite temperature; river uses total variation (integrated CDF diff).
+    #[must_use]
     pub fn emd(&self, source: &Histogram, target: &Histogram) -> Energy {
         match source.peek().street() {
             Street::Flop | Street::Turn => Sinkhorn::divergence(source, target, self),
@@ -132,10 +132,6 @@ impl From<std::collections::BTreeMap<Pair, Energy>> for Metric {
     }
 }
 
-#[allow(
-    clippy::match_same_arms,
-    reason = "Flop and Turn share a table type only while their cluster counts coincide"
-)]
 impl IntoIterator for Metric {
     type Item = (i32, Energy);
     type IntoIter = Box<dyn Iterator<Item = Self::Item> + Send>;

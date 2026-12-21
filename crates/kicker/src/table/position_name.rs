@@ -16,6 +16,7 @@ pub enum PositionName {
 }
 impl PositionName {
     /// Computes the position name for a seat relative to the dealer.
+    #[must_use]
     pub fn from_seat(seat: usize, dealer: usize, table: usize) -> Self {
         let offset = (seat + table - dealer) % table;
         match table {

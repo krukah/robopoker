@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use super::*;
 
 // GAME TREE PARAMETERS
@@ -71,9 +69,8 @@ pub const PACE_DEAL_HOLE: u64 = 300;
 pub const PACE_DEAL_BOARD: u64 = 450;
 /// Think time for bot actions, drawn uniformly from this range.
 ///
-/// Flat by construction: the draw is independent of the decision, so a long
-/// pause is never a tell. Correlating it with hand strength would read as
-/// warmer and leak the thing the bot is trying not to give away.
+/// Flat by construction: the draw is independent of the decision, so a long pause is never a tell. Correlating it
+/// with hand strength would read as warmer and leak the thing the bot is trying not to give away.
 pub const PACE_BOT_THINK_MIN: u64 = 500;
 pub const PACE_BOT_THINK_MAX: u64 = 1500;
 /// Window for voluntary card reveals at showdown.

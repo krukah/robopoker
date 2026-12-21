@@ -38,14 +38,17 @@ impl Gloss {
     /// Features listed per description section.
     const LISTED: usize = 4;
 
+    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.abs
     }
 
+    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    #[must_use]
     pub fn description(&self) -> &str {
         &self.description
     }
@@ -267,7 +270,6 @@ impl Gloss {
         if n == 1 { "" } else { "s" }
     }
 
-    #[allow(clippy::cast_possible_truncation, reason = "a probability in percent fits i32")]
     fn percent(p: Probability) -> i32 {
         (p * 100.).round() as i32
     }

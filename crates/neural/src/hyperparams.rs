@@ -16,6 +16,7 @@ pub struct DeepHyperParams {
 
 impl DeepHyperParams {
     /// Zero `traversals` is normalized to one so every epoch observes something.
+    #[must_use]
     pub fn new(
         traversals: usize,
         capacity: usize,
@@ -64,40 +65,48 @@ impl DeepHyperParams {
     }
 
     /// External-sampling traversals `K` per epoch, all against the same frozen networks.
+    #[must_use]
     pub fn traversals(&self) -> usize {
         self.traversals
     }
 
     /// Rows each reservoir keeps: every `M_V,p`, and `M_Π`.
+    #[must_use]
     pub fn capacity(&self) -> usize {
         self.capacity
     }
 
     /// Units in each hidden layer.
+    #[must_use]
     pub fn width(&self) -> usize {
         self.width
     }
 
     /// Hidden layers between the features and the outputs.
+    #[must_use]
     pub fn depth(&self) -> usize {
         self.depth
     }
 
     /// Optimizer steps per fit; every fit starts from fresh parameters.
+    #[must_use]
     pub fn steps(&self) -> usize {
         self.steps
     }
 
     /// Rows per minibatch.
+    #[must_use]
     pub fn batch(&self) -> usize {
         self.batch
     }
 
     /// `AdamW` learning rate.
+    #[must_use]
     pub fn rate(&self) -> f64 {
         self.rate
     }
 
+    #[must_use]
     pub fn warm(&self) -> bool {
         self.warm
     }

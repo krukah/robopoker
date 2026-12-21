@@ -5,6 +5,7 @@ use super::*;
 /// Never terminates — use `.take(n)` to bound iteration.
 pub struct Perpetual(Game);
 impl Perpetual {
+    #[must_use]
     pub fn new(game: Game) -> Self {
         Self(game)
     }

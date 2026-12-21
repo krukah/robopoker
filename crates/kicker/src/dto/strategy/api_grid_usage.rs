@@ -17,26 +17,32 @@ pub struct ApiGridUsage {
 }
 
 impl ApiGridUsage {
+    #[must_use]
     pub fn street(&self) -> &str {
         &self.street
     }
 
+    #[must_use]
     pub fn edge(&self) -> &str {
         &self.edge
     }
 
+    #[must_use]
     pub fn avg_freq(&self) -> f32 {
         self.avg_freq
     }
 
+    #[must_use]
     pub fn weighted_freq(&self) -> f32 {
         self.weighted_freq
     }
 
+    #[must_use]
     pub fn n_decisions_with_edge(&self) -> i64 {
         self.n_decisions_with_edge
     }
 
+    #[must_use]
     pub fn n_dominant(&self) -> i64 {
         self.n_dominant
     }

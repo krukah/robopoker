@@ -106,6 +106,7 @@ impl Feature {
 
     /// Every feature in the vocabulary, group by group. The order is the
     /// declaration order, which is also display order and tie-break order.
+    #[must_use]
     pub fn all() -> Vec<Self> {
         std::iter::empty::<Self>()
             .chain(Self::MADE)
@@ -117,6 +118,7 @@ impl Feature {
     }
 
     /// Every predicate that holds for one observation.
+    #[must_use]
     pub fn of(obs: &Observation) -> Vec<Self> {
         std::iter::empty::<Self>()
             .chain(Self::made(obs))
@@ -127,6 +129,7 @@ impl Feature {
     }
 
     /// Human-readable label, lowercase so it composes into a sentence.
+    #[must_use]
     pub const fn label(&self) -> &'static str {
         match self {
             Self::Monster => "quads or better",
@@ -411,7 +414,7 @@ impl Feature {
 
     /// Whether a rank mask already contains five in a row, wheel included.
     fn runs(ranks: u16) -> bool {
-        (0..9).any(|i| (ranks >> i) & 0b11111 == 0b11111) || ranks & 0b1_0000_0000_1111 == 0b1_0000_0000_1111
+        (0..9).any(|i| (ranks >> i) & 0b11111 == 0b11111) || ranks & 0b1000000001111 == 0b1000000001111
     }
 
     /// How many absent ranks would complete a straight.

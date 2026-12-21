@@ -11,6 +11,7 @@ pub struct NlheSecret(Abstraction);
 
 impl NlheSecret {
     /// The street this abstraction belongs to.
+    #[must_use]
     pub fn street(&self) -> Street {
         self.0.street()
     }

@@ -161,7 +161,6 @@ impl Atlas for NlheGame {
         format!("{}{}", &RANKS[hi..=hi], &RANKS[lo..=lo])
     }
 
-    #[allow(clippy::cast_possible_truncation, reason = "f64 curve math narrowed to an f32 probability")]
     fn weight(col: usize, row: usize, phase: usize, hero: bool) -> Probability {
         let strong = Nlhe::strength(row, col);
         let bar = if hero { HERO[phase] } else { VILLAIN[phase] };

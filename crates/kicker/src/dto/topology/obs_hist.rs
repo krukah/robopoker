@@ -7,6 +7,7 @@ pub struct ObsHist {
 }
 
 impl ObsHist {
+    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }

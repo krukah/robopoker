@@ -133,6 +133,7 @@ pub trait NlheSolver:
     /// `stub`. The stub only removes two cards — every info keys on the acting
     /// seat's own cards, so it can never reach a policy lookup — so which two
     /// it removes is irrelevant, and one naive world-builder serves every prior.
+    #[must_use]
     fn naive_case(recall: &Witness, subject: NlheTurn, hole: Hand, board: Hand) -> Perfect {
         let stub = HandIterator::from((2, Hand::add(hole, board)))
             .next()

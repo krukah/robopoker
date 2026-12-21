@@ -8,6 +8,7 @@ pub enum Spot {
 }
 
 impl Spot {
+    #[must_use]
     pub fn raised(self) -> bool {
         matches!(self, Spot::Raised | Spot::CheckRaised)
     }

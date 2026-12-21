@@ -10,17 +10,20 @@ pub struct Lehmer(u8);
 
 impl Lehmer {
     /// The identity permutation (canonical ascending order).
+    #[must_use]
     pub fn identity() -> Self {
         Self(0)
     }
     /// From an ordered slice of cards. Compares `Card` u8 encodings directly,
     /// no sort or intermediate allocation, since `Hand`'s iteration order
     /// matches that encoding.
+    #[must_use]
     pub fn of(cards: &[Card]) -> Self {
         cards.iter().copied().collect()
     }
     /// Returns a zero-allocation [`CardSeq`] iterator that yields
     /// cards from `hand` in the order encoded by this permutation.
+    #[must_use]
     pub fn arrange(&self, hand: Hand) -> CardSeq {
         let mut cards = [Card::from(0u8); 5];
         let mut n = 0u8;
@@ -36,11 +39,11 @@ impl Lehmer {
         let n = usize::from(n);
         (0..n)
             .map(|i| {
-                let smaller = cards[i + 1..n]
+                cards[i + 1..n]
                     .iter()
                     .filter(|c| u8::from(**c) < u8::from(cards[i]))
-                    .count();
-                u8::try_from(smaller).expect("at most 4 later cards") * Self::factorial(n - 1 - i)
+                    .count() as u8
+                    * Self::factorial(n - 1 - i)
             })
             .sum()
     }

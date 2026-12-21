@@ -107,33 +107,90 @@ actix-cors     = "0.7"
 actix-ws       = "0.3"
 clap           = { version = "4", features = ["derive"] }
 
-# The Rust house style, copied from github:krukah/lint rust/lints.toml.
-# `nix flake check` fails when these tables drift from it.
+# The compiler half of the Rust house style. Cargo can't inherit lints across
+# repos, so a repo pastes these tables into its root Cargo.toml (members take
+# `[lints] workspace = true`), and `lint.lib.rust.manifest` fails when they drift.
+# CI runs clippy with `-D warnings`, so every `warn` gates.
+#
+# Strict by default: pedantic on, plus a few denies. An allow below is a style
+# choice, written down with its reason; nothing is allowed for convenience.
+
 [workspace.lints.rust]
-unsafe_code       = "deny"  # a crate that needs it allows it where it's used
+unsafe_code       = "deny"  # a crate that needs it allows it where it's used, with // SAFETY: on each block
 async_fn_in_trait = "allow"
+unused_labels     = "allow" # a labeled loop ('poll, 'rounds) reads better, used or not
 
 [workspace.lints.clippy]
 pedantic                           = { level = "warn", priority = -1 }
-unused_self                        = "deny"
-redundant_closure_for_method_calls = "deny"
-match_bool                         = "deny"
-print_stdout                       = "deny"
-print_stderr                       = "deny"
 dbg_macro                          = "deny"
-undocumented_unsafe_blocks         = "deny"                            # every unsafe block says why it holds: // SAFETY: …
-toplevel_ref_arg                   = "allow"
-module_inception                   = "allow"
-too_many_arguments                 = "allow"
-option_map_unit_fn                 = "allow"
-wildcard_imports                   = "allow"                           # house style: glob the vocabulary
-enum_glob_use                      = "allow"                           # house style: glob the vocabulary
-module_name_repetitions            = "allow"                           # one type per file names the file after the type
-must_use_candidate                 = "allow"
-missing_errors_doc                 = "allow"                           # a /// is capped at five lines
-missing_panics_doc                 = "allow"                           # a /// is capped at five lines
-assert_is_empty                    = "allow"                           # house style: a bare assert!(x.is_empty()) over assert_eq!(x, [])
-similar_names                      = "allow"                           # house style: coupled names share a length (rows, cols)
+match_bool                         = "deny"
+print_stderr                       = "deny"
+print_stdout                       = "deny"
+redundant_closure_for_method_calls = "deny"
+undocumented_unsafe_blocks         = "deny"
+unused_self                        = "deny"
+
+# Chains over statements: a bool's .then(..), .for_each, .inspect, a lazy default
+# and a unit closure stay expressions; clippy never turns a chain into if/for.
+# keep-sorted start
+filter_map_bool_then         = "allow"
+inspect_for_each             = "allow"
+let_unit_value               = "allow"
+needless_for_each            = "allow"
+obfuscated_if_else           = "allow"
+option_map_unit_fn           = "allow"
+unit_arg                     = "allow"
+unnecessary_lazy_evaluations = "allow"
+# keep-sorted end
+
+# Branches read in the order that means something: `if x.not()` and an else
+# after a return are fine, and arms that coincide today stay separate.
+# keep-sorted start
+if_not_else       = "allow"
+match_same_arms   = "allow"
+needless_continue = "allow"
+redundant_else    = "allow"
+# keep-sorted end
+
+# A lossy `as` is the numeric spelling; try_from(..).unwrap_or is noise, and
+# .expect adds a panic. (Lossless widening is T::from: cast_lossless gates.)
+# Exact float comparison is deliberate.
+# keep-sorted start
+cast_possible_truncation = "allow"
+cast_possible_wrap       = "allow"
+cast_precision_loss      = "allow"
+cast_sign_loss           = "allow"
+float_cmp                = "allow"
+# keep-sorted end
+
+# Alignment: padded and grouped literals line up columns.
+# keep-sorted start
+inconsistent_digit_grouping = "allow"
+unreadable_literal          = "allow"
+unusual_byte_groupings      = "allow"
+zero_prefixed_literal       = "allow"
+# keep-sorted end
+
+# Layout and naming the house style chooses.
+# keep-sorted start
+assert_is_empty            = "allow" # a bare assert!(x.is_empty()) over assert_eq!(x, [])
+enum_glob_use              = "allow" # glob the vocabulary
+explicit_into_iter_loop    = "allow" # `for x in v.iter()` reads like the chain it could be
+explicit_iter_loop         = "allow"
+many_single_char_names     = "allow" # math reads a, b, c
+module_inception           = "allow"
+module_name_repetitions    = "allow" # one type per file names the file after the type
+similar_names              = "allow" # coupled names share a length (rows, cols)
+suspicious_arithmetic_impl = "allow" # an Add for a vector space may subtract
+toplevel_ref_arg           = "allow"
+wildcard_imports           = "allow" # glob the vocabulary
+# keep-sorted end
+
+# Docs: a /// is capped at five lines, so no # Errors / # Panics sections.
+# keep-sorted start
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+# keep-sorted end
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"

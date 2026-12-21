@@ -7,10 +7,12 @@ pub struct GetDistance {
 }
 
 impl GetDistance {
+    #[must_use]
     pub fn a(&self) -> &str {
         &self.a
     }
 
+    #[must_use]
     pub fn b(&self) -> &str {
         &self.b
     }

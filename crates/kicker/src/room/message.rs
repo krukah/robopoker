@@ -30,6 +30,7 @@ impl ServerMessage {
     /// The pacing rides along because the client draws rings against it.
     /// Deriving it from a default instead is a guess, and it is wrong the
     /// moment a room is paced at anything but the default tempo.
+    #[must_use]
     pub fn welcome(room: &str, seat: Position, pacing: Pacing) -> Self {
         Self::Welcome {
             room: room.to_string(),
@@ -38,6 +39,7 @@ impl ServerMessage {
         }
     }
 
+    #[must_use]
     pub fn rejected(reason: &str, legal: Vec<Action>) -> Self {
         Self::Rejected {
             reason: reason.to_string(),
@@ -45,10 +47,12 @@ impl ServerMessage {
         }
     }
 
+    #[must_use]
     pub fn session_end(stacks: [Chips; N], reason: Reason) -> Self {
         Self::SessionEnd { stacks, reason }
     }
 
+    #[must_use]
     pub fn to_json(&self) -> String {
         serde_json::to_string(self).expect("serialize server message")
     }

@@ -12,6 +12,7 @@ pub struct Frame {
 }
 
 impl Frame {
+    #[must_use]
     pub fn new(epoch: usize, t: usize, exploitability: Option<Utility>, readings: Vec<Reading>) -> Self {
         Self {
             epoch,
@@ -21,6 +22,7 @@ impl Frame {
         }
     }
 
+    #[must_use]
     pub fn json(&self) -> String {
         serde_json::to_string(self).expect("a frame serializes")
     }

@@ -50,22 +50,27 @@ impl Bench {
     }
 }
 impl Bench {
+    #[must_use]
     pub fn hands(&self) -> &Counter<u64> {
         &self.hands
     }
 
+    #[must_use]
     pub fn hand_bb_won(&self) -> &Counter<f64> {
         &self.hand_bb_won
     }
 
+    #[must_use]
     pub fn hand_bb_lost(&self) -> &Counter<f64> {
         &self.hand_bb_lost
     }
 
+    #[must_use]
     pub fn errors(&self) -> &Counter<u64> {
         &self.errors
     }
 
+    #[must_use]
     pub fn hand_bb(&self) -> &Histogram<f64> {
         &self.hand_bb
     }

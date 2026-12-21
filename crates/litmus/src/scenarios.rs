@@ -7,7 +7,6 @@ use std::collections::HashMap;
 pub struct Scenarios {
     /// Schema docs and field descriptions; runner ignores.
     #[serde(default, rename = "_meta")]
-    #[allow(dead_code)]
     pub meta: serde_json::Value,
 
     pub hands: HashMap<String, HandDef>,
@@ -25,26 +24,32 @@ pub struct Scenarios {
 }
 
 impl Scenarios {
+    #[must_use]
     pub fn meta(&self) -> &serde_json::Value {
         &self.meta
     }
 
+    #[must_use]
     pub fn hands(&self) -> &HashMap<String, HandDef> {
         &self.hands
     }
 
+    #[must_use]
     pub fn histories(&self) -> &HashMap<String, HashMap<String, HistoryDef>> {
         &self.histories
     }
 
+    #[must_use]
     pub fn categories(&self) -> &HashMap<String, CategoryDef> {
         &self.categories
     }
 
+    #[must_use]
     pub fn tests(&self) -> &[Case] {
         &self.tests
     }
 
+    #[must_use]
     pub fn families(&self) -> &[Family] {
         &self.families
     }

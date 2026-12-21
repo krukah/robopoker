@@ -77,20 +77,12 @@ impl Parse {
             variant,
             Parse::amounts(&table, TomlKey::Antes).unwrap_or_else(|_| vec![0; n]),
             Parse::amounts(&table, TomlKey::BlindsOrStraddles).unwrap_or_else(|_| vec![0; n]),
-            table
-                .get("min_bet")
-                .and_then(toml::Value::as_integer)
-                .map(Amount::try_from)
-                .transpose()?
-                .unwrap_or(0),
+            table.get("min_bet").and_then(toml::Value::as_integer).unwrap_or(0) as Amount,
             starting_stacks,
             Parse::halves(&table, TomlKey::FinishingStacks).unwrap_or_default(),
             Parse::strings(&table, TomlKey::Players).unwrap_or_default(),
             actions,
-            table
-                .get("hand")
-                .and_then(toml::Value::as_integer)
-                .and_then(|h| u64::try_from(h).ok()),
+            table.get("hand").and_then(toml::Value::as_integer).map(|h| h as u64),
             source.to_string(),
         ))
     }
@@ -184,18 +176,17 @@ impl Parse {
             .iter()
             .map(|v| {
                 v.as_integer()
-                    .or_else(|| v.as_float().map(f64::trunc).map(Parse::whole))
+                    .map(|i| i as Amount)
+                    .or_else(|| v.as_float().map(|f| f as Amount))
                     .ok_or(PhhError::Element {
                         key,
                         expected: TomlShape::Numeric,
                     })
-                    .and_then(|i| Amount::try_from(i).map_err(PhhError::from))
             })
             .collect()
     }
 
     /// A chip count written as a float, rounded to the nearest integer.
-    #[allow(clippy::cast_possible_truncation, reason = "chip counts sit far inside i64")]
     fn whole(f: f64) -> i64 {
         f.round() as i64
     }

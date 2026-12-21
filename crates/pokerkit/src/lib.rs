@@ -1,5 +1,4 @@
 //! Core type aliases, traits, and constants shared across the workspace.
-#![allow(dead_code)]
 
 mod consts;
 mod macros;

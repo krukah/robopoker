@@ -25,12 +25,8 @@ where
         N: RegretNet<F = F> + StrategyNet,
     {
         let Self { regrets, weights } = self;
-        for sample in regrets {
-            net.see_regret(walker, sample);
-        }
-        for sample in weights {
-            net.see_strategy(sample);
-        }
+        regrets.into_iter().for_each(|sample| net.see_regret(walker, sample));
+        weights.into_iter().for_each(|sample| net.see_strategy(sample));
     }
 
     pub(crate) fn capture<S>(&mut self, solver: &S, infoset: &InfoSet<F>, walker: TurnOf<F>)

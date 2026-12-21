@@ -37,18 +37,26 @@ where
         &self.vars
     }
 
+    fn vars_mut(&mut self) -> &mut VarMap {
+        &mut self.vars
+    }
+
+    fn net(&self) -> &A {
+        &self.net
+    }
+
     /// `mask` marks each row's legal outputs.
     pub fn forward(&self, x: &Tensor, mask: &Tensor) -> Result<Tensor> {
-        self.net.forward(x).and_then(|logits| H::activate(&logits, mask))
+        self.net().forward(x).and_then(|logits| H::activate(&logits, mask))
     }
 
     pub fn save(&self, path: &std::path::Path) -> Result<()> {
-        self.vars.save(path)
+        self.vars().save(path)
     }
 
     /// Overwrites every parameter from `path`; fails if a name or shape differs.
     pub fn load(mut self, path: &std::path::Path) -> Result<Self> {
-        self.vars.load(path)?;
+        self.vars_mut().load(path)?;
         Ok(self)
     }
 }

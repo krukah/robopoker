@@ -24,16 +24,18 @@ pub enum Rank {
 impl Rank {
     /// Bitmask covering the 13 rank bits in a u16.
     const fn mask() -> u16 {
-        0b1_1111_1111_1111
+        0b1111111111111
     }
     /// Extracts the lowest rank from a Hand's u64 representation.
+    #[must_use]
     pub fn lo(bits: u64) -> Self {
-        let rank = u8::try_from(bits.trailing_zeros() / 4).expect("bit index < 64");
+        let rank = bits.trailing_zeros() as u8 / 4;
         Rank::from(rank)
     }
     /// Extracts the highest rank from a Hand's u64 representation.
+    #[must_use]
     pub fn hi(bits: u64) -> Self {
-        let rank = u8::try_from((64 - 1 - bits.leading_zeros()) / 4).expect("bit index < 64");
+        let rank = (64 - 1 - bits.leading_zeros()) as u8 / 4;
         Rank::from(rank)
     }
 }
@@ -70,7 +72,7 @@ impl From<Rank> for u8 {
 /// With 13 ranks we only need 13 bits
 impl From<u16> for Rank {
     fn from(n: u16) -> Rank {
-        let msb = u8::try_from(16 - 1 - (n & Self::mask()).leading_zeros()).expect("bit index < 16");
+        let msb = (16 - 1 - (n & Self::mask()).leading_zeros()) as u8;
         Rank::from(msb)
     }
 }
@@ -149,6 +151,6 @@ mod tests {
 
     #[test]
     fn injective_u64() {
-        assert_eq!(u64::from(Rank::Five), 0b1111_0000_0000_0000);
+        assert_eq!(u64::from(Rank::Five), 0b1111000000000000);
     }
 }

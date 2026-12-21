@@ -18,6 +18,7 @@ impl<G, T> Range<G, T>
 where
     G: Atlas,
 {
+    #[must_use]
     pub fn from_cells(cells: Vec<T>) -> Self {
         assert_eq!(cells.len(), G::size(), "range must fill its atlas");
         Self {
@@ -34,10 +35,12 @@ where
         )
     }
 
+    #[must_use]
     pub fn index(row: usize, col: usize) -> usize {
         row * G::grid().0 + col
     }
 
+    #[must_use]
     pub fn at(&self, row: usize, col: usize) -> &T {
         &self.cells()[Self::index(row, col)]
     }
@@ -46,6 +49,7 @@ where
         &mut self.cells_mut()[Self::index(row, col)]
     }
 
+    #[must_use]
     pub fn cells(&self) -> &[T] {
         &self.cells
     }
@@ -54,6 +58,7 @@ where
         &mut self.cells
     }
 
+    #[must_use]
     pub fn into_cells(self) -> Vec<T> {
         self.cells
     }

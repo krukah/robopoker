@@ -13,6 +13,7 @@ pub struct Hand {
 }
 
 impl Hand {
+    #[must_use]
     pub fn new(id: ID<Self>, room: ID<Room>, board: Board, pot: Chips, dealer: Position) -> Self {
         Self {
             id,
@@ -23,18 +24,22 @@ impl Hand {
         }
     }
 
+    #[must_use]
     pub fn room(&self) -> ID<Room> {
         self.room
     }
 
+    #[must_use]
     pub fn board(&self) -> Board {
         self.board
     }
 
+    #[must_use]
     pub fn pot(&self) -> Chips {
         self.pot
     }
 
+    #[must_use]
     pub fn dealer(&self) -> Position {
         self.dealer
     }

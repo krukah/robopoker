@@ -26,6 +26,7 @@ where
         }
     }
 
+    #[must_use]
     pub fn scene(&self) -> &Scene<G> {
         &self.scene
     }
@@ -35,16 +36,19 @@ where
     }
 
     /// Number of phases on the shared clock.
+    #[must_use]
     pub fn phases(&self) -> usize {
         self.scene().stints().len()
     }
 
     /// The tree film in either orientation.
+    #[must_use]
     pub fn film(&self, orient: Orient) -> Film<'_, G, P> {
         Film::new(self.scene(), orient, self.paint())
     }
 
     /// The hero-sheet | policy-dial | villain-sheet composition.
+    #[must_use]
     pub fn trio(&self) -> Trio {
         let dial = Dial::new(self.scene(), self.paint());
         let hero = Sheet::<G, P>::new(self.phases(), true, ROLES.0, self.paint());
@@ -53,6 +57,7 @@ where
     }
 
     /// The utility-distribution curve.
+    #[must_use]
     pub fn curve(&self) -> Curve<'_, G, P> {
         Curve::new(self.phases(), self.paint())
     }

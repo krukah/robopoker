@@ -18,15 +18,13 @@ pub enum Histogram {
     Rive(BinsRive),
 }
 
-#[allow(
-    clippy::match_same_arms,
-    reason = "Pref and Flop share a Bins type only while their cluster counts coincide"
-)]
 impl Histogram {
+    #[must_use]
     pub const fn new(street: Street) -> Self {
         Self::empty(street)
     }
     /// Creates an empty histogram with zero weight.
+    #[must_use]
     pub const fn empty(street: Street) -> Self {
         match street {
             Street::Pref => Histogram::Pref(Bins::new(street)),
@@ -45,6 +43,7 @@ impl Histogram {
         }
     }
     /// the weight of a given Abstraction. returns 0 if the Abstraction was never witnessed.
+    #[must_use]
     pub fn density(&self, x: &Abstraction) -> Probability {
         match self {
             Histogram::Pref(b) => b.density(x),
@@ -63,6 +62,7 @@ impl Histogram {
         }
     }
     /// size of the support
+    #[must_use]
     pub fn n(&self) -> usize {
         match self {
             Histogram::Pref(b) => b.n(),
@@ -72,6 +72,7 @@ impl Histogram {
         }
     }
     /// the street of abstractions contained in this histogram
+    #[must_use]
     pub fn street(&self) -> Street {
         match self {
             Histogram::Pref(b) => b.street(),
@@ -110,6 +111,7 @@ impl Histogram {
     }
     /// Any Abstraction in the support — EMD dispatch needs to know whether
     /// this Histogram holds `::Equity` or `::Random` variants.
+    #[must_use]
     pub fn peek(&self) -> Abstraction {
         match self {
             Histogram::Pref(b) => b.peek(),
@@ -119,6 +121,7 @@ impl Histogram {
         }
     }
     /// exhaustive over all possible Rivers and Showdowns, naive to strategy.
+    #[must_use]
     pub fn equity(&self) -> Probability {
         match self {
             Histogram::Pref(b) => b.equity(),
@@ -130,6 +133,7 @@ impl Histogram {
     /// Posterior equity distribution at `Street::Turn` — the only street where
     /// we can compute Probability -> Probability (rather than
     /// Probability -> Abstraction), hence a distribution over showdown equities.
+    #[must_use]
     pub fn pdf(&self) -> Vec<(Probability, Probability)> {
         match self {
             Histogram::Pref(b) => b.pdf(),
@@ -139,6 +143,7 @@ impl Histogram {
         }
     }
     /// Abstractions and their densities, most likely first.
+    #[must_use]
     pub fn distribution(&self) -> Vec<(Abstraction, Probability)> {
         match self {
             Histogram::Pref(b) => b.distribution(),
@@ -215,11 +220,6 @@ impl Arbitrary for Histogram {
 }
 
 impl std::fmt::Display for Histogram {
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "equity in [0, 1] floors into 0..32"
-    )]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         debug_assert!(matches!(self.peek().street(), Street::Rive));
         // 1. interpret each key of the Histogram as probability

@@ -12,6 +12,7 @@ pub struct Cell {
     shoves: usize,
 }
 impl Cell {
+    #[must_use]
     pub fn new(
         street: Street,
         depth: usize,
@@ -30,23 +31,27 @@ impl Cell {
         }
     }
 
+    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
 
     /// Raises already made on this street. `MAX_RAISE_REPEATS` and above all
     /// collapse into the grid's last row.
+    #[must_use]
     pub fn depth(&self) -> usize {
         self.depth
     }
 
     /// True when sizes here are measured in big blinds rather than pot
     /// fractions — the preflop opening row.
+    #[must_use]
     pub fn opening(&self) -> bool {
         self.opening
     }
 
     /// The grid anchors, with the labels the grid uses for them.
+    #[must_use]
     pub fn anchors(&self) -> &[(f64, String)] {
         &self.anchors
     }
@@ -56,6 +61,7 @@ impl Cell {
         &mut self.observed
     }
 
+    #[must_use]
     pub fn observed(&self) -> &[f64] {
         &self.observed
     }
@@ -66,22 +72,19 @@ impl Cell {
         &mut self.shoves
     }
 
+    #[must_use]
     pub fn shoves(&self) -> usize {
         self.shoves
     }
 
     /// Raises seen in this cell, shoves included.
+    #[must_use]
     pub fn n(&self) -> usize {
         self.observed().len() + self.shoves()
     }
 
     /// Quantile of the observed sizes, `q` in `[0, 1]`.
-    #[allow(
-        clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "q in [0, 1] keeps the rank a small non-negative index"
-    )]
+    #[must_use]
     pub fn quantile(&self, q: f64) -> Option<f64> {
         self.observed()
             .get(
@@ -114,11 +117,13 @@ impl Cell {
 
     /// Fraction of observed sizes above the largest anchor — bets the grid
     /// can only represent by shrinking them.
+    #[must_use]
     pub fn over(&self) -> f64 {
         self.beyond(|x, hi, _| x > hi)
     }
 
     /// Fraction of observed sizes below the smallest anchor.
+    #[must_use]
     pub fn under(&self) -> f64 {
         self.beyond(|x, _, lo| x < lo)
     }
@@ -133,6 +138,7 @@ impl Cell {
     }
 
     /// Fraction of observed sizes within [`NEAR`] of some anchor.
+    #[must_use]
     pub fn on_grid(&self) -> f64 {
         match self.observed().len() {
             0 => 0.0,
@@ -146,6 +152,7 @@ impl Cell {
     /// action is: an anchor at 0% is a branch of the game tree nobody plays
     /// into, and a cell where one anchor takes nearly everything is a cell
     /// whose resolution sits in the wrong place.
+    #[must_use]
     pub fn usage(&self) -> Vec<(&str, f64)> {
         let nearest = |x: &f64| {
             self.anchors()
@@ -173,7 +180,6 @@ impl Cell {
     }
 
     /// `count` out of `n` as a share.
-    #[allow(clippy::cast_precision_loss, reason = "raise counts stay far below 2^52")]
     fn fraction(count: usize, n: usize) -> f64 {
         count as f64 / n as f64
     }

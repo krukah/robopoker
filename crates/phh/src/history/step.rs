@@ -22,6 +22,7 @@ pub enum Step {
 }
 impl Step {
     /// The seat this step belongs to, or `None` for dealer events.
+    #[must_use]
     pub fn seat(&self) -> Option<usize> {
         match self {
             Self::Deal(i, _)
@@ -34,6 +35,7 @@ impl Step {
         }
     }
     /// True for steps that consume a betting-round turn.
+    #[must_use]
     pub fn is_decision(&self) -> bool {
         matches!(self, Self::Fold(_) | Self::CheckCall(_) | Self::BetTo(_, _))
     }

@@ -7,6 +7,7 @@ pub struct ReplaceAbs {
 }
 
 impl ReplaceAbs {
+    #[must_use]
     pub fn wrt(&self) -> Abstraction {
         self.wrt
     }

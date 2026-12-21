@@ -1,6 +1,6 @@
 use super::*;
 
-#[allow(clippy::struct_excessive_bools, reason = "one clap flag per mode; the ArgGroup admits exactly one")]
+#[expect(clippy::struct_excessive_bools, reason = "one clap flag per mode; the ArgGroup admits exactly one")]
 #[derive(Parser, Debug)]
 #[command(name = "trainer")]
 #[command(group = ArgGroup::new("mode").required(true).args(["status", "cluster", "recluster", "fast", "slow", "reset", "forget", "deep"]))]

@@ -106,7 +106,7 @@ impl NlheBlueprint {
             .await
             .ok()
             .flatten()
-            .map(|r| usize::try_from(r.get::<_, i64>(0)).expect("epoch count is non-negative"))
+            .map(|r| r.get::<_, i64>(0) as usize)
             .expect("to have already created epoch metadata");
         let blueprint_sql = format!(
             "SELECT past, present, choices, context, edge, weight, regret, payoff, visits FROM {}",

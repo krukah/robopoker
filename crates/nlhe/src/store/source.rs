@@ -108,9 +108,7 @@ impl Source for Client {
         self.query_one(sql.as_str(), &[&abs])
             .await
             .expect("population lookup")
-            .get::<_, i32>(0)
-            .try_into()
-            .expect("population is non-negative")
+            .get::<_, i32>(0) as usize
     }
 }
 

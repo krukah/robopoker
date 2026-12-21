@@ -26,6 +26,7 @@ impl Metrics {
     }
 
     /// Build a summary from (pnl, pot) pairs without replay.
+    #[must_use]
     pub fn summarize_pnl(rows: &[(Chips, Chips)]) -> Summary {
         Summary {
             hands: rows.len(),

@@ -28,6 +28,7 @@ impl Variant {
     /// Canonical token for this variant. Stable: matches the CLI parse
     /// grammar and the DB username suffix (`bot:<label>`).
     #[rustfmt::skip]
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Fish                                                 => "fish",
@@ -42,6 +43,7 @@ impl Variant {
         }
     }
     /// `Some(Config)` for cube cells, `None` for fish.
+    #[must_use]
     pub fn config(self) -> Option<Config> {
         match self {
             Self::Fish => None,
@@ -50,6 +52,7 @@ impl Variant {
     }
     /// One-line description for UI tooltips and history filter rows.
     #[rustfmt::skip]
+    #[must_use]
     pub fn description(self) -> &'static str {
         match self {
             Self::Fish                                                 => "Random actions",
@@ -64,26 +67,31 @@ impl Variant {
         }
     }
     /// Stable username for DB identity. `bot:<label>`.
+    #[must_use]
     pub fn username(self) -> String {
         format!("bot:{}", self.label())
     }
     /// Deterministic UUID v5 derived from the username.
+    #[must_use]
     pub fn uuid(self) -> uuid::Uuid {
         uuid::Uuid::new_v5(&VARIANT_NAMESPACE, self.username().as_bytes())
     }
     /// True if this variant needs an in-memory blueprint to play.
+    #[must_use]
     pub fn requires_blueprint(self) -> bool {
         matches!(self, Self::Bot { .. })
     }
     /// True if this variant can be chosen as the hero's opponent in a
     /// live game. Currently every variant is spawnable locally except
     /// the slumbot.com adversary which lives outside the zoo.
+    #[must_use]
     pub fn live_spawnable(self) -> bool {
         true
     }
     /// All variants in canonical UI display order: 8 cube cells first
     /// (by axis triple), then fish.
     #[rustfmt::skip]
+    #[must_use]
     pub const fn all() -> &'static [Self] {
         &[
             Self::Bot { depth: false, world: false, dirac: false },
@@ -99,6 +107,7 @@ impl Variant {
     }
     /// Parse one CLI / wire token. Returns `None` on unknown tokens;
     /// caller decides between hard-fail and skip.
+    #[must_use]
     pub fn parse(token: &str) -> Option<Self> {
         match token.trim() {
             "fish" => Some(Self::Fish),

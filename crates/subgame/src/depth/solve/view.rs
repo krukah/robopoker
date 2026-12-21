@@ -33,6 +33,7 @@ where
         Self { inner }
     }
 
+    #[must_use]
     pub fn inner(&self) -> &'blueprint P {
         self.inner
     }

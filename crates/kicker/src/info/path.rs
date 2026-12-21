@@ -36,6 +36,7 @@ impl<const W: usize> Path<W> {
         edges.into_iter().skip(skip).collect()
     }
     /// Number of edges in this path.
+    #[must_use]
     pub fn length(&self) -> usize {
         self.0.iter().map(|w| (68 - w.leading_zeros() as usize) / 5).sum()
     }
@@ -59,6 +60,7 @@ impl<const W: usize> Path<W> {
         }
     }
     /// The raw packed words, least-significant word first.
+    #[must_use]
     pub const fn words(&self) -> [u64; W] {
         self.0
     }
@@ -199,7 +201,7 @@ impl<const W: usize> std::fmt::Display for Path<W> {
     }
 }
 
-#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl<const W: usize> Iterator for Path<W> {
     type Item = Edge;
 
@@ -246,11 +248,13 @@ impl<const W: usize> std::iter::FromIterator<Edge> for Path<W> {
 #[cfg(feature = "sql")]
 impl<const W: usize> Path<W> {
     /// The column's SQL type name for this width.
+    #[must_use]
     pub const fn sql() -> &'static str {
         if W == 1 { "BIGINT" } else { "BYTEA" }
     }
 
     /// The column's postgres wire type for this width.
+    #[must_use]
     pub fn kind() -> tokio_postgres::types::Type {
         if W == 1 {
             tokio_postgres::types::Type::INT8

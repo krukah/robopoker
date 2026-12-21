@@ -11,6 +11,7 @@ pub struct Backend {
 }
 
 impl Backend {
+    #[must_use]
     pub fn new(strategy: StrategyAPI, training: TrainingAPI) -> Self {
         Self { strategy, training }
     }

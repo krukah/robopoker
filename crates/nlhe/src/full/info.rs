@@ -8,10 +8,12 @@ use neural::*;
 pub struct FullInfo(Composite<FullPublic, FullSecret>);
 
 impl FullInfo {
+    #[must_use]
     pub fn new(public: FullPublic, secret: FullSecret) -> Self {
         Self(Composite::new(public, secret))
     }
 
+    #[must_use]
     pub fn street(&self) -> Street {
         self.public().history().street()
     }

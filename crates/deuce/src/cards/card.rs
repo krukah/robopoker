@@ -12,10 +12,12 @@ pub struct Card(u8);
 
 impl Card {
     /// Extracts the rank component (2 through Ace).
+    #[must_use]
     pub fn rank(&self) -> Rank {
         Rank::from(self.0 / 4)
     }
     /// Extracts the suit component (clubs, diamonds, hearts, spades).
+    #[must_use]
     pub fn suit(&self) -> Suit {
         Suit::from(self.0 % 4)
     }
@@ -58,8 +60,8 @@ impl From<Card> for u32 {
 }
 impl From<u32> for Card {
     fn from(n: u32) -> Self {
-        let rank = Rank::from(u16::try_from(n & 0x1FFF).expect("13 rank bits fit u16"));
-        let suit = Suit::from(u8::try_from((n >> 13).trailing_zeros()).expect("bit index < 32"));
+        let rank = Rank::from(n as u16);
+        let suit = Suit::from((n >> 13).trailing_zeros() as u8);
         Self::from((rank, suit))
     }
 }

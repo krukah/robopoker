@@ -10,6 +10,7 @@ pub trait Atlas: Scenic {
     fn grid() -> (usize, usize);
 
     /// Number of cells on the chart.
+    #[must_use]
     fn size() -> usize {
         Self::grid().0 * Self::grid().1
     }

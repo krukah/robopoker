@@ -17,6 +17,7 @@ pub struct NlhePublic {
 }
 
 impl NlhePublic {
+    #[must_use]
     pub fn new(subgame: Subgame, choices: Path, field: Field) -> Self {
         Self {
             subgame,
@@ -41,14 +42,17 @@ impl NlhePublic {
         Self::new(subgame, game.as_ref().choices(subgame.aggression()), game.field())
     }
     /// Current-street historical edges as a Path.
+    #[must_use]
     pub fn subgame(&self) -> Subgame {
         self.subgame
     }
     /// Aggression (trailing aggressive actions) for bet sizing grid selection.
+    #[must_use]
     pub fn aggression(&self) -> usize {
         self.subgame.aggression()
     }
     /// Button-anchored live set + acting position.
+    #[must_use]
     pub fn field(&self) -> Field {
         self.field
     }

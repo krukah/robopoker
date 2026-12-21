@@ -33,10 +33,12 @@ impl Card {
             suit: Suit::Hearts,
         },
     ];
+    #[must_use]
     pub fn rank(self) -> Rank {
         self.rank
     }
 
+    #[must_use]
     pub fn suit(self) -> Suit {
         self.suit
     }

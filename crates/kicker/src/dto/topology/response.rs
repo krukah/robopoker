@@ -12,22 +12,27 @@ pub struct ApiSample {
 }
 
 impl ApiSample {
+    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }
 
+    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.abs
     }
 
+    #[must_use]
     pub fn equity(&self) -> f32 {
         self.equity
     }
 
+    #[must_use]
     pub fn density(&self) -> f32 {
         self.density
     }
 
+    #[must_use]
     pub fn distance(&self) -> f32 {
         self.distance
     }

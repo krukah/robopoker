@@ -94,22 +94,27 @@ impl Solved {
         }
     }
 
+    #[must_use]
     pub fn iterations(&self) -> usize {
         self.iterations
     }
 
+    #[must_use]
     pub fn elapsed(&self) -> Duration {
         self.elapsed
     }
 
+    #[must_use]
     pub fn regret(&self) -> Utility {
         self.regret
     }
 
+    #[must_use]
     pub fn policy(&self) -> &BTreeMap<Edge, Probability> {
         &self.policy
     }
 
+    #[must_use]
     pub fn visits(&self) -> &BTreeMap<Edge, u32> {
         &self.visits
     }
@@ -129,7 +134,7 @@ impl Solved {
             variant = tag.label(),
             street = %street,
             iterations = self.iterations(),
-            elapsed_ms = u64::try_from(self.elapsed().as_millis()).unwrap_or(u64::MAX),
+            elapsed_ms = self.elapsed().as_millis() as u64,
             regret = f64::from(self.regret()),
             pot = i64::from(pot),
             relative = f64::from(relative),
@@ -185,7 +190,6 @@ impl Solved {
 
     /// Per-edge visits-weighted convex mix of `self.refined` and `blueprint`: `w(a) = v(a) /
     /// (v(a) + threshold)`, `π(a) = w·refined + (1-w)·blueprint`, then renormalised.
-    #[allow(clippy::cast_precision_loss, reason = "visit counts stay far below 2^24")]
     fn blend(&self, policy: &BTreeMap<Edge, Probability>) -> BTreeMap<Edge, Probability> {
         let threshold = SubgameHyperParams::get().visit_threshold() as Probability;
         let edges = policy

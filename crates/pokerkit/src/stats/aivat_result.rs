@@ -13,26 +13,32 @@ pub struct AivatResult {
 }
 
 impl AivatResult {
+    #[must_use]
     pub fn raw(&self) -> Chips {
         self.raw
     }
 
+    #[must_use]
     pub fn adjusted(&self) -> Utility {
         self.adjusted
     }
 
+    #[must_use]
     pub fn corrections(&self) -> Utility {
         self.corrections
     }
 
+    #[must_use]
     pub fn hero_corrections(&self) -> Utility {
         self.hero_corrections
     }
 
+    #[must_use]
     pub fn villain_corrections(&self) -> Utility {
         self.villain_corrections
     }
 
+    #[must_use]
     pub fn chance_corrections(&self) -> Utility {
         self.chance_corrections
     }

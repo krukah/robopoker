@@ -32,22 +32,27 @@ impl From<(Hole, Chips)> for Seat {
 
 impl Seat {
     /// Chips behind (not committed to pot).
+    #[must_use]
     pub fn stack(&self) -> Chips {
         self.stack
     }
     /// Chips committed this street.
+    #[must_use]
     pub fn stake(&self) -> Chips {
         self.stake
     }
     /// Current betting status.
+    #[must_use]
     pub fn state(&self) -> State {
         self.state
     }
     /// Total chips committed this hand.
+    #[must_use]
     pub fn spent(&self) -> Chips {
         self.spent
     }
     /// Hole cards (private information).
+    #[must_use]
     pub fn cards(&self) -> Hole {
         self.cards
     }

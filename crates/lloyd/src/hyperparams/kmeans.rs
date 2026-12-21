@@ -26,6 +26,7 @@ impl KmeansHyperParams {
     /// Lloyd's iterations for the given street. Preflop / river return 0
     /// since they are not clustered (preflop is its own bucket per
     /// isomorphism, river is the equity ladder).
+    #[must_use]
     pub fn iterations(&self, street: Street) -> usize {
         match street {
             Street::Pref | Street::Rive => 0,
@@ -43,6 +44,7 @@ impl KmeansHyperParams {
     }
 
     /// Stop k-means iteration when largest centroid movement falls below this.
+    #[must_use]
     pub fn drift_threshold(&self) -> Energy {
         self.drift_threshold
     }

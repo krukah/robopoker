@@ -39,12 +39,28 @@ impl MiniBatch {
         A: Architecture,
         H: Head,
     {
-        net.forward(&self.x, &self.mask)?
-            .sub(&self.y)?
+        net.forward(self.x(), self.mask())?
+            .sub(self.y())?
             .sqr()?
-            .mul(&self.mask)?
+            .mul(self.mask())?
             .sum(1)?
-            .mul(&self.weight)?
+            .mul(self.weight())?
             .mean_all()
+    }
+
+    fn x(&self) -> &Tensor {
+        &self.x
+    }
+
+    fn y(&self) -> &Tensor {
+        &self.y
+    }
+
+    fn mask(&self) -> &Tensor {
+        &self.mask
+    }
+
+    fn weight(&self) -> &Tensor {
+        &self.weight
     }
 }

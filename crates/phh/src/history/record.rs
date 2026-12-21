@@ -37,6 +37,7 @@ pub struct Record {
 }
 
 impl Record {
+    #[expect(clippy::too_many_arguments, reason = "memberwise constructor: one argument per private field")]
     pub(crate) fn new(
         variant: String,
         antes: Vec<Amount>,
@@ -64,63 +65,76 @@ impl Record {
     }
 
     /// PHH variant code — `NT` is no-limit Texas hold'em.
+    #[must_use]
     pub fn variant(&self) -> &str {
         &self.variant
     }
 
+    #[must_use]
     pub fn antes(&self) -> &[Amount] {
         &self.antes
     }
 
     /// Forced blinds/straddles indexed by seat. Seat 0 is the small blind in a
     /// multiway game; the button is the last seat.
+    #[must_use]
     pub fn blinds(&self) -> &[Amount] {
         &self.blinds
     }
 
+    #[must_use]
     pub fn min_bet(&self) -> Amount {
         self.min_bet
     }
 
+    #[must_use]
     pub fn starting_stacks(&self) -> &[Amount] {
         &self.starting_stacks
     }
 
     /// Stacks after settlement, as logged, in half-chips. The conformance
     /// oracle checks [`Replay::replay`](crate::Replay::replay) against this.
+    #[must_use]
     pub fn finishing_stacks(&self) -> &[Halves] {
         &self.finishing_stacks
     }
 
+    #[must_use]
     pub fn players(&self) -> &[String] {
         &self.players
     }
 
+    #[must_use]
     pub fn actions(&self) -> &[Step] {
         &self.actions
     }
 
     /// The `hand = N` index within its session, when present.
+    #[must_use]
     pub fn hand(&self) -> Option<u64> {
         self.hand
     }
 
     /// Path the record was read from — used to name failures.
+    #[must_use]
     pub fn source(&self) -> &str {
         &self.source
     }
 
     /// Number of seats.
+    #[must_use]
     pub fn n(&self) -> usize {
         self.starting_stacks.len()
     }
 
     /// Seat index of the named player, if seated.
+    #[must_use]
     pub fn seat_of(&self, name: &str) -> Option<usize> {
         self.players().iter().position(|p| p == name)
     }
 
     /// Per-seat chip delta as logged, in half-chips.
+    #[must_use]
     pub fn pnl(&self) -> Vec<Halves> {
         self.finishing_stacks()
             .iter()
@@ -130,6 +144,7 @@ impl Record {
     }
 
     /// Hole cards by seat, in deal order.
+    #[must_use]
     pub fn holes(&self) -> Vec<Option<Hole>> {
         let mut holes = vec![None; self.n()];
         for step in self.actions() {
@@ -143,6 +158,7 @@ impl Record {
     }
 
     /// Board cards in deal order (flop, then turn, then river).
+    #[must_use]
     pub fn board(&self) -> Vec<Card> {
         self.actions()
             .iter()

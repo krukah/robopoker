@@ -37,58 +37,72 @@ pub struct Family {
 }
 
 impl Family {
+    #[must_use]
     pub fn name_template(&self) -> &str {
         &self.name_template
     }
 
+    #[must_use]
     pub fn category(&self) -> &str {
         &self.category
     }
 
+    #[must_use]
     pub fn kind(&self) -> TestKind {
         self.kind
     }
 
+    #[must_use]
     pub fn edge(&self) -> &str {
         &self.edge
     }
 
+    #[must_use]
     pub fn hand(&self) -> Option<&String> {
         self.hand.as_ref()
     }
 
+    #[must_use]
     pub fn hands(&self) -> Option<&Vec<String>> {
         self.hands.as_ref()
     }
 
+    #[must_use]
     pub fn hands_seq(&self) -> Option<&Vec<String>> {
         self.hands_seq.as_ref()
     }
 
+    #[must_use]
     pub fn histories_seq(&self) -> Option<&Vec<String>> {
         self.histories_seq.as_ref()
     }
 
+    #[must_use]
     pub fn history(&self) -> Option<&String> {
         self.history.as_ref()
     }
 
+    #[must_use]
     pub fn expect(&self) -> Option<&Expect> {
         self.expect.as_ref()
     }
 
+    #[must_use]
     pub fn desired(&self) -> Option<&String> {
         self.desired.as_ref()
     }
 
+    #[must_use]
     pub fn diagnosis_if_violated(&self) -> Option<&String> {
         self.diagnosis_if_violated.as_ref()
     }
 
+    #[must_use]
     pub fn historical(&self) -> Option<&Historical> {
         self.historical.as_ref()
     }
 
+    #[must_use]
     pub fn matrix(&self) -> &HashMap<String, Vec<serde_json::Value>> {
         &self.matrix
     }

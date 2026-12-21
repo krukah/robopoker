@@ -22,6 +22,7 @@ impl Abstraction {
     /// Maximum bucket index (for river equity buckets).
     pub const N: usize = pokerkit::KMEANS_EQTY_CLUSTER_COUNT - 1;
     /// Number of equity buckets.
+    #[must_use]
     pub const fn size() -> usize {
         pokerkit::KMEANS_EQTY_CLUSTER_COUNT
     }
@@ -30,6 +31,7 @@ impl Abstraction {
         (0..=Self::N).map(|i| Self::from((Street::Rive, i)))
     }
     /// Extracts the street from the packed representation.
+    #[must_use]
     pub const fn street(&self) -> Street {
         match (self.0 & STREET_MASK) >> STREET_BITS {
             0 => Street::Pref,
@@ -40,10 +42,12 @@ impl Abstraction {
         }
     }
     /// Extracts the bucket index.
+    #[must_use]
     pub const fn index(&self) -> usize {
         (self.0 & INDEX_MASK) as usize
     }
     /// All abstractions for a given street.
+    #[must_use]
     pub fn all(street: Street) -> Vec<Self> {
         if street == Street::Rive {
             Self::range().collect()
@@ -52,7 +56,6 @@ impl Abstraction {
         }
     }
 
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "p in [0, 1] rounds into 0..=N")]
     fn quantize(p: Probability) -> usize {
         (p * Numeric::count(Self::N)).round() as usize
     }

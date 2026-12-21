@@ -11,6 +11,7 @@ impl Project {
     ///
     /// Needs the [`Outcome`] rather than just the [`Record`] because who was still
     /// live at the flop is a replay fact, not a syntactic one.
+    #[must_use]
     pub fn shape(record: &Record, outcome: &Outcome) -> Shape {
         let blinds = record.blinds();
         match outcome.flopped() {

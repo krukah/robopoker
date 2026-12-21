@@ -54,7 +54,7 @@ impl CardSeq {
     }
 }
 
-#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl Iterator for CardSeq {
     type Item = Card;
 

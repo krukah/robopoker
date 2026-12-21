@@ -21,7 +21,6 @@ impl Measure for Equity {
 
 /// Distance metrics for equity histograms, exploiting the 1D structure of
 /// `[0,1]`-valued distributions instead of general optimal transport.
-#[allow(dead_code)]
 impl Equity {
     /// Total variation (L1 between CDFs) — equals EMD in 1D under `|x-y|`.
     pub fn variation(x: &Histogram, y: &Histogram) -> Energy {
@@ -38,6 +37,7 @@ impl Equity {
             / Numeric::count(Abstraction::size())
     }
     /// Euclidean (L2) distance between PMF vectors.
+    #[must_use]
     pub fn euclidean(x: &Histogram, y: &Histogram) -> Energy {
         Abstraction::range()
             .map(|abstraction| x.density(&abstraction) - y.density(&abstraction))
@@ -46,6 +46,7 @@ impl Equity {
             .sqrt()
     }
     /// Chi-square divergence (asymmetric).
+    #[must_use]
     pub fn chisquare(x: &Histogram, y: &Histogram) -> Energy {
         Abstraction::range()
             .map(|abstraction| (x.density(&abstraction), y.density(&abstraction)))
@@ -53,6 +54,7 @@ impl Equity {
             .sum::<Energy>()
     }
     /// Total variation distance (L1 between PMFs, not CDFs).
+    #[must_use]
     pub fn divergent(x: &Histogram, y: &Histogram) -> Energy {
         Abstraction::range()
             .map(|abstraction| (x.density(&abstraction), y.density(&abstraction)))

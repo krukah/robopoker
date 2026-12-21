@@ -40,24 +40,29 @@ impl RoomHandle {
         }
     }
 
+    #[must_use]
     pub fn id(&self) -> ID<Room> {
         self.id
     }
 
     /// How the room it fronts is paced. Read off the engine at creation, so
     /// a room paced at any tempo tells the truth to whoever connects.
+    #[must_use]
     pub fn pacing(&self) -> Pacing {
         self.pacing
     }
 
+    #[must_use]
     pub fn tx(&self) -> UnboundedSender<String> {
         self.tx.clone()
     }
 
+    #[must_use]
     pub fn rx(&self) -> Arc<Mutex<UnboundedReceiver<String>>> {
         self.rx.clone()
     }
 
+    #[must_use]
     pub fn skip(&self) -> Arc<Notify> {
         self.skip.clone()
     }

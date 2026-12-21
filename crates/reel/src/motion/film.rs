@@ -97,6 +97,7 @@ where
     }
 
     /// Canvas size (width, height).
+    #[must_use]
     pub fn size(&self) -> (f64, f64) {
         self.lay().size()
     }
@@ -111,6 +112,7 @@ where
 
     /// The representative still: the deepest exploration the scene's
     /// deepest phase produces, or the completed hand when none exists.
+    #[must_use]
     pub fn still(&self) -> Frame {
         let (deep, depth) = self
             .scene()
@@ -128,6 +130,7 @@ where
 
     /// The animated flipbook: every frame in one SVG, revealed by discrete
     /// SMIL opacity — declarative, so it plays inline on GitHub.
+    #[must_use]
     pub fn svg(&self) -> String {
         let (w, h) = self.size();
         Frame::book(&Panel::frames(self), w, h, &self.paint().bg())

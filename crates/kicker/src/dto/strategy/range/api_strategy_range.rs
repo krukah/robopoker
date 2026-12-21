@@ -8,6 +8,7 @@ pub struct ApiStrategyRange {
 }
 
 impl ApiStrategyRange {
+    #[must_use]
     pub fn entries(&self) -> &[ApiStrategyRangeEntry] {
         &self.entries
     }
