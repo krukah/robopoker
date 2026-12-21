@@ -28,32 +28,26 @@ impl Default for Arrangement {
 
 impl Arrangement {
     /// Creates an arrangement with no cards.
-    #[must_use]
     pub fn empty() -> Self {
         Self([None; 7])
     }
     /// Collects dealt cards into a vector.
-    #[must_use]
     pub fn vec(&self) -> Vec<Card> {
         self.0.iter().filter_map(|&c| c).collect()
     }
     /// Number of dealt cards.
-    #[must_use]
     pub fn len(&self) -> usize {
         self.0.iter().filter_map(|&c| c).count()
     }
     /// True iff no cards have been dealt.
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
     /// Card at a specific index.
-    #[must_use]
     pub fn get(&self, index: usize) -> Option<Card> {
         self.0.get(index).and_then(|&c| c)
     }
     /// True if the card is in this arrangement.
-    #[must_use]
     pub fn contains(&self, card: &Card) -> bool {
         self.0.contains(&Some(*card))
     }
@@ -62,7 +56,6 @@ impl Arrangement {
         self.0.iter().filter_map(|&c| c)
     }
     /// Infers street from number of dealt cards.
-    #[must_use]
     pub fn street(&self) -> Street {
         Street::from(self.vec().len())
     }
@@ -93,7 +86,6 @@ impl Arrangement {
         )
     }
     /// Cards revealed on a specific street.
-    #[must_use]
     pub fn revealed(&self, street: Street) -> Vec<Card> {
         self.vec()
             .into_iter()
@@ -102,32 +94,26 @@ impl Arrangement {
             .collect()
     }
     /// Hole, flop, turn, river as sets; a street not yet dealt is empty.
-    #[must_use]
     pub fn streets(&self) -> [Hand; 4] {
         Street::all().map(|street| Hand::from(self.revealed(street)))
     }
     /// Community cards (flop + turn + river).
-    #[must_use]
     pub fn public(&self) -> Vec<Card> {
         self.vec().into_iter().skip(Street::Pref.n_observed()).collect()
     }
     /// Hole cards (first two).
-    #[must_use]
     pub fn pocket(&self) -> Vec<Card> {
         self.vec().into_iter().take(Street::Pref.n_observed()).collect()
     }
     /// Remaining deck (cards not in arrangement).
-    #[must_use]
     pub fn deck(&self) -> Deck {
         Deck::from(Hand::from(self.vec()).complement())
     }
     /// Converts to an observation (set-based, order-independent).
-    #[must_use]
     pub fn observation(&self) -> Observation {
         Observation::try_from(self.vec()).expect("valid observation from arrangement")
     }
     /// Converts to canonical isomorphism.
-    #[must_use]
     pub fn isomorphism(&self) -> Isomorphism {
         Isomorphism::from(self.observation())
     }
@@ -196,7 +182,6 @@ impl Arrangement {
 
 impl Game {
     /// The acting seat's hole cards, then the board as dealt.
-    #[must_use]
     pub fn arrangement(&self) -> Arrangement {
         Vec::<Card>::from(Hand::from(self.actor().cards()))
             .into_iter()

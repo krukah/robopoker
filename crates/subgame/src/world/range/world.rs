@@ -10,7 +10,6 @@ pub struct World(usize);
 
 impl Support for World {}
 impl World {
-    #[must_use]
     pub fn index(&self) -> usize {
         self.0
     }

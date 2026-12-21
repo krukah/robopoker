@@ -11,7 +11,6 @@ pub enum MatrixField {
 
 impl MatrixField {
     /// The axis a matrix key names, if any.
-    #[must_use]
     pub fn parse(key: &str) -> Option<Self> {
         match key {
             "hand" => Some(Self::Hand),

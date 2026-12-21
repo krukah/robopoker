@@ -18,12 +18,10 @@ pub struct ApiOpponentRange {
 }
 
 impl ApiOpponentRange {
-    #[must_use]
     pub fn entries(&self) -> &[ApiRangeEntry] {
         &self.entries
     }
 
-    #[must_use]
     pub fn decisions(&self) -> usize {
         self.decisions
     }

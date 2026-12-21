@@ -28,12 +28,10 @@ where
     E: CfrEdge,
     K: Meaning,
 {
-    #[must_use]
     pub fn new(scalars: Vec<(E, Probability)>) -> Self {
         Self(scalars, std::marker::PhantomData)
     }
 
-    #[must_use]
     pub fn into_inner(self) -> Vec<(E, Probability)> {
         self.0
     }

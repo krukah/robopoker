@@ -12,23 +12,19 @@ use super::*;
 pub struct Bracket(Anchor, Anchor);
 
 impl Bracket {
-    #[must_use]
     pub fn new(lo: Anchor, hi: Anchor) -> Self {
         Self(lo, hi)
     }
 
-    #[must_use]
     pub fn lo(&self) -> Anchor {
         self.0
     }
 
-    #[must_use]
     pub fn hi(&self) -> Anchor {
         self.1
     }
 
     /// True when `observed` clamped to a single anchor (extreme of the lattice).
-    #[must_use]
     pub fn is_clamped(&self) -> bool {
         self.0 == self.1
     }

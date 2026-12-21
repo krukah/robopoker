@@ -17,7 +17,6 @@ pub struct LeducPublic {
 }
 
 impl LeducPublic {
-    #[must_use]
     pub fn new(acting: bool, board: Option<Rank>, r1: Spot, r2: Option<Spot>) -> Self {
         Self { acting, board, r1, r2 }
     }
@@ -38,7 +37,6 @@ impl LeducPublic {
 impl LeducPublic {
     /// Current-phase edge history. Inherent rather than a `CfrPublic`
     /// member: the generic key needs identity and a menu, not a transcript.
-    #[must_use]
     pub fn subgame(&self) -> Vec<LeducEdge> {
         let mut h = Vec::new();
         match self.r1() {
@@ -111,7 +109,6 @@ pub type LeducInfo = Composite<LeducPublic, Rank>;
 
 impl LeducPublic {
     /// Constructor that mirrors the pre-[`Composite`] ergonomics.
-    #[must_use]
     pub fn leduc_info(acting: bool, rank: Rank, board: Option<Rank>, r1: Spot, r2: Option<Spot>) -> LeducInfo {
         Composite::new(LeducPublic::new(acting, board, r1, r2), rank)
     }

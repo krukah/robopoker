@@ -15,7 +15,6 @@ pub const MASK: u64 = 0x7fff_ffff;
 pub struct Lcg(u64);
 
 impl Lcg {
-    #[must_use]
     pub fn new(seed: u64) -> Self {
         Self(seed & MASK)
     }

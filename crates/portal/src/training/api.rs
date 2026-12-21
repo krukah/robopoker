@@ -9,7 +9,6 @@ use tokio_postgres::Client;
 pub struct TrainingAPI(Arc<Client>);
 
 impl TrainingAPI {
-    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }

@@ -10,17 +10,14 @@ pub struct Axial {
 }
 
 impl Axial {
-    #[must_use]
     pub fn new(along: Along, cross: Cross) -> Self {
         Self { along, cross }
     }
 
-    #[must_use]
     pub fn along(&self) -> Along {
         self.along
     }
 
-    #[must_use]
     pub fn cross(&self) -> Cross {
         self.cross
     }

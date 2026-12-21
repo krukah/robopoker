@@ -15,7 +15,6 @@ pub enum Tempo {
 impl Tempo {
     /// Thousandths of the base pace. Integer math so the whole scale stays
     /// `const` and no beat can drift by a rounding mode.
-    #[must_use]
     pub const fn permille(self) -> u64 {
         match self {
             Self::Brisk => 500,
@@ -24,12 +23,10 @@ impl Tempo {
         }
     }
 
-    #[must_use]
     pub const fn scale(self, base: u64) -> u64 {
         base * self.permille() / 1000
     }
 
-    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Brisk => "Brisk",
@@ -38,7 +35,6 @@ impl Tempo {
         }
     }
 
-    #[must_use]
     pub const fn all() -> [Self; 3] {
         [Self::Brisk, Self::Table, Self::Slow]
     }

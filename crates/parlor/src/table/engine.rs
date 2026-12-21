@@ -60,32 +60,26 @@ impl<T> Engine<T> {
         }
     }
 
-    #[must_use]
     pub fn game(&self) -> Game {
         self.core().live().game()
     }
 
-    #[must_use]
     pub fn hand(&self) -> u64 {
         self.core().live().epoch()
     }
 
-    #[must_use]
     pub fn timing(&self) -> Pacing {
         self.core().timing()
     }
 
-    #[must_use]
     pub fn skip(&self) -> &Arc<Notify> {
         self.core().skip()
     }
 
-    #[must_use]
     pub fn is_disconnected(&self, pos: usize) -> bool {
         self.core().disconnected().contains(&pos)
     }
 
-    #[must_use]
     pub fn final_stacks(&self) -> [Chips; N] {
         let game = self.core().live().game();
         let settlements = game.settlements();
@@ -128,7 +122,6 @@ impl Engine<Seating> {
 
 /// Dealing phase: hand in progress.
 impl Engine<Dealing> {
-    #[must_use]
     pub fn turn(&self) -> Turn {
         self.core().live().game().turn()
     }
@@ -174,7 +167,6 @@ impl Engine<Dealing> {
     }
 
     /// Transition to Showdown phase when hand is terminal.
-    #[must_use]
     pub fn into_showdown(self) -> Engine<Showdown> {
         self.shift()
     }
@@ -182,7 +174,9 @@ impl Engine<Dealing> {
     async fn next_action(&mut self, pos: Position) -> (Action, Prompt) {
         loop {
             match self.poll_action(pos).await {
-                Some((a, prompt)) if self.core().live().game().is_allowed(&a) => return (a, prompt),
+                Some((a, prompt)) if self.core().live().game().is_allowed(&a) => {
+                    return (a, prompt);
+                }
                 Some((a, _)) => tracing::warn!(seat = pos, action = %a, "action rejected"),
                 None => {}
             }
@@ -210,7 +204,6 @@ impl Engine<Dealing> {
 /// Showdown phase: revealing cards and settling.
 impl Engine<Showdown> {
     /// Returns true if this is a showdown (multiple players remain).
-    #[must_use]
     pub fn is_showdown(&self) -> bool {
         self.core().live().game().is_showdown()
     }

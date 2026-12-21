@@ -14,7 +14,6 @@ pub struct PnL {
 
 impl PnL {
     /// Creates a `PnL` with initial values.
-    #[must_use]
     pub fn new(reward: Chips, risked: Chips, status: State) -> Self {
         Self { reward, risked, status }
     }
@@ -23,12 +22,10 @@ impl PnL {
         *self.reward_mut() += amount;
     }
     /// Net profit (can be negative for losses).
-    #[must_use]
     pub fn won(&self) -> Chips {
         self.reward() - self.risked()
     }
     /// Total chips received from pot.
-    #[must_use]
     pub fn reward(&self) -> Chips {
         self.reward
     }
@@ -37,12 +34,10 @@ impl PnL {
         &mut self.reward
     }
     /// Total chips committed to pot.
-    #[must_use]
     pub fn risked(&self) -> Chips {
         self.risked
     }
     /// Final betting state.
-    #[must_use]
     pub fn status(&self) -> State {
         self.status
     }

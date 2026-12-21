@@ -24,32 +24,26 @@ pub struct HistoryDef {
 }
 
 impl HistoryDef {
-    #[must_use]
     pub fn turn(&self) -> &str {
         &self.turn
     }
 
-    #[must_use]
     pub fn seen_template(&self) -> Option<&String> {
         self.seen_template.as_ref()
     }
 
-    #[must_use]
     pub fn past(&self) -> &[String] {
         &self.past
     }
 
-    #[must_use]
     pub fn stacks(&self) -> Option<[Chips; 2]> {
         self.stacks
     }
 
-    #[must_use]
     pub fn expected_spr(&self) -> Option<&String> {
         self.expected_spr.as_ref()
     }
 
-    #[must_use]
     pub fn desc(&self) -> &str {
         &self.desc
     }

@@ -16,7 +16,6 @@ pub struct NlheEncoder(BTreeMap<Isomorphism, Abstraction>);
 impl NlheEncoder {
     /// Abstraction bucket for an observation, via its canonical isomorphism.
     /// Panics if the isomorphism is not in the lookup table.
-    #[must_use]
     pub fn abstraction(&self, obs: &Observation) -> Abstraction {
         self.0
             .get(&Isomorphism::from(*obs))

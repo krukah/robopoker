@@ -11,19 +11,16 @@ pub struct CompletedHand {
 }
 
 impl CompletedHand {
-    #[must_use]
     pub fn epoch(&self) -> u64 {
         self.epoch
     }
 
-    #[must_use]
     pub fn settlements(&self) -> &[Settlement] {
         &self.settlements
     }
 }
 
 impl CompletedHand {
-    #[must_use]
     pub fn pnl(&self, seat: Position) -> Chips {
         self.settlements().get(seat).map_or(0, |s| s.pnl().won())
     }

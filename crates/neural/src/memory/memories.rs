@@ -17,7 +17,6 @@ where
     F: CfrInfo,
 {
     /// `capacity` bounds each memory.
-    #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
             advantages: FxHashMap::default(),
@@ -43,7 +42,6 @@ where
         self.advantage_memories().get(walker)
     }
 
-    #[must_use]
     pub fn strategies(&self) -> &Reservoir<Sample<F, Policy>> {
         &self.strategies
     }

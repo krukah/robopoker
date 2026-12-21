@@ -22,39 +22,33 @@ pub struct Duel {
 }
 
 impl Duel {
-    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
 
     /// The edge the logged action snapped to.
-    #[must_use]
     pub fn played(&self) -> Edge {
         self.played
     }
 
     /// The edge our strategy leans on hardest here. Reporting only — the rollout
     /// draws from the whole distribution rather than playing this purely.
-    #[must_use]
     pub fn chosen(&self) -> Edge {
         self.chosen
     }
 
     /// What the logged action was worth.
-    #[must_use]
     pub fn theirs(&self) -> &Wager {
         &self.theirs
     }
 
     /// What our own action was worth.
-    #[must_use]
     pub fn ours(&self) -> &Wager {
         &self.ours
     }
 
     /// Big blinds the logged decision gains over ours. Positive means the log
     /// out-decided us here.
-    #[must_use]
     pub fn delta(&self) -> Utility {
         self.theirs().value() - self.ours().value()
     }
@@ -86,7 +80,6 @@ impl Duel {
     /// Deterministic in `seed`: the same spot and seed always give the same worlds, so a rerun
     /// reproduces a number and — more importantly — the two branches of a [`Duel`] are played in
     /// identical cards.
-    #[must_use]
     pub fn worlds(spot: &Spot, n: usize, seed: u64) -> Vec<World> {
         let known = spot.board().to_vec();
         if known.len() >= Duel::full() {

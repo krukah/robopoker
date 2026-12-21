@@ -13,7 +13,6 @@ pub struct BiasHyperParams {
 }
 
 impl BiasHyperParams {
-    #[must_use]
     pub fn new(folds: Utility, raise: Utility, shove: Utility, other: Utility) -> Self {
         Self {
             folds,
@@ -24,13 +23,11 @@ impl BiasHyperParams {
     }
 
     /// Initial regret weight for fold actions.
-    #[must_use]
     pub fn folds(&self) -> Utility {
         self.folds
     }
 
     /// Initial regret weight for sized raise actions (per-action).
-    #[must_use]
     pub fn raise(&self) -> Utility {
         self.raise
     }
@@ -38,13 +35,11 @@ impl BiasHyperParams {
     /// Initial regret weight for the all-in (Shove) edge.
     /// Separate from `raise()` so warmstart can bias against jamming
     /// without affecting normal raise frequencies.
-    #[must_use]
     pub fn shove(&self) -> Utility {
         self.shove
     }
 
     /// Initial regret weight for call/check actions.
-    #[must_use]
     pub fn other(&self) -> Utility {
         self.other
     }

@@ -22,7 +22,6 @@ pub struct Room {
 }
 
 impl Room {
-    #[must_use]
     pub fn new(id: ID<Self>, stakes: Chips, db: Arc<Client>) -> Self {
         Self {
             id,
@@ -34,7 +33,6 @@ impl Room {
         }
     }
 
-    #[must_use]
     pub fn stakes(&self) -> Chips {
         self.stakes
     }

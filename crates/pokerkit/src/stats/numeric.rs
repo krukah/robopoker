@@ -2,25 +2,21 @@
 pub struct Numeric;
 impl Numeric {
     /// A hand or action count as a float for averaging.
-    #[must_use]
     pub fn count(n: usize) -> f32 {
         n as f32
     }
 
     /// A chip amount from a float, truncating toward zero and saturating
     /// at the `Chips` bounds, exactly as an `as` cast does.
-    #[must_use]
     pub fn chips(x: f32) -> crate::Chips {
         x as crate::Chips
     }
 
-    #[must_use]
     pub fn ratio(num: f32, den: f32) -> f32 {
         if den > 0.0 { num / den } else { 0.0 }
     }
 
     /// Approximate standard normal CDF using the Abramowitz & Stegun formula.
-    #[must_use]
     pub fn erf(x: f32) -> f32 {
         const A: f32 = 0.2316419;
         const B: f32 = 0.3989423;

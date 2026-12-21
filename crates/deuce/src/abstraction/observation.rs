@@ -42,14 +42,12 @@ impl Observation {
         Probability::from(won) / Probability::from(sum)
     }
     /// Monte Carlo equity estimation (not yet implemented).
-    #[must_use]
     pub fn simulate(&self, _: usize) -> Probability {
         todo!("run out some number of simulations and take equity as average")
     }
     /// Equity of `self` vs a specific villain pocket on the shared board:
     /// `trials` Monte Carlo runouts to the river, wins (ties = 0.5) over
     /// trials. On the river the comparison is exact and `trials` is ignored.
-    #[must_use]
     pub fn equity_vs(&self, villain: Hand, trials: usize) -> Probability {
         use rand::seq::IndexedRandom;
         let need = 5 - self.public().size();
@@ -81,17 +79,14 @@ impl Observation {
         total / trials as Probability
     }
     /// Infers the street from total observed cards.
-    #[must_use]
     pub fn street(&self) -> Street {
         Street::from(self.public().size() + self.pocket().size())
     }
     /// The player's hole cards.
-    #[must_use]
     pub fn pocket(&self) -> &Hand {
         &self.pocket
     }
     /// The community board cards.
-    #[must_use]
     pub fn public(&self) -> &Hand {
         &self.public
     }

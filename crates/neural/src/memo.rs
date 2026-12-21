@@ -49,7 +49,6 @@ where
             .for_each(FxHashMap::clear);
     }
 
-    #[must_use]
     pub fn len(&self) -> usize {
         self.shards()
             .iter()
@@ -57,7 +56,6 @@ where
             .sum()
     }
 
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }

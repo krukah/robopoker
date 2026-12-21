@@ -231,7 +231,6 @@ impl Mark {
     }
 
     /// Renders this mark as one SVG element.
-    #[must_use]
     pub fn svg(&self) -> String {
         match self {
             Self::Block {
@@ -300,7 +299,6 @@ impl Mark {
 impl Mark {
     /// The SVG path of a pie wedge: center, out along `from`, arc to `upto`,
     /// close. Angles in degrees, clockwise from three o'clock.
-    #[must_use]
     pub fn arc(pin: Point, radius: f64, from: f64, upto: f64) -> String {
         let x0 = pin.x() + radius * from.to_radians().cos();
         let y0 = pin.y() + radius * from.to_radians().sin();

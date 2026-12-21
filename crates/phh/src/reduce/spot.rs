@@ -21,7 +21,6 @@ pub struct Spot {
 
 impl Spot {
     /// Everything the hero had seen when it was their turn.
-    #[must_use]
     pub fn witness(&self) -> &Witness {
         &self.witness
     }
@@ -30,55 +29,46 @@ impl Spot {
     ///
     /// Unlike [`witness`](Self::witness) this is not a point of view — it holds
     /// what the hero could not see, so a rollout from here can reach a showdown.
-    #[must_use]
     pub fn game(&self) -> Game {
         self.game
     }
 
     /// Every action taken to reach the decision, deals included.
-    #[must_use]
     pub fn actions(&self) -> &[Action] {
         &self.actions
     }
 
     /// Both hole cards, indexed by engine position: `0` in position, `1` out.
-    #[must_use]
     pub fn holes(&self) -> &[Hole; 2] {
         &self.holes
     }
 
     /// The board the dealer actually ran out, however far it got before the hand
     /// ended. Three to five cards on a hand that saw a flop.
-    #[must_use]
     pub fn board(&self) -> &[Card] {
         &self.board
     }
 
     /// Starting stacks, in engine chips.
-    #[must_use]
     pub fn stacks(&self) -> [Chips; N] {
         self.stacks
     }
 
     /// What the hero actually did, in engine chips.
-    #[must_use]
     pub fn played(&self) -> Action {
         self.played
     }
 
     /// The log's seat index for the hero.
-    #[must_use]
     pub fn seat(&self) -> usize {
         self.seat
     }
 
-    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
 
     /// Pot before the decision, in engine chips.
-    #[must_use]
     pub fn pot(&self) -> Chips {
         self.game.pot()
     }
@@ -89,7 +79,6 @@ impl Spot {
     /// speaks in edges and the log speaks in chips. Deterministic nearest-anchor snapping, so
     /// the same played action always scores against the same edge — randomized translation
     /// would add noise to the comparison without making it fairer.
-    #[must_use]
     pub fn edge(&self) -> Edge {
         self.witness().head().edgify(self.played(), self.witness().aggression())
     }
@@ -171,7 +160,6 @@ impl Spot {
     /// control: if a strategy scores the rest of the table as well as it scores Pluribus, the score
     /// is measuring generic poker rather than Pluribus in particular. Hands that fail to reduce are
     /// skipped silently — [`Project::shape`](crate::Project::shape) is the place to count them.
-    #[must_use]
     pub fn harvest(records: &[Record], player: Option<&str>, others: bool) -> Vec<Spot> {
         records
             .iter()

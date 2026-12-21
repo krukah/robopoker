@@ -15,27 +15,22 @@ pub struct Census {
 }
 
 impl Census {
-    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.abs
     }
 
-    #[must_use]
     pub fn population(&self) -> usize {
         self.population
     }
 
-    #[must_use]
     pub fn share(&self) -> Probability {
         self.share
     }
 
-    #[must_use]
     pub fn equity(&self) -> Probability {
         self.equity
     }
 
-    #[must_use]
     pub fn spread(&self) -> Probability {
         self.spread
     }
@@ -46,7 +41,6 @@ impl Census {
     ///
     /// Seeded on the bucket id, the way `lloyd` seeds k-means: two runs over the same
     /// clustering draw the same members and therefore derive the same name.
-    #[must_use]
     pub fn positions(&self, size: usize) -> Vec<i32> {
         let mut positions = rand::seq::index::sample(&mut self.rng(), self.population(), size.min(self.population()))
             .into_iter()

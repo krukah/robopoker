@@ -11,27 +11,22 @@ pub struct ApiHotInfoset {
 }
 
 impl ApiHotInfoset {
-    #[must_use]
     pub fn past(&self) -> Subgame {
         self.past
     }
 
-    #[must_use]
     pub fn present(&self) -> Abstraction {
         self.present
     }
 
-    #[must_use]
     pub fn choices(&self) -> Path {
         self.choices
     }
 
-    #[must_use]
     pub fn max_regret(&self) -> f32 {
         self.max_regret
     }
 
-    #[must_use]
     pub fn edges(&self) -> i64 {
         self.edges
     }

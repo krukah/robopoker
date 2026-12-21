@@ -10,7 +10,6 @@ pub struct Stint {
 }
 
 impl Stint {
-    #[must_use]
     pub fn new(deal: usize) -> Self {
         Self {
             deal,
@@ -24,17 +23,14 @@ impl Stint {
         self.picks_mut().push(pick);
     }
 
-    #[must_use]
     pub fn deal(&self) -> usize {
         self.deal
     }
 
-    #[must_use]
     pub fn moves(&self) -> &[usize] {
         &self.moves
     }
 
-    #[must_use]
     pub fn picks(&self) -> &[Slot] {
         &self.picks
     }

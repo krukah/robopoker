@@ -47,7 +47,6 @@ impl Class {
         Feature::TwoPair,
     ];
 
-    #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
             Self::Sole(feature) => feature.label(),
@@ -61,7 +60,6 @@ impl Class {
     /// Whether the class names a pair — the only class a kicker can qualify.
     /// Asking the class is what keeps this answer in step with the cascade
     /// that produced it; re-deriving it from the profile is how the two drift.
-    #[must_use]
     pub fn pairs(&self) -> bool {
         match self {
             Self::Sole(feature) => Self::PAIRS.contains(feature),

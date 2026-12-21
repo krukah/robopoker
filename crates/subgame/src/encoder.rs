@@ -25,17 +25,14 @@ where
         }
     }
 
-    #[must_use]
     pub fn inner(&self) -> &N {
         self.depth.inner()
     }
 
-    #[must_use]
     pub fn prefix(&self) -> &Prefix<GameOf<N>> {
         self.depth.prefix()
     }
 
-    #[must_use]
     pub fn world(&self) -> World {
         self.world
     }

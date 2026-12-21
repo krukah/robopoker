@@ -25,7 +25,6 @@ where
     G: Scenic,
     P: Palette,
 {
-    #[must_use]
     pub fn new(film: &'film Film<'film, G, P>, phase: usize) -> Self {
         let chosen = film.scene().stints()[phase].picks().to_vec();
         let zero = film.state(phase, &chosen, CHOSEN, 1);

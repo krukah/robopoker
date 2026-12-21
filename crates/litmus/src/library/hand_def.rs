@@ -8,12 +8,10 @@ pub struct HandDef {
 }
 
 impl HandDef {
-    #[must_use]
     pub fn cards(&self) -> &str {
         &self.cards
     }
 
-    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }

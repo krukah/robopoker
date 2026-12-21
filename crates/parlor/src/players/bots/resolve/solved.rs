@@ -94,27 +94,22 @@ impl Solved {
         }
     }
 
-    #[must_use]
     pub fn iterations(&self) -> usize {
         self.iterations
     }
 
-    #[must_use]
     pub fn elapsed(&self) -> Duration {
         self.elapsed
     }
 
-    #[must_use]
     pub fn regret(&self) -> Utility {
         self.regret
     }
 
-    #[must_use]
     pub fn policy(&self) -> &BTreeMap<Edge, Probability> {
         &self.policy
     }
 
-    #[must_use]
     pub fn visits(&self) -> &BTreeMap<Edge, u32> {
         &self.visits
     }

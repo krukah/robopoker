@@ -24,7 +24,6 @@ pub struct Worker {
 }
 
 impl Worker {
-    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self {
             client,

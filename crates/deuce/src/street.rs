@@ -20,12 +20,10 @@ pub enum Street {
 
 impl Street {
     /// All four streets in order.
-    #[must_use]
     pub const fn all() -> [Self; 4] {
         [Self::Pref, Self::Flop, Self::Turn, Self::Rive]
     }
     /// Single-character abbreviation for serialization.
-    #[must_use]
     pub const fn symbol(&self) -> &'static str {
         match self {
             Self::Pref => "P",
@@ -35,7 +33,6 @@ impl Street {
         }
     }
     /// Human-readable name.
-    #[must_use]
     pub const fn label(&self) -> &'static str {
         match self {
             Self::Pref => "Preflop",
@@ -65,7 +62,6 @@ impl Street {
         }
     }
     /// Number of k-means clusters for this street's abstraction.
-    #[must_use]
     pub const fn k(&self) -> usize {
         match self {
             Self::Pref => self.n_isomorphisms(),
@@ -75,7 +71,6 @@ impl Street {
         }
     }
     /// Total cards visible to a player (hole + board).
-    #[must_use]
     pub const fn n_observed(&self) -> usize {
         match self {
             Self::Pref => 2,
@@ -85,7 +80,6 @@ impl Street {
         }
     }
     /// Number of community board cards visible at this street.
-    #[must_use]
     pub const fn n_board(&self) -> usize {
         match self {
             Self::Pref => 0,
@@ -95,7 +89,6 @@ impl Street {
         }
     }
     /// Cards revealed when transitioning to this street.
-    #[must_use]
     pub const fn n_revealed(&self) -> usize {
         match self {
             Self::Pref => 2,
@@ -104,7 +97,6 @@ impl Street {
         }
     }
     /// Number of abstract buckets used for this street.
-    #[must_use]
     pub const fn n_abstractions(&self) -> usize {
         match self {
             Self::Pref | Self::Flop | Self::Turn => self.k(),
@@ -146,7 +138,6 @@ impl Street {
 
 #[cfg(feature = "shortdeck")]
 impl Street {
-    #[must_use]
     pub const fn n_children(&self) -> usize {
         match self {
             Self::Pref => 5_984,
@@ -156,7 +147,6 @@ impl Street {
         }
     }
 
-    #[must_use]
     pub const fn n_isomorphisms(&self) -> usize {
         match self {
             Self::Pref => 0__________81,
@@ -166,7 +156,6 @@ impl Street {
         }
     }
 
-    #[must_use]
     pub const fn n_observations(&self) -> usize {
         match self {
             Self::Pref => 0_________630,
@@ -179,7 +168,6 @@ impl Street {
 
 impl Street {
     /// Grid dimensions used by the frontend abstraction view (rows, cols).
-    #[must_use]
     pub const fn dimension(&self) -> (usize, usize) {
         match self {
             Self::Pref => (13, 13),

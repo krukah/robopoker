@@ -18,17 +18,14 @@ impl Rune {
         }
     }
 
-    #[must_use]
     pub fn text(&self) -> &str {
         &self.text
     }
 
-    #[must_use]
     pub fn tint(&self) -> Tint {
         self.tint
     }
 
-    #[must_use]
     pub fn face(&self) -> Face {
         self.face
     }

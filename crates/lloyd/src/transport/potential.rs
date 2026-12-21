@@ -24,7 +24,6 @@ pub enum Potential {
 
 impl Potential {
     /// Creates a potential with zero values on the histogram's support.
-    #[must_use]
     pub fn zeroes(h: &Histogram) -> Self {
         match h {
             Histogram::Pref(b) => Potential::Pref(Phi::zeroes(b)),
@@ -34,7 +33,6 @@ impl Potential {
         }
     }
     /// Creates a uniform potential (log(1/n) at each support element).
-    #[must_use]
     pub fn uniform(h: &Histogram) -> Self {
         match h {
             Histogram::Pref(b) => Potential::Pref(Phi::uniform(b)),
@@ -44,7 +42,6 @@ impl Potential {
         }
     }
     /// Creates a potential from histogram densities.
-    #[must_use]
     pub fn derive(h: &Histogram) -> Self {
         match h {
             Histogram::Pref(b) => Potential::Pref(Phi::derive(b)),
@@ -54,7 +51,6 @@ impl Potential {
         }
     }
     /// Gets potential value at an abstraction.
-    #[must_use]
     pub fn density(&self, x: &Abstraction) -> Entropy {
         match self {
             Potential::Pref(p) => p.density(x),

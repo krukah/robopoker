@@ -60,7 +60,6 @@ impl Replay {
     /// Deterministic per-street card assignment via [`Hand`] iteration order
     /// (low-to-high). Matches [`Replayer`]'s board ordering so [`Witness`]
     /// Draw actions stay consistent with the Replayer's deals.
-    #[must_use]
     pub fn board_arrangement(hole: Hole, board: Board) -> Arrangement {
         Arrangement::from(Hand::from(hole).chain(Hand::from(board)).collect::<Vec<Card>>())
     }

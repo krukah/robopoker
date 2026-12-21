@@ -7,7 +7,6 @@ impl Signals {
     /// Table-name component that isolates training-derived (`regime!`) tables by player count, so a
     /// compile-time `N` change can never address another game's
     /// blueprint/epoch/staging/snapshot/fingerprint tables regardless of the runtime regime.
-    #[must_use]
     pub const fn players_suffix() -> &'static str {
         match N {
             2 => "",

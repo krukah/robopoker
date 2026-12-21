@@ -28,17 +28,14 @@ where
     G: CfrGame,
     K: Provenance,
 {
-    #[must_use]
     pub fn new(descents: Vec<DescentOf<G>>) -> Self {
         Self(descents, std::marker::PhantomData)
     }
 
-    #[must_use]
     pub fn as_slice(&self) -> &[DescentOf<G>] {
         &self.0
     }
 
-    #[must_use]
     pub fn into_inner(self) -> Vec<DescentOf<G>> {
         self.0
     }

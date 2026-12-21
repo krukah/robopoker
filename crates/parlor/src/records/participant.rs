@@ -23,7 +23,6 @@ pub struct Participant {
 }
 
 impl Participant {
-    #[must_use]
     pub fn new(hand: ID<Hand>, user: Option<ID<Member>>, seat: Position, hole: Hole, stack: Chips, pnl: Chips) -> Self {
         Self {
             hand,
@@ -36,7 +35,6 @@ impl Participant {
         }
     }
 
-    #[must_use]
     pub fn with_visibility(
         hand: ID<Hand>,
         user: Option<ID<Member>>,
@@ -57,37 +55,30 @@ impl Participant {
         }
     }
 
-    #[must_use]
     pub fn hand(&self) -> ID<Hand> {
         self.hand
     }
 
-    #[must_use]
     pub fn user(&self) -> Option<ID<Member>> {
         self.user
     }
 
-    #[must_use]
     pub fn seat(&self) -> Position {
         self.seat
     }
 
-    #[must_use]
     pub fn hole(&self) -> Hole {
         self.hole
     }
 
-    #[must_use]
     pub fn stack(&self) -> Chips {
         self.stack
     }
 
-    #[must_use]
     pub fn visibility(&self) -> Visibility {
         self.visibility
     }
 
-    #[must_use]
     pub fn pnl(&self) -> Chips {
         self.pnl
     }

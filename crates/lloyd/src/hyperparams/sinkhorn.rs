@@ -23,19 +23,16 @@ impl SinkhornHyperParams {
     };
 
     /// Entropy regularization strength. Lower = closer to true EMD.
-    #[must_use]
     pub fn temperature(&self) -> Entropy {
         self.temperature
     }
 
     /// Maximum Sinkhorn-Knopp iterations.
-    #[must_use]
     pub fn iterations(&self) -> usize {
         self.iterations
     }
 
     /// Early-stopping threshold on marginal constraint violation.
-    #[must_use]
     pub fn tolerance(&self) -> Energy {
         self.tolerance
     }

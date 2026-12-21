@@ -24,12 +24,10 @@ where
         Self { inner, prefix }
     }
 
-    #[must_use]
     pub fn inner(&self) -> &N {
         self.inner
     }
 
-    #[must_use]
     pub fn prefix(&self) -> &Prefix<GameOf<N>> {
         &self.prefix
     }

@@ -15,12 +15,10 @@ pub struct FullSecret(Arrangement);
 
 impl FullSecret {
     /// `cards` must already be [canonical](Arrangement::canonical).
-    #[must_use]
     pub fn new(cards: Arrangement) -> Self {
         Self(cards)
     }
 
-    #[must_use]
     pub fn cards(&self) -> Arrangement {
         self.0
     }

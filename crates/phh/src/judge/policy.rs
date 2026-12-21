@@ -20,19 +20,16 @@ impl Policy {
     }
 
     /// How many edges carry a weight, sound or not.
-    #[must_use]
     pub fn len(&self) -> usize {
         self.0.len()
     }
 
     /// True when the strategy had nothing to say — an unreached information set.
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.total() <= 0.0
     }
 
     /// Sum of the usable weights: the normalizer for [`mass`](Self::mass).
-    #[must_use]
     pub fn total(&self) -> Probability {
         self.0
             .iter()
@@ -42,7 +39,6 @@ impl Policy {
     }
 
     /// Normalized weight on `edge`; zero when absent or when nothing has mass.
-    #[must_use]
     pub fn mass(&self, edge: Edge) -> Probability {
         match self.total() {
             total if total > 0.0 => self.0.iter().find(|(e, _)| *e == edge).map_or(0.0, |(_, w)| w / total),
@@ -51,7 +47,6 @@ impl Policy {
     }
 
     /// The heaviest edge — what the strategy would do if it never mixed.
-    #[must_use]
     pub fn favorite(&self) -> Option<Edge> {
         self.0
             .iter()

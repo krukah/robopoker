@@ -10,22 +10,18 @@ pub struct Expect {
     pub direction: Option<Direction>,
 }
 impl Expect {
-    #[must_use]
     pub fn acceptable_max(&self) -> Option<f32> {
         self.acceptable_max
     }
 
-    #[must_use]
     pub fn acceptable_min(&self) -> Option<f32> {
         self.acceptable_min
     }
 
-    #[must_use]
     pub fn max_abs_diff(&self) -> Option<f32> {
         self.max_abs_diff
     }
 
-    #[must_use]
     pub fn direction(&self) -> Option<Direction> {
         self.direction
     }

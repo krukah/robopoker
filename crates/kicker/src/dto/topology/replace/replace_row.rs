@@ -9,12 +9,10 @@ pub struct ReplaceRow {
 }
 
 impl ReplaceRow {
-    #[must_use]
     pub fn wrt(&self) -> Abstraction {
         self.wrt
     }
 
-    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }

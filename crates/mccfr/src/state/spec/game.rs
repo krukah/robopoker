@@ -37,7 +37,6 @@ pub trait CfrGame: Clone + Copy + Send + Sync {
     ///
     /// Override for games needing a different starting state — e.g. a chance
     /// node that deals all possible hands.
-    #[must_use]
     fn exploitability_root() -> Self {
         Self::root()
     }

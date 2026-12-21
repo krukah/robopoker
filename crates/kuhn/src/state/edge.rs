@@ -19,7 +19,6 @@ impl Support for KuhnEdge {}
 impl CfrEdge for KuhnEdge {}
 
 impl KuhnEdge {
-    #[must_use]
     pub fn is_bet(&self) -> bool {
         matches!(self, Self::Check | Self::Bet | Self::Call | Self::Fold)
     }

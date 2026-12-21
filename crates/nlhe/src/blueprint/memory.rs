@@ -12,22 +12,18 @@ pub struct Memory {
 }
 
 impl Memory {
-    #[must_use]
     pub fn new(info: NlheInfo, data: Vec<(Edge, Probability, Utility, Utility, u32)>) -> Self {
         Self { info, data }
     }
 
-    #[must_use]
     pub fn info(&self) -> &NlheInfo {
         &self.info
     }
 
-    #[must_use]
     pub fn data(&self) -> &[(Edge, Probability, Utility, Utility, u32)] {
         &self.data
     }
     /// Weight for edge, defaulting to `Edge::policy().0`.
-    #[must_use]
     pub fn weight(&self, edge: &Edge) -> Probability {
         self.data()
             .iter()
@@ -36,7 +32,6 @@ impl Memory {
     }
     /// Regret for edge, defaulting to `Edge::regret().1` — which preserves the
     /// fold bias.
-    #[must_use]
     pub fn regret(&self, edge: &Edge) -> Utility {
         self.data()
             .iter()
@@ -44,7 +39,6 @@ impl Memory {
             .map_or_else(|| edge.regret().1, |(_, _, r, _, _)| *r)
     }
     /// EV for edge, defaulting to 0.0.
-    #[must_use]
     pub fn payoff(&self, edge: &Edge) -> Utility {
         self.data()
             .iter()
@@ -53,7 +47,6 @@ impl Memory {
             .unwrap_or_default()
     }
     /// Visits for edge, defaulting to 0.
-    #[must_use]
     pub fn visits(&self, edge: &Edge) -> u32 {
         self.data()
             .iter()

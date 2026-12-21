@@ -38,7 +38,6 @@ impl Replayer {
         Ok(Self { game, board, cursor: 0 })
     }
     /// Current game state.
-    #[must_use]
     pub fn game(&self) -> &Game {
         &self.game
     }
@@ -67,7 +66,6 @@ impl Replayer {
         Ok(())
     }
     /// Peek at the cards about to be dealt at a chance node.
-    #[must_use]
     pub fn peek_deal(&self) -> Option<Hand> {
         (self.game().turn() == Turn::Chance).then(|| self.upcoming())
     }
@@ -84,7 +82,6 @@ impl Replayer {
         Ok(())
     }
     /// Is the game terminal?
-    #[must_use]
     pub fn terminal(&self) -> bool {
         self.game().turn() == Turn::Terminal
     }

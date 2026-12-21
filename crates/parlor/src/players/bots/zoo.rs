@@ -23,7 +23,6 @@ pub struct Tag {
 }
 
 impl Tag {
-    #[must_use]
     pub fn new(label: &'static str, config: Config) -> Self {
         Self { label, config }
     }
@@ -31,7 +30,6 @@ impl Tag {
     /// The four OTLP labels every cube-cell metric carries: composite `variant` (stable legend
     /// rules + DB joins) plus the three axis labels. Each axis label name and value matches its
     /// [`Config`] field 1:1 (`on`/`off`) so dashboard `PromQL` never translates.
-    #[must_use]
     pub fn keys(&self) -> [KeyValue; 4] {
         [
             KeyValue::new("variant", *self.label()),
@@ -43,12 +41,10 @@ impl Tag {
 }
 
 impl Tag {
-    #[must_use]
     pub fn label(&self) -> &&'static str {
         &self.label
     }
 
-    #[must_use]
     pub fn config(&self) -> &Config {
         &self.config
     }

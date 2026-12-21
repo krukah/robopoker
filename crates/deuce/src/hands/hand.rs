@@ -12,19 +12,16 @@ pub struct Hand(u64);
 
 impl Hand {
     /// The empty hand containing no cards.
-    #[must_use]
     pub fn empty() -> Self {
         Self(0)
     }
     /// Union of two hands. Allows overlap (idempotent).
-    #[must_use]
     pub fn or(lhs: Self, rhs: Self) -> Self {
         lhs + rhs
     }
     /// Union of two disjoint hands. Panics if hands overlap. Distinct
     /// from `Add::add` (which is bitwise OR with no disjointness check).
     #[expect(clippy::should_implement_trait, reason = "disjoint union, distinct from Add's unchecked bitwise OR")]
-    #[must_use]
     pub fn add(lhs: Self, rhs: Self) -> Self {
         debug_assert_eq!((lhs.0 & rhs.0), 0);
         lhs + rhs
@@ -35,7 +32,6 @@ impl Hand {
         Self(self.0 ^ Self::mask())
     }
     /// Number of cards in the hand.
-    #[must_use]
     pub fn size(&self) -> usize {
         self.0.count_ones() as usize
     }
@@ -47,7 +43,6 @@ impl Hand {
         Self::from(this & mask)
     }
     /// Lowest rank in the hand, if non-empty.
-    #[must_use]
     pub fn min_rank(&self) -> Option<Rank> {
         match self.size() {
             0 => None,
@@ -55,7 +50,6 @@ impl Hand {
         }
     }
     /// Highest rank in the hand, if non-empty.
-    #[must_use]
     pub fn max_rank(&self) -> Option<Rank> {
         match self.size() {
             0 => None,
@@ -69,17 +63,14 @@ impl Hand {
         self.0 &= mask;
     }
     /// Tests whether the hand contains a specific card.
-    #[must_use]
     pub fn contains(&self, card: &Card) -> bool {
         self.0 & (1 << u8::from(*card)) != 0
     }
     /// Tests whether two hands share any cards.
-    #[must_use]
     pub fn overlaps(a: &Hand, b: &Hand) -> bool {
         a.0 & b.0 != 0
     }
     /// Returns the cards in random order.
-    #[must_use]
     pub fn shuffle(&self) -> Vec<Card> {
         use rand::seq::SliceRandom;
         let ref mut rng = rand::rng();
@@ -89,7 +80,6 @@ impl Hand {
     }
     /// Collapses suit information into a 13-bit rank bitmask — one bit per
     /// rank present. Pure bit manipulation, no iteration.
-    #[must_use]
     pub fn ranks(&self) -> u16 {
         let mut x = self.0;
         x |= x >> 1;
@@ -118,7 +108,6 @@ impl Hand {
     }
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(feature = "shortdeck")]
-    #[must_use]
     pub const fn mask() -> u64 {
         0x000FFFFFFFFF0000
     }

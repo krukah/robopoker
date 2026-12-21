@@ -21,7 +21,6 @@ impl Group {
     /// Every group, in the order a description reads them.
     pub const ALL: [Self; 5] = [Self::Made, Self::Kickers, Self::Draws, Self::Shape, Self::Board];
 
-    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Made => "Made",
@@ -32,7 +31,6 @@ impl Group {
         }
     }
 
-    #[must_use]
     pub const fn features(self) -> &'static [Feature] {
         match self {
             Self::Made => &Feature::MADE,
@@ -45,7 +43,6 @@ impl Group {
 
     /// The group's features above a floor, most common first, each with the
     /// share this group is read in.
-    #[must_use]
     pub fn shares(self, profile: &Profile, floor: Probability) -> Vec<(Feature, Probability)> {
         match self {
             Self::Kickers => profile.conditioned(self.features(), floor),

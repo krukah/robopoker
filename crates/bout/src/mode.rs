@@ -18,13 +18,11 @@ const CEILING: u64 = 300;
 
 impl Mode {
     /// Fold the `--hands` / `--continuous` flag pair into one value.
-    #[must_use]
     pub fn new(hands: usize, continuous: bool) -> Self {
         if continuous { Self::Continuous } else { Self::Fixed(hands) }
     }
 
     /// Total hands to play, where that is known up front.
-    #[must_use]
     pub fn target(self) -> Option<usize> {
         match self {
             Self::Fixed(hands) => Some(hands),
@@ -33,13 +31,11 @@ impl Mode {
     }
 
     /// Whether the run has drawn its whole sample.
-    #[must_use]
     pub fn done(self, played: usize) -> bool {
         self.target().is_some_and(|hands| played >= hands)
     }
 
     /// Pause between successful hands.
-    #[must_use]
     pub fn pace(self, who: Adversary) -> Duration {
         match self {
             Self::Fixed(_) => Duration::ZERO,
@@ -54,7 +50,6 @@ impl Mode {
 
     /// Pause after a failed hand, doubling per consecutive failure. A fixed run reconnects and
     /// retries immediately — it has a sample to finish and an operator watching.
-    #[must_use]
     pub fn backoff(self, errors: u32) -> Duration {
         match self {
             Self::Fixed(_) => Duration::ZERO,

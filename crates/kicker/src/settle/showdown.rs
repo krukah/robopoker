@@ -64,7 +64,6 @@ impl Showdown {
     }
 
     /// Distributes all chips and returns final settlements.
-    #[must_use]
     pub fn settle(mut self) -> Vec<Settlement> {
         'winners: while let Some(strength) = self.strongest() {
             *self.best_mut() = strength;

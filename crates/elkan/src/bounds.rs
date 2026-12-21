@@ -21,17 +21,14 @@ pub struct Bounds<const K: usize> {
 
 impl<const K: usize> Bounds<K> {
     /// Currently assigned centroid index.
-    #[must_use]
     pub fn j(&self) -> usize {
         self.j
     }
     /// Upper bound on distance to assigned centroid.
-    #[must_use]
     pub fn u(&self) -> f32 {
         self.error
     }
     /// Whether the upper bound may be outdated.
-    #[must_use]
     pub fn stale(&self) -> bool {
         self.stale
     }
@@ -76,7 +73,6 @@ impl<const K: usize> Bounds<K> {
     /// 2. u(x) > l(x,j) — upper bound exceeds lower bound
     /// 3. u(x) > d(c(x),j)/2 — upper bound exceeds half inter-centroid distance
     #[allow(unsafe_code)]
-    #[must_use]
     pub fn has_shifted(&self, pairs: &[[f32; K]; K], j: usize) -> bool {
         // SAFETY: self.j() and j are centroid indices, both < K, the size of each axis of `pairs`.
         unsafe {
@@ -86,7 +82,6 @@ impl<const K: usize> Bounds<K> {
     /// Checks if this point can skip Step 3 entirely.
     /// True when u(x) ≤ s(c(x)) where s(c) = min_{c'≠c} d(c,c')/2.
     #[allow(unsafe_code)]
-    #[must_use]
     pub fn can_exclude(&self, midpoints: &[f32; K]) -> bool {
         // SAFETY: self.j() is the assigned centroid index, < K, the length of `midpoints`.
         unsafe { self.u() <= *midpoints.get_unchecked(self.j()) }

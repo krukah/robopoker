@@ -19,7 +19,6 @@ pub enum NotationError {
 
 impl NotationError {
     /// `input` is not shaped like a `notation`.
-    #[must_use]
     pub fn format(notation: Notation, input: &str) -> Self {
         Self::Format {
             notation,

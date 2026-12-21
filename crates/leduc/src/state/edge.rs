@@ -19,7 +19,6 @@ impl Support for LeducEdge {}
 impl CfrEdge for LeducEdge {}
 
 impl LeducEdge {
-    #[must_use]
     pub fn is_bet(&self) -> bool {
         matches!(self, Self::Fold | Self::Check | Self::Call | Self::Raise)
     }

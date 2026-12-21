@@ -89,7 +89,7 @@ where
             },
         )?;
         let rows = rows.iter().collect::<Vec<_>>();
-        let mean = rows.iter().map(|s| s.weight()).sum::<Utility>() / rows.len().max(1).to_f32();
+        let mean = rows.iter().copied().map(Sample::weight).sum::<Utility>() / rows.len().max(1).to_f32();
         let mut rng = rand::rngs::SmallRng::seed_from_u64(rows.len() as u64);
         for _ in 0..if rows.is_empty() { 0 } else { DeepHyperParams::get().steps() } {
             let batch = if rows.len() > DeepHyperParams::get().batch() {

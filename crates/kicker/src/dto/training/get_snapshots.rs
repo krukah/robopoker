@@ -10,12 +10,10 @@ pub struct GetSnapshots {
 }
 
 impl GetSnapshots {
-    #[must_use]
     pub fn limit(&self) -> i64 {
         self.limit
     }
 
-    #[must_use]
     pub fn offset(&self) -> i64 {
         self.offset
     }

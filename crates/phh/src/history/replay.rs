@@ -184,7 +184,6 @@ impl Replay {
     /// Returns the index of the first out-of-order decision, or `None` if the log
     /// is consistent. Kept separate from [`Replay::replay`] so that a settlement
     /// disagreement and a turn-order disagreement never masquerade as each other.
-    #[must_use]
     pub fn turn_order(record: &Record) -> Option<usize> {
         let n = record.n();
         let mut folded = vec![false; n];

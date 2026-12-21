@@ -52,137 +52,110 @@ pub struct Handles {
 }
 
 impl Handles {
-    #[must_use]
     pub fn mccfr_steps(&self) -> &Counter<u64> {
         &self.mccfr_steps
     }
 
-    #[must_use]
     pub fn mccfr_nodes(&self) -> &Counter<u64> {
         &self.mccfr_nodes
     }
 
-    #[must_use]
     pub fn mccfr_infos(&self) -> &Counter<u64> {
         &self.mccfr_infos
     }
 
-    #[must_use]
     pub fn mccfr_sum_regret(&self) -> &Gauge<f64> {
         &self.mccfr_sum_regret
     }
 
-    #[must_use]
     pub fn mccfr_flush_duration_ms(&self) -> &Histogram<f64> {
         &self.mccfr_flush_duration_ms
     }
 
-    #[must_use]
     pub fn mccfr_tree_size(&self) -> &Histogram<u64> {
         &self.mccfr_tree_size
     }
 
-    #[must_use]
     pub fn mccfr_infoset_size(&self) -> &Histogram<u64> {
         &self.mccfr_infoset_size
     }
 
-    #[must_use]
     pub fn mccfr_infosets_per_tree(&self) -> &Histogram<u64> {
         &self.mccfr_infosets_per_tree
     }
 
-    #[must_use]
     pub fn kmeans_iterations(&self) -> &Counter<u64> {
         &self.kmeans_iterations
     }
 
-    #[must_use]
     pub fn kmeans_early_terminated(&self) -> &Counter<u64> {
         &self.kmeans_early_terminated
     }
 
-    #[must_use]
     pub fn kmeans_drift_max(&self) -> &Gauge<f64> {
         &self.kmeans_drift_max
     }
 
-    #[must_use]
     pub fn kmeans_reassignment(&self) -> &Gauge<f64> {
         &self.kmeans_reassignment
     }
 
-    #[must_use]
     pub fn kmeans_iteration_ms(&self) -> &Histogram<f64> {
         &self.kmeans_iteration_ms
     }
 
-    #[must_use]
     pub fn kmeans_phase_ms(&self) -> &Histogram<f64> {
         &self.kmeans_phase_ms
     }
 
-    #[must_use]
     pub fn kmeans_cluster_size(&self) -> &Histogram<u64> {
         &self.kmeans_cluster_size
     }
 
-    #[must_use]
     pub fn kmeans_drift_dist(&self) -> &Histogram<f64> {
         &self.kmeans_drift_dist
     }
 
-    #[must_use]
     pub fn subgame_decisions(&self) -> &Counter<u64> {
         &self.subgame_decisions
     }
 
-    #[must_use]
     pub fn subgame_decision_ms(&self) -> &Histogram<f64> {
         &self.subgame_decision_ms
     }
 
-    #[must_use]
     pub fn subgame_iterations(&self) -> &Histogram<u64> {
         &self.subgame_iterations
     }
 
-    #[must_use]
     pub fn subgame_relative_regret(&self) -> &Histogram<f64> {
         &self.subgame_relative_regret
     }
 
-    #[must_use]
     pub fn subgame_policy_deviation(&self) -> &Histogram<f64> {
         &self.subgame_policy_deviation
     }
 
-    #[must_use]
     pub fn http_requests(&self) -> &Counter<u64> {
         &self.http_requests
     }
 
-    #[must_use]
     pub fn http_duration_ms(&self) -> &Histogram<f64> {
         &self.http_duration_ms
     }
 
-    #[must_use]
     pub fn db_queries(&self) -> &Counter<u64> {
         &self.db_queries
     }
 
-    #[must_use]
     pub fn db_query_ms(&self) -> &Histogram<f64> {
         &self.db_query_ms
     }
 
-    #[must_use]
     pub fn slumbot(&self) -> &Bench {
         &self.slumbot
     }
 
-    #[must_use]
     pub fn gtowizard(&self) -> &Bench {
         &self.gtowizard
     }

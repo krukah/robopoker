@@ -19,12 +19,10 @@ impl FromIterator<Duel> for Ledger {
     }
 }
 impl Ledger {
-    #[must_use]
     pub fn duels(&self) -> &[Duel] {
         &self.duels
     }
 
-    #[must_use]
     pub fn n(&self) -> usize {
         self.duels.len()
     }
@@ -47,13 +45,11 @@ impl Ledger {
 
     /// [`delta`](Self::delta) per hundred decisions — the headline. Not bb/100
     /// hands: these are decisions, and a hand holds several.
-    #[must_use]
     pub fn per_hundred(&self) -> Utility {
         100.0 * self.delta()
     }
 
     /// Standard error of [`delta`](Self::delta), in big blinds.
-    #[must_use]
     pub fn stderr(&self) -> Utility {
         match self.n() {
             0 | 1 => 0.0,
@@ -62,7 +58,6 @@ impl Ledger {
     }
 
     /// [`delta`](Self::delta) in standard errors. Inside ±2 the sign is noise.
-    #[must_use]
     pub fn t(&self) -> f64 {
         match self.stderr() {
             0.0 => 0.0,
@@ -71,7 +66,6 @@ impl Ledger {
     }
 
     /// How many worlds every decision was averaged over, in total.
-    #[must_use]
     pub fn worlds(&self) -> usize {
         self.duels()
             .iter()
@@ -80,7 +74,6 @@ impl Ledger {
     }
 
     /// Rollout decisions where the strategy had no distribution at all.
-    #[must_use]
     pub fn misses(&self) -> usize {
         self.duels()
             .iter()

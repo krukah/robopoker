@@ -9,14 +9,12 @@ pub struct WarmstartHyperParams {
 }
 
 impl WarmstartHyperParams {
-    #[must_use]
     pub fn new(prior_strength: u64) -> Self {
         Self { prior_strength }
     }
 
     /// Effective number of training iterations the blueprint prior
     /// represents when warmstarting a subgame profile.
-    #[must_use]
     pub fn prior_strength(&self) -> u64 {
         self.prior_strength
     }

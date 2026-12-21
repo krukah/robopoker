@@ -12,7 +12,6 @@ pub struct SubgameHyperParams {
 }
 
 impl SubgameHyperParams {
-    #[must_use]
     pub fn new(timeout_ms: u64, visit_threshold: u32, frontier: FrontierHyperParams) -> Self {
         Self {
             timeout_ms,
@@ -22,19 +21,16 @@ impl SubgameHyperParams {
     }
 
     /// Time budget (ms) for real-time subgame solving per decision.
-    #[must_use]
     pub fn timeout_ms(&self) -> u64 {
         self.timeout_ms
     }
 
     /// Per-edge visit count at which subgame's policy gets 50% weight.
-    #[must_use]
     pub fn visit_threshold(&self) -> u32 {
         self.visit_threshold
     }
 
     /// Depth-limited frontier evaluation parameters.
-    #[must_use]
     pub fn frontier(&self) -> &FrontierHyperParams {
         &self.frontier
     }

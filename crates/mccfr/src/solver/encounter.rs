@@ -32,7 +32,6 @@ impl Encounter {
         &mut self.visits
     }
 
-    #[must_use]
     pub fn new(weight: Probability, regret: Utility, payoff: Utility, visits: u32) -> Self {
         Self {
             weight,
@@ -42,7 +41,6 @@ impl Encounter {
         }
     }
     /// Legacy tuple format; `payoff` and `visits` default to zero.
-    #[must_use]
     pub fn from_tuple(weight: Probability, regret: Utility) -> Self {
         Self {
             weight,
@@ -81,22 +79,18 @@ where
 }
 
 impl Encounter {
-    #[must_use]
     pub fn weight(&self) -> Probability {
         self.weight
     }
 
-    #[must_use]
     pub fn regret(&self) -> Utility {
         self.regret
     }
 
-    #[must_use]
     pub fn payoff(&self) -> Utility {
         self.payoff
     }
 
-    #[must_use]
     pub fn visits(&self) -> u32 {
         self.visits
     }

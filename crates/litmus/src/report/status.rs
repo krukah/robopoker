@@ -7,7 +7,6 @@ pub enum Status {
     Error,
 }
 impl Status {
-    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Pass => "PASS",

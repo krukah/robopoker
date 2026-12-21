@@ -12,7 +12,6 @@ pub struct SamplingHyperParams {
 }
 
 impl SamplingHyperParams {
-    #[must_use]
     pub fn new(temperature: Entropy, smoothing: Energy, curiosity: Probability) -> Self {
         Self {
             temperature,
@@ -22,19 +21,16 @@ impl SamplingHyperParams {
     }
 
     /// Temperature (T) — controls sampling entropy via policy scaling.
-    #[must_use]
     pub fn temperature(&self) -> Entropy {
         self.temperature
     }
 
     /// Smoothing (β) — pseudocount added to numerator and denominator.
-    #[must_use]
     pub fn smoothing(&self) -> Energy {
         self.smoothing
     }
 
     /// Epsilon (ε) — minimum sampling probability floor.
-    #[must_use]
     pub fn curiosity(&self) -> Probability {
         self.curiosity
     }

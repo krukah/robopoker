@@ -24,12 +24,10 @@ impl From<Arc<Client>> for TopologyAPI {
 }
 
 impl TopologyAPI {
-    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }
 
-    #[must_use]
     pub fn client(&self) -> &Arc<Client> {
         &self.0
     }

@@ -9,7 +9,6 @@ pub struct Litscore {
 impl Litscore {
     /// Fraction of decisive (pass + fail) cases that passed. Skips and
     /// errors are excluded — they measure catalog coverage, not quality.
-    #[must_use]
     pub fn rate(&self) -> f64 {
         let decisive = self.pass() + self.fail();
         if decisive == 0 { 0.0 } else { self.pass() as f64 / decisive as f64 }

@@ -8,17 +8,14 @@ pub struct ApiPlayer {
 }
 
 impl ApiPlayer {
-    #[must_use]
     pub fn seat(&self) -> usize {
         self.seat
     }
 
-    #[must_use]
     pub fn stack(&self) -> i16 {
         self.stack
     }
 
-    #[must_use]
     pub fn won(&self) -> i16 {
         self.won
     }

@@ -11,22 +11,18 @@ pub struct NlheGame(Game);
 
 impl NlheGame {
     /// Current betting round (street).
-    #[must_use]
     pub fn street(&self) -> Street {
         self.0.street()
     }
     /// Current observation (hole cards + board).
-    #[must_use]
     pub fn sweat(&self) -> Observation {
         self.0.sweat()
     }
     /// Observation from a specific player's perspective.
-    #[must_use]
     pub fn sweat_at(&self, position: usize) -> Observation {
         self.0.sweat_at(position)
     }
     /// Button-anchored [`Field`] at the current decision node.
-    #[must_use]
     pub fn field(&self) -> Field {
         self.0.field()
     }

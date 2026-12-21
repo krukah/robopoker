@@ -11,7 +11,6 @@ pub struct Reading {
 }
 
 impl Reading {
-    #[must_use]
     pub fn new(label: String, player: String, tolerance: Probability, lanes: Vec<Lane>) -> Self {
         Self {
             label,

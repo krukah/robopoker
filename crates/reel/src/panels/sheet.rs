@@ -73,7 +73,6 @@ where
     }
 
     /// Canvas size (width, height).
-    #[must_use]
     pub fn size(&self) -> (f64, f64) {
         let (cols, rows) = G::grid();
         (
@@ -83,7 +82,6 @@ where
     }
 
     /// The same clock as the tree: SPAN frames per phase, then the linger.
-    #[must_use]
     pub fn frames(&self) -> Vec<Frame> {
         Easing::ticks(self.phases()).map(|(s, t)| self.state(s, t)).collect()
     }

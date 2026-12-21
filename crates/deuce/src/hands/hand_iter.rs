@@ -27,7 +27,6 @@ impl HandIterator {
     /// Total number of remaining combinations.
     ///
     /// Computes C(available, `hand_size`) using the multiplicative formula.
-    #[must_use]
     pub fn combinations(&self) -> usize {
         let n = 52 - Hand::from(self.mask()).size();
         let k = Hand::from(self.bits()).size();

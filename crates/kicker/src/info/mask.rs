@@ -11,12 +11,10 @@ pub struct Live(u16);
 
 impl Live {
     /// Number of players still live.
-    #[must_use]
     pub const fn count(&self) -> usize {
         self.0.count_ones() as usize
     }
     /// Whether the player at `offset` from the button is live.
-    #[must_use]
     pub const fn contains(&self, offset: Position) -> bool {
         self.0 & (1 << offset) != 0
     }

@@ -14,12 +14,10 @@ pub struct ApiStrategyRangeEntry {
 }
 
 impl ApiStrategyRangeEntry {
-    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }
 
-    #[must_use]
     pub fn policy(&self) -> &BTreeMap<Edge, f32> {
         &self.policy
     }
