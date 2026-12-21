@@ -55,12 +55,12 @@ impl<const K: usize> Bounds<K> {
 
     /// Gets lower bound for centroid j.
     fn lower(&self, j: usize) -> f32 {
-        unsafe { *self.lowers().get_unchecked(j) }
+        self.lowers()[j]
     }
 
     /// Sets lower bound for centroid j.
     fn set_lower(&mut self, j: usize, value: f32) {
-        unsafe { *self.lowers_mut().get_unchecked_mut(j) = value }
+        self.lowers_mut()[j] = value;
     }
     /// Checks if centroid j could be closer than current assignment.
     ///
@@ -69,14 +69,12 @@ impl<const K: usize> Bounds<K> {
     /// 2. u(x) > l(x,j) — upper bound exceeds lower bound
     /// 3. u(x) > d(c(x),j)/2 — upper bound exceeds half inter-centroid distance
     pub fn has_shifted(&self, pairs: &[[f32; K]; K], j: usize) -> bool {
-        unsafe {
-            self.j() != j && self.u() > self.lower(j) && self.u() > 0.5 * pairs.get_unchecked(self.j()).get_unchecked(j)
-        }
+        self.j() != j && self.u() > self.lower(j) && self.u() > 0.5 * pairs[self.j()][j]
     }
     /// Checks if this point can skip Step 3 entirely.
     /// True when u(x) ≤ s(c(x)) where s(c) = min_{c'≠c} d(c,c')/2.
     pub fn can_exclude(&self, midpoints: &[f32; K]) -> bool {
-        unsafe { self.u() <= *midpoints.get_unchecked(self.j()) }
+        self.u() <= midpoints[self.j()]
     }
     /// Refreshes upper bound by computing actual distance.
     pub fn refresh(&mut self, distance: f32) {
@@ -129,7 +127,7 @@ impl<const K: usize> Prune<K> for Bounds<K> {
             .iter_mut()
             .zip(movements.iter())
             .for_each(|(lower, movement)| *lower = (*lower - movement).max(0.0));
-        unsafe { *self.error_mut() += *movements.get_unchecked(self.j()) }
+        *self.error_mut() += movements[self.j()];
         *self.stale_mut() = true;
     }
 }

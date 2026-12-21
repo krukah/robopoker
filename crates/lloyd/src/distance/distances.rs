@@ -47,11 +47,11 @@ impl<const T: usize> Distances<T> {
 
     /// Gets distance for an abstraction pair.
     pub fn get(&self, pair: Pair) -> Energy {
-        unsafe { *self.values().get_unchecked(pair.triangular()) }
+        self.values()[pair.triangular()]
     }
     /// Sets distance for an abstraction pair.
     pub fn set(&mut self, pair: Pair, value: Energy) {
-        unsafe { *self.values_mut().get_unchecked_mut(pair.triangular()) = value }
+        self.values_mut()[pair.triangular()] = value;
     }
     /// Iterates over (packed_pair, distance) pairs for database streaming.
     pub fn iter(&self) -> impl Iterator<Item = (i32, Energy)> + '_ {

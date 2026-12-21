@@ -57,7 +57,7 @@ impl<const N: usize> Bins<N> {
 
     /// Sets the count for a specific abstraction.
     pub fn set(&mut self, abs: Abstraction, count: usize) {
-        unsafe { *self.tally_mut().get_unchecked_mut(abs.index()) = count }
+        self.tally_mut()[abs.index()] = count;
         *self.weight_mut() += count;
     }
     /// Number of non-zero bins (support size).
@@ -66,7 +66,7 @@ impl<const N: usize> Bins<N> {
     }
     /// Probability mass at a specific abstraction.
     pub fn density(&self, x: &Abstraction) -> Probability {
-        unsafe { *self.tally().get_unchecked(x.index()) as f32 / self.weight() as f32 }
+        self.tally()[x.index()] as f32 / self.weight() as f32
     }
     /// Iterates over (index, count) pairs.
     pub fn counts(&self) -> impl Iterator<Item = (usize, &usize)> + '_ {
@@ -79,7 +79,7 @@ impl<const N: usize> Bins<N> {
     /// Increments the count for an abstraction by 1.
     pub fn increment(&mut self, abs: Abstraction) {
         self.weight_mut().add_assign(1usize);
-        unsafe { self.tally_mut().get_unchecked_mut(abs.index()).add_assign(1usize) }
+        self.tally_mut()[abs.index()].add_assign(1usize);
     }
     /// Merges another bin array into this one.
     pub fn merge<const M: usize>(&mut self, other: &Bins<M>) {

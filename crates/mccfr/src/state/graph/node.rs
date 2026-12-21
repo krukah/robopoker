@@ -42,11 +42,9 @@ where
     pub fn seed(&self) -> usize {
         self.tree.id()
     }
-    /// Unchecked access to node weight via raw_nodes slice.
+    /// The node weight: its game state and information set.
     fn raw(&self) -> &'tree (GameOf<F>, F) {
-        let petgraph::graph::Node { weight, .. } =
-            unsafe { self.graph().raw_nodes().get_unchecked(self.index().index()) };
-        weight
+        &self.graph()[self.index()]
     }
     /// The game state at this node.
     pub fn game(&self) -> &'tree GameOf<F> {

@@ -219,7 +219,6 @@ graph TD
 | [`kuhn`](crates/kuhn)         | ⚪  | Kuhn poker — MCCFR framework validation                                         |
 | [`leduc`](crates/leduc)       | ⚪  | Leduc Hold'em — MCCFR framework validation                                      |
 | [`roshambo`](crates/roshambo) | ⚪  | Rock-Paper-Scissors — MCCFR framework validation                                |
-| [`lints`](crates/lints)       | ⚪  | House Lint: diff-scoped house-style linter (outside the workspace)              |
 
 ### Feature flags
 
@@ -260,7 +259,8 @@ cargo run --release --bin scoreboard                    # every fingerprint by b
 cargo run --release --bin litmus-cli -- --regime pluribus --version v1
 cargo run --release --bin phh-cli -- conform            # corpus at $PHH_DATA
 cargo run --release --bin mechinterp -- --streets all   # bucket names
-cargo run --manifest-path crates/lints/Cargo.toml -- --base origin/main
+nix run github:krukah/lint#lints -- --base origin/main  # House Lint
+nix flake check                                          # format, flake.lock, lint tables
 ```
 
 ## References
