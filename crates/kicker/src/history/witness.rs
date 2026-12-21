@@ -232,9 +232,7 @@ impl Witness {
     }
     /// The street based on Draw actions in the action sequence.
     pub fn drawn(&self) -> Street {
-        Street::from(
-            isize::try_from(self.actions().iter().copied().filter(Action::is_chance).count()).expect("at most 3 draws"),
-        )
+        Street::from(self.actions().iter().copied().filter(Action::is_chance).count() as isize)
     }
     /// The player perspective for this recall.
     pub fn turn(&self) -> Turn {
@@ -268,8 +266,11 @@ impl Witness {
         self.states()
             .windows(2)
             .zip(self.actions().iter().copied())
-            .filter(|&(_pair, action)| action.is_choice())
-            .map(|(pair, action)| (pair[0].turn().position(), action, pair[0].street()))
+            .filter_map(|(pair, action)| {
+                action
+                    .is_choice()
+                    .then(|| (pair[0].turn().position(), action, pair[0].street()))
+            })
             .collect()
     }
     /// Finds the last aggressor on the final betting street.
@@ -912,12 +913,12 @@ mod tests {
     /// Draw actions inserted by sprout match the arrangement's revealed cards
     #[test]
     fn from_street_stops_at_the_first_decision_there() {
-        for street in Street::all() {
+        Street::all().into_iter().for_each(|street| {
             let witness = Witness::from(street);
             assert_eq!(witness.head().street(), street);
             assert_eq!(witness.head().turn(), witness.turn());
             assert!(witness.actions().iter().all(|action| !matches!(action, Action::Fold)));
-        }
+        });
     }
     #[test]
     fn sprout_draws_match_arrangement() {

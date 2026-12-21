@@ -119,16 +119,13 @@ impl Showdown {
             .filter(|p| p.strength() == &best)
             .filter(|p| p.pnl().risked() > distributed)
             .collect::<Vec<&mut Settlement>>();
-        let n = Chips::try_from(winners.len()).expect("winners fit in Chips");
-        let share = chips / n;
-        let bonus = chips % n;
+        let n = winners.len();
+        let share = chips / n as Chips;
+        let bonus = chips % n as Chips;
         for winner in &mut winners {
             winner.add(share);
         }
-        for winner in winners
-            .iter_mut()
-            .take(usize::try_from(bonus).expect("non-negative remainder"))
-        {
+        for winner in winners.iter_mut().take(bonus as usize) {
             winner.add(1);
         }
     }

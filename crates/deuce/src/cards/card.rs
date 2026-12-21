@@ -58,8 +58,8 @@ impl From<Card> for u32 {
 }
 impl From<u32> for Card {
     fn from(n: u32) -> Self {
-        let rank = Rank::from(u16::try_from(n & 0x1FFF).expect("13 rank bits fit u16"));
-        let suit = Suit::from(u8::try_from((n >> 13).trailing_zeros()).expect("bit index < 32"));
+        let rank = Rank::from(n as u16);
+        let suit = Suit::from((n >> 13).trailing_zeros() as u8);
         Self::from((rank, suit))
     }
 }

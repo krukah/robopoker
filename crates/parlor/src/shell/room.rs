@@ -111,11 +111,8 @@ impl Room {
                 Turn::Choice(p) => {
                     let start = std::time::Instant::now();
                     let (action, prompt) = engine.ask(p).await;
-                    self.context_mut().record(
-                        p,
-                        action,
-                        Some(i32::try_from(start.elapsed().as_millis()).unwrap_or(i32::MAX)),
-                    );
+                    self.context_mut()
+                        .record(p, action, Some(start.elapsed().as_millis() as i32));
                     if p == 0 && !prompt.expired() {
                         acted = true;
                     }

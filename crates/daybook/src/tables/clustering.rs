@@ -70,7 +70,7 @@ impl Derive for Street {
 
     fn inserts(&self) -> String {
         let s = *self as i16;
-        let n = i32::try_from(self.n_isomorphisms()).expect("isomorphism count fits i32");
+        let n = self.n_isomorphisms() as i32;
         format!("INSERT INTO {} (street, nobs, nabs) VALUES ({}, {}, get_nabs({}::SMALLINT));", street(), s, n, s)
     }
 }

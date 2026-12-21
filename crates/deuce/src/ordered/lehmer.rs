@@ -36,11 +36,11 @@ impl Lehmer {
         let n = usize::from(n);
         (0..n)
             .map(|i| {
-                let smaller = cards[i + 1..n]
+                cards[i + 1..n]
                     .iter()
                     .filter(|c| u8::from(**c) < u8::from(cards[i]))
-                    .count();
-                u8::try_from(smaller).expect("at most 4 later cards") * Self::factorial(n - 1 - i)
+                    .count() as u8
+                    * Self::factorial(n - 1 - i)
             })
             .sum()
     }

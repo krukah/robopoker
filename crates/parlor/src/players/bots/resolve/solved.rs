@@ -129,7 +129,7 @@ impl Solved {
             variant = tag.label(),
             street = %street,
             iterations = self.iterations(),
-            elapsed_ms = u64::try_from(self.elapsed().as_millis()).unwrap_or(u64::MAX),
+            elapsed_ms = self.elapsed().as_millis() as u64,
             regret = f64::from(self.regret()),
             pot = i64::from(pot),
             relative = f64::from(relative),

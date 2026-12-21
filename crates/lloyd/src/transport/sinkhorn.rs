@@ -82,21 +82,21 @@ impl<'emd> Sinkhorn<'emd> {
     /// Computes updated LHS potential via Sinkhorn scaling.
     fn lhs(&self) -> Potential {
         let mut next = Potential::zeroes(self.mu());
-        for x in self.phi().support() {
-            let d = self.softmin(x, self.mu(), self.psi());
-            debug_assert!(d.is_finite(), "lhs entropy overflow");
-            next.set(&x, d);
-        }
+        self.phi()
+            .support()
+            .map(|x| (x, self.softmin(x, self.mu(), self.psi())))
+            .inspect(|(_, d)| debug_assert!(d.is_finite(), "lhs entropy overflow"))
+            .for_each(|(x, d)| next.set(&x, d));
         next
     }
     /// Computes updated RHS potential via Sinkhorn scaling.
     fn rhs(&self) -> Potential {
         let mut next = Potential::zeroes(self.nu());
-        for x in self.psi().support() {
-            let d = self.softmin(x, self.nu(), self.phi());
-            debug_assert!(d.is_finite(), "rhs entropy overflow");
-            next.set(&x, d);
-        }
+        self.psi()
+            .support()
+            .map(|x| (x, self.softmin(x, self.nu(), self.phi())))
+            .inspect(|(_, d)| debug_assert!(d.is_finite(), "rhs entropy overflow"))
+            .for_each(|(x, d)| next.set(&x, d));
         next
     }
     /// Computes coupling mass at (x, y) from potentials.

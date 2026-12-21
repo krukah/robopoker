@@ -47,8 +47,7 @@ impl Metrics {
     /// Atomically folds a worker thread's consumed CPU time into the batch total.
     /// Summed across Rayon workers, `cpu() / (elapsed * workers)` is CPU utilization.
     pub fn add_cpu(&self, cpu: Duration) {
-        self.cpu_ref()
-            .fetch_add(u64::try_from(cpu.as_nanos()).unwrap_or(u64::MAX), Ordering::Relaxed);
+        self.cpu_ref().fetch_add(cpu.as_nanos() as u64, Ordering::Relaxed);
     }
     /// Total CPU time consumed across all worker threads.
     pub fn cpu(&self) -> Duration {

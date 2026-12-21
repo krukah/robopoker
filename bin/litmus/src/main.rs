@@ -60,13 +60,10 @@ async fn main() -> Result<(), CliError> {
         write!(std::io::stdout().lock(), "{report}")?;
     }
 
-    let stamped = i64::try_from(
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("time")
-            .as_secs(),
-    )
-    .expect("seconds since the epoch fit in i64");
+    let stamped = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time")
+        .as_secs() as i64;
     let epoch = status.as_ref().map_or(0, kicker::ApiStatus::epoch);
     client.ensure::<daybook::Litmus>().await;
     client

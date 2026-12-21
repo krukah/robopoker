@@ -12,12 +12,12 @@ mod tests {
     fn info_count_matches_choices() {
         let info = MiniInfo::from(MiniGame::root());
         assert_eq!(CfrPublic::count(&info), CfrInfo::menu(&info).count());
-        for i in [
+        [
             info.game::<D>(),
             DepthInfo::<MiniInfo, D>::new(DepthPublic::Pick(info), ()),
-        ] {
-            assert_eq!(i.public().count(), i.menu().count(), "{i:?}");
-        }
+        ]
+        .iter()
+        .for_each(|i| assert_eq!(i.public().count(), i.menu().count(), "{i:?}"));
     }
 
     #[test]

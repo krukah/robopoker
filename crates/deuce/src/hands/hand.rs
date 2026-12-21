@@ -99,7 +99,7 @@ impl Hand {
         y |= (x >> 30) & 0b0_0100_0000_0000;
         y |= (x >> 33) & 0b0_1000_0000_0000;
         y |= (x >> 36) & 0b1_0000_0000_0000;
-        u16::try_from(y).expect("13 rank bits fit u16")
+        y as u16
     }
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(not(feature = "shortdeck"))]
@@ -123,7 +123,7 @@ impl Iterator for Hand {
         if self.size() == 0 {
             None
         } else {
-            let card = u8::try_from(self.0.trailing_zeros()).expect("bit index < 64");
+            let card = self.0.trailing_zeros() as u8;
             let card = Card::from(card);
             self.remove(card);
             Some(card)

@@ -167,20 +167,20 @@ impl Render {
         out.push_str("Every edge, among the decisions that offer it.\n\n");
         out.push_str("| street | edge | n_decisions | avg_freq | weighted_freq |\n");
         out.push_str("| --- | --- | --- | --- | --- |\n");
-        for r in ["preflop", "flop", "turn", "river"]
+        ["preflop", "flop", "turn", "river"]
             .iter()
             .flat_map(|street| rows.iter().filter(move |r| r.street() == *street))
-        {
-            writeln!(
-                out,
-                "| {} | `{}` | {} | {:.1}% | {:.2}% |",
-                r.street(),
-                r.edge(),
-                r.n_decisions_with_edge(),
-                r.avg_freq() * 100.0,
-                r.weighted_freq() * 100.0,
-            )?;
-        }
+            .try_for_each(|r| {
+                writeln!(
+                    out,
+                    "| {} | `{}` | {} | {:.1}% | {:.2}% |",
+                    r.street(),
+                    r.edge(),
+                    r.n_decisions_with_edge(),
+                    r.avg_freq() * 100.0,
+                    r.weighted_freq() * 100.0,
+                )
+            })?;
         out.push('\n');
         Ok(())
     }

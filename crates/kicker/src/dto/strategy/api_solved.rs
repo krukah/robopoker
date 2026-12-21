@@ -40,7 +40,7 @@ impl ApiSolved {
             kind: Kind::Blueprint,
             policy,
             iterations: 1,
-            elapsed_ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
+            elapsed_ms: elapsed.as_millis() as u32,
         }
     }
 }

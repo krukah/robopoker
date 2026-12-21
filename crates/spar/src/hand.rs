@@ -86,11 +86,8 @@ impl<'hand> Hand<'hand> {
         let action = player.decide(self.witness()).await;
         let incr = ParseState::encode_action(action, &game);
         tracing::trace!(snapped = ?game.snap(action), raw = ?action, %incr, "hero");
-        self.recorder_mut().record(
-            seat,
-            game.snap(action),
-            Some(i32::try_from(clock.elapsed().as_millis()).unwrap_or(i32::MAX)),
-        );
+        self.recorder_mut()
+            .record(seat, game.snap(action), Some(clock.elapsed().as_millis() as i32));
         *self.witness_mut() = self.witness().try_push(game.snap(action))?;
         self.history_mut().push_str(&incr);
         let response = self.client_mut().act(&incr).await?;

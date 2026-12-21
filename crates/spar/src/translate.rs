@@ -214,7 +214,7 @@ impl ParseState {
         } else if total < i64::from(game.to_raise()) {
             Action::Call(game.to_call())
         } else {
-            Action::Raise(Chips::try_from(total).expect("a raise below our stack fits in Chips"))
+            Action::Raise(total as Chips)
         }
     }
 
@@ -279,6 +279,6 @@ impl ParseState {
 
     /// Convert Slumbot winnings (their chips) to our Chips scale.
     pub fn to_chips(chips: i64) -> Chips {
-        Chips::try_from(chips / SCALE).expect("slumbot winnings are bounded by its stack")
+        (chips / SCALE) as Chips
     }
 }

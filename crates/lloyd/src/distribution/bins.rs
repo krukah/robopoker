@@ -56,8 +56,10 @@ impl<const N: usize> Bins<N> {
     }
 
     /// Sets the count for a specific abstraction.
+    #[allow(unsafe_code)]
     pub fn set(&mut self, abs: Abstraction, count: usize) {
-        self.tally_mut()[abs.index()] = count;
+        // SAFETY: an Abstraction of this street indexes one of its N buckets, so abs.index() < N.
+        unsafe { *self.tally_mut().get_unchecked_mut(abs.index()) = count }
         *self.weight_mut() += count;
     }
     /// Number of non-zero bins (support size).
@@ -65,8 +67,10 @@ impl<const N: usize> Bins<N> {
         self.tally().iter().filter(|&&c| c > 0).count()
     }
     /// Probability mass at a specific abstraction.
+    #[allow(unsafe_code)]
     pub fn density(&self, x: &Abstraction) -> Probability {
-        Numeric::count(self.tally()[x.index()]) / Numeric::count(self.weight())
+        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        Numeric::count(unsafe { *self.tally().get_unchecked(x.index()) }) / Numeric::count(self.weight())
     }
     /// Iterates over (index, count) pairs.
     pub fn counts(&self) -> impl Iterator<Item = (usize, &usize)> + '_ {
@@ -77,9 +81,11 @@ impl<const N: usize> Bins<N> {
         self.street
     }
     /// Increments the count for an abstraction by 1.
+    #[allow(unsafe_code)]
     pub fn increment(&mut self, abs: Abstraction) {
         self.weight_mut().add_assign(1usize);
-        self.tally_mut()[abs.index()].add_assign(1usize);
+        // SAFETY: an Abstraction of this street indexes one of its N buckets, so abs.index() < N.
+        unsafe { self.tally_mut().get_unchecked_mut(abs.index()).add_assign(1usize) }
     }
     /// Merges another bin array into this one.
     pub fn merge<const M: usize>(&mut self, other: &Bins<M>) {

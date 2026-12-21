@@ -58,7 +58,7 @@ impl GameplayAPI {
             _ => (self.0.eval_pnl(uid, limit, offset).await?, self.0.eval_count(uid).await?),
         };
         Ok(Summary {
-            population: usize::try_from(population)?,
+            population: population as usize,
             ..Metrics::summarize_pnl(&rows)
         })
     }

@@ -23,9 +23,10 @@ async fn main() -> Result<(), std::io::Error> {
         let glossary = Glossary::from(db.profiles(street, cli.samples()).await);
         writeln!(std::io::stderr(), "{street}: {} buckets", glossary.len())?;
         if cli.long() {
-            for gloss in glossary.glosses() {
-                writeln!(std::io::stdout().lock(), "{gloss}\n")?;
-            }
+            glossary
+                .glosses()
+                .iter()
+                .try_for_each(|gloss| writeln!(std::io::stdout().lock(), "{gloss}\n"))?;
         } else {
             write!(std::io::stdout().lock(), "{glossary}")?;
         }

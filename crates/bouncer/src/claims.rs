@@ -18,7 +18,7 @@ impl Claims {
             sid: session.inner(),
             usr: username,
             iat: now,
-            exp: now + i64::try_from(Crypto::duration().as_secs()).expect("token lifetime fits i64"),
+            exp: now + Crypto::duration().as_secs() as i64,
         }
     }
 
@@ -28,11 +28,10 @@ impl Claims {
 
     /// Seconds since the unix epoch.
     fn now() -> i64 {
-        let secs = std::time::SystemTime::now()
+        std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .expect("time")
-            .as_secs();
-        i64::try_from(secs).expect("unix time fits i64")
+            .as_secs() as i64
     }
 
     pub fn sub(&self) -> uuid::Uuid {

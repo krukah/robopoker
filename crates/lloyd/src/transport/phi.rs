@@ -39,8 +39,10 @@ impl<const N: usize> Phi<N> {
         phi
     }
     /// Gets potential value at an abstraction.
+    #[allow(unsafe_code)]
     pub fn density(&self, x: &Abstraction) -> Entropy {
-        self.0[x.index()]
+        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        unsafe { *self.0.get_unchecked(x.index()) }
     }
     /// Iterates over abstractions with non-absent values.
     pub fn support(&self, street: Street) -> impl Iterator<Item = Abstraction> + '_ {
@@ -51,12 +53,16 @@ impl<const N: usize> Phi<N> {
             .map(move |(i, _)| Abstraction::from((street, i)))
     }
     /// Adds delta to potential value.
+    #[allow(unsafe_code)]
     pub fn increment(&mut self, x: &Abstraction, delta: Entropy) {
-        self.0[x.index()].add_assign(delta);
+        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        unsafe { self.0.get_unchecked_mut(x.index()).add_assign(delta) }
     }
     /// Sets potential value.
+    #[allow(unsafe_code)]
     pub fn set(&mut self, x: &Abstraction, value: Entropy) {
-        self.0[x.index()] = value;
+        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        unsafe { *self.0.get_unchecked_mut(x.index()) = value }
     }
     /// Iterates over non-absent values.
     pub fn values(&self) -> impl Iterator<Item = Entropy> + '_ {

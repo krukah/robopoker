@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn descents_match_recall_history() {
-        for witness in NlheGrid::hands() {
+        NlheGrid::hands().into_iter().for_each(|witness| {
             assert_eq!(
                 NlheGrid::descents(NlheRules::from(witness.root()), witness.actions().iter().copied())
                     .into_iter()
@@ -88,17 +88,17 @@ mod tests {
                     .collect::<Vec<_>>(),
                 witness.history().into_iter().map(NlheEdge::from).collect::<Vec<_>>()
             );
-        }
+        });
     }
 
     #[test]
     fn subgame_matches_recall_subgame() {
-        for witness in NlheGrid::hands() {
+        NlheGrid::hands().into_iter().for_each(|witness| {
             assert_eq!(
                 NlheGrid::subgame(&witness).iter().map(|d| d.1).collect::<Vec<_>>(),
                 witness.subgame().into_iter().map(NlheEdge::from).collect::<Vec<_>>()
             );
-        }
+        });
     }
 
     /// The law along each hand's own path, for edges whose chips were legal as given: the

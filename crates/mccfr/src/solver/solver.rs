@@ -144,7 +144,7 @@ where
             let (out, cpu) = crate::cpu::Cpu::measure(f);
             self.profile()
                 .metrics()
-                .inspect(|m| m.add_cpu(cpu * u32::try_from(Self::SAMPLE_EVERY).expect("SAMPLE_EVERY fits u32")));
+                .inspect(|m| m.add_cpu(cpu * Self::SAMPLE_EVERY as u32));
             out
         } else {
             f()
@@ -219,9 +219,9 @@ where
         if self.sampled() {
             let tel = vitals::metrics::Handles::get();
             tel.mccfr_infosets_per_tree().record(infosets.len() as u64, &[]);
-            for infoset in &infosets {
-                tel.mccfr_infoset_size().record(infoset.size() as u64, &[]);
-            }
+            infosets
+                .iter()
+                .for_each(|infoset| tel.mccfr_infoset_size().record(infoset.size() as u64, &[]));
         }
         infosets
     }

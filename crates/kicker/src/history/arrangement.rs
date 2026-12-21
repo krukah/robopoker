@@ -306,9 +306,9 @@ mod tests {
     #[test]
     fn canonical_ignores_suit_names() {
         let arr = Arrangement::from(Card::parse("Ac Ks Td Jh Qh 2c 7d").unwrap());
-        for perm in &Permutation::exhaust() {
-            assert_eq!(arr.permute_by(perm).canonical(), arr.canonical(), "{perm}");
-        }
+        Permutation::exhaust()
+            .iter()
+            .for_each(|perm| assert_eq!(arr.permute_by(perm).canonical(), arr.canonical(), "{perm}"));
     }
 
     #[test]

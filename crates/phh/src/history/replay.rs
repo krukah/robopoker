@@ -159,12 +159,11 @@ impl Replay {
                 .filter(|(_, s)| *s == best)
                 .map(|(i, _)| *i)
                 .collect::<Vec<usize>>();
-            let ways = Halves::try_from(winners.len()).expect("a table seats far fewer than i64::MAX");
-            let share = layer / ways;
-            let remainder = layer % ways;
+            let share = layer / winners.len() as Halves;
+            let remainder = layer % winners.len() as Halves;
             odd |= remainder != 0;
-            for (rank, seat) in (0..).zip(winners.iter()) {
-                payouts[*seat] += share + Halves::from(rank < remainder);
+            for (rank, seat) in winners.iter().enumerate() {
+                payouts[*seat] += share + Halves::from((rank as Halves) < remainder);
             }
         }
         Ok((payouts, odd))

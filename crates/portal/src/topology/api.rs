@@ -177,7 +177,7 @@ impl TopologyAPI {
             .query_one(sql.as_str(), &[&abs])
             .await
             .map_err(PortalError::query(PortalQuery::AbstractionPopulation))
-            .and_then(|row| Ok(usize::try_from(row.get::<_, i64>(0))?))
+            .map(|row| row.get::<_, i64>(0) as usize)
     }
 
     pub async fn obs_population(&self, obs: Observation) -> Result<usize, PortalError> {
@@ -198,7 +198,7 @@ impl TopologyAPI {
             .query_one(sql.as_str(), &[&iso])
             .await
             .map_err(PortalError::query(PortalQuery::ObservationPopulation))?;
-        Ok(usize::try_from(row.get::<_, i64>(0))?)
+        Ok(row.get::<_, i64>(0) as usize)
     }
 }
 

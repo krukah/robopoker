@@ -28,12 +28,12 @@ impl Rank {
     }
     /// Extracts the lowest rank from a Hand's u64 representation.
     pub fn lo(bits: u64) -> Self {
-        let rank = u8::try_from(bits.trailing_zeros() / 4).expect("bit index < 64");
+        let rank = bits.trailing_zeros() as u8 / 4;
         Rank::from(rank)
     }
     /// Extracts the highest rank from a Hand's u64 representation.
     pub fn hi(bits: u64) -> Self {
-        let rank = u8::try_from((64 - 1 - bits.leading_zeros()) / 4).expect("bit index < 64");
+        let rank = (64 - 1 - bits.leading_zeros()) as u8 / 4;
         Rank::from(rank)
     }
 }
@@ -70,7 +70,7 @@ impl From<Rank> for u8 {
 /// With 13 ranks we only need 13 bits
 impl From<u16> for Rank {
     fn from(n: u16) -> Rank {
-        let msb = u8::try_from(16 - 1 - (n & Self::mask()).leading_zeros()).expect("bit index < 16");
+        let msb = (16 - 1 - (n & Self::mask()).leading_zeros()) as u8;
         Rank::from(msb)
     }
 }

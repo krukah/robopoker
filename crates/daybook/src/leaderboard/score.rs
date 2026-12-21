@@ -38,13 +38,10 @@ impl Score {
             stddev,
             aivat: None,
             aconf: None,
-            stamped: i64::try_from(
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .expect("system clock before the epoch")
-                    .as_secs(),
-            )
-            .expect("unix time fits i64"),
+            stamped: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock before the epoch")
+                .as_secs() as i64,
         }
     }
 

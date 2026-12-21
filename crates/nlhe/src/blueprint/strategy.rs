@@ -241,9 +241,7 @@ mod tests {
             .into_iter()
             .map(NlheEdge::from)
             .enumerate()
-            .map(|(idx, edge)| {
-                Decision::new(edge, (idx + 1).to_f32() * 10.0, u32::try_from(idx).expect("few choices"), 0.0)
-            })
+            .map(|(idx, edge)| Decision::new(edge, (idx + 1).to_f32() * 10.0, idx as u32, 0.0))
             .collect();
         let expected = d.len();
         let s = Strategy::from((i, d));

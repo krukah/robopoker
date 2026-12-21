@@ -93,7 +93,7 @@ impl Pacing {
     /// A beat as whole seconds, rounded up, for a countdown ring. Reading
     /// zero while the table is still waiting is worse than reading one.
     pub fn seconds(beat: Duration) -> u8 {
-        u8::try_from(beat.as_millis().div_ceil(1000)).unwrap_or(u8::MAX)
+        beat.as_millis().div_ceil(1000) as u8
     }
 }
 

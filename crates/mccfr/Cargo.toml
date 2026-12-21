@@ -29,7 +29,7 @@ async-trait = { optional = true, version = "0.1" }
 futures     = { optional = true, version = "0.3" }
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["time"] }
+libc = "0.2"
 
 [lints]
 workspace = true

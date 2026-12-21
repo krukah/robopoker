@@ -266,8 +266,8 @@ impl StrategyAPI {
         ApiSolved {
             kind,
             policy,
-            iterations: u32::try_from(solved.iterations()).unwrap_or(u32::MAX),
-            elapsed_ms: u32::try_from(solved.elapsed().as_millis()).unwrap_or(u32::MAX),
+            iterations: solved.iterations() as u32,
+            elapsed_ms: solved.elapsed().as_millis() as u32,
         }
     }
 }

@@ -44,9 +44,7 @@ impl Permutation {
     #[must_use]
     pub fn inverse(&self) -> Self {
         let mut inv = [Suit::C; 4];
-        for s in Suit::all() {
-            inv[self.map(&s) as usize] = s;
-        }
+        Suit::all().iter().for_each(|s| inv[self.map(s) as usize] = *s);
         Self(inv)
     }
     /// Co-lexicographic ordering on suits: pocket count, board count, min

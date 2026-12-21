@@ -42,15 +42,13 @@ impl Probe {
     {
         let stint = &scene.stints()[s];
         let mut buckets = std::collections::BTreeMap::<Slot, Vec<Vec<Slot>>>::new();
-        for line in Probe::lines(scene, s) {
-            buckets.entry(line[0]).or_default().push(line);
-        }
+        Probe::lines(scene, s)
+            .into_iter()
+            .for_each(|line| buckets.entry(line[0]).or_default().push(line));
         let mut rnd = Lcg::new((s as u64).wrapping_mul(KNUTH).wrapping_add(INC));
-        for bucket in buckets.values_mut() {
-            for i in (1..bucket.len()).rev() {
-                bucket.swap(i, rnd.below(i + 1));
-            }
-        }
+        buckets.values_mut().for_each(|bucket| {
+            (1..bucket.len()).rev().for_each(|i| bucket.swap(i, rnd.below(i + 1)));
+        });
         let mut order = Vec::new();
         while buckets.values().any(|bucket| !bucket.is_empty()) {
             buckets
