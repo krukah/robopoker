@@ -17,6 +17,7 @@ impl Shape {
     /// Add one whenever its change should invalidate existing blueprints:
     /// anything omitted is drift that neither the trainer's startup check nor
     /// the server's audit can see.
+    #[must_use]
     pub fn common() -> Self {
         Self(vec![
             ("N", format!("{}", pokerkit::N)),
@@ -41,10 +42,12 @@ impl Shape {
         Self(self.0.into_iter().chain(other.0).collect())
     }
     /// The terms, in render order.
+    #[must_use]
     pub fn terms(&self) -> &[(&'static str, String)] {
         &self.0
     }
     /// This shape's short stable hash.
+    #[must_use]
     pub fn digest(&self) -> Digest {
         Digest::from(self)
     }
@@ -52,6 +55,7 @@ impl Shape {
     /// `+ live` lines naming only what changed. Operates on terms rather than
     /// re-splitting a rendered string, so a key present on one side and absent
     /// on the other reads as one changed key, not two.
+    #[must_use]
     pub fn diff(&self, live: &Self) -> String {
         self.0
             .iter()

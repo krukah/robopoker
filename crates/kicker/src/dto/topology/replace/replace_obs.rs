@@ -7,6 +7,7 @@ pub struct ReplaceObs {
 }
 
 impl ReplaceObs {
+    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }

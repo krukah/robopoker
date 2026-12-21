@@ -15,8 +15,18 @@ pub struct Knobs {
 }
 
 impl From<Knobs> for DeepHyperParams {
-    fn from(knobs: Knobs) -> Self {
-        Self::new(knobs.traversals, knobs.capacity, knobs.width, knobs.depth, knobs.steps, knobs.batch, knobs.rate)
-            .with_warm(knobs.warm)
+    fn from(
+        Knobs {
+            traversals,
+            capacity,
+            width,
+            depth,
+            steps,
+            batch,
+            rate,
+            warm,
+        }: Knobs,
+    ) -> Self {
+        Self::new(traversals, capacity, width, depth, steps, batch, rate).with_warm(warm)
     }
 }

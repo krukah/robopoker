@@ -27,6 +27,7 @@ impl HandIterator {
     /// Total number of remaining combinations.
     ///
     /// Computes C(available, `hand_size`) using the multiplicative formula.
+    #[must_use]
     pub fn combinations(&self) -> usize {
         let n = 52 - Hand::from(self.mask()).size();
         let k = Hand::from(self.bits()).size();
@@ -155,18 +156,18 @@ mod tests {
     }
     #[test]
     fn choose_3_from_5() {
-        let mask = Hand::from(0b111_1001).complement();
+        let mask = Hand::from(0b_________________1111_00_1).complement();
         let mut iter = HandIterator::from((3, mask));
-        assert_eq!(iter.next(), Some(Hand::from(0b1_1001)));
-        assert_eq!(iter.next(), Some(Hand::from(0b10_1001)));
-        assert_eq!(iter.next(), Some(Hand::from(0b11_0001)));
-        assert_eq!(iter.next(), Some(Hand::from(0b11_1000)));
-        assert_eq!(iter.next(), Some(Hand::from(0b100_1001)));
-        assert_eq!(iter.next(), Some(Hand::from(0b101_0001)));
-        assert_eq!(iter.next(), Some(Hand::from(0b101_1000)));
-        assert_eq!(iter.next(), Some(Hand::from(0b110_0001)));
-        assert_eq!(iter.next(), Some(Hand::from(0b110_1000)));
-        assert_eq!(iter.next(), Some(Hand::from(0b111_0000)));
+        assert_eq!(iter.next(), Some(Hand::from(0b0011_00_1)));
+        assert_eq!(iter.next(), Some(Hand::from(0b0101_00_1)));
+        assert_eq!(iter.next(), Some(Hand::from(0b0110_00_1)));
+        assert_eq!(iter.next(), Some(Hand::from(0b0111_00_0)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1001_00_1)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1010_00_1)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1011_00_0)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1100_00_1)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1101_00_0)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1110_00_0)));
         assert!(iter.next().is_none());
     }
 }
@@ -179,6 +180,6 @@ mod tests_shortdeck {
     #[test]
     fn choose_2_shortdeck() {
         let mut iter = HandIterator::from((2, Hand::from(0)));
-        assert_eq!(iter.next(), Some(Hand::from(0b11_0000_0000_0000_0000)));
+        assert_eq!(iter.next(), Some(Hand::from(0b110000000000000000)));
     }
 }

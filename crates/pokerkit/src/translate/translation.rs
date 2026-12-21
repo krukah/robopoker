@@ -107,7 +107,7 @@ mod tests {
         }
 
         fn seeded() -> SmallRng {
-            SmallRng::seed_from_u64(0xDEAD_BEEF)
+            SmallRng::seed_from_u64(0xDEADBEEF)
         }
     }
 

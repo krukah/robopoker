@@ -16,10 +16,12 @@ impl Default for Deck {
 
 impl Deck {
     /// Creates a fresh 52-card deck (or 36 for short deck).
+    #[must_use]
     pub fn new() -> Self {
         Self(Hand::from(Hand::mask()))
     }
     /// Tests whether a card is still in the deck.
+    #[must_use]
     pub fn contains(&self, card: &Card) -> bool {
         self.0.contains(card)
     }
@@ -74,7 +76,7 @@ impl From<Hand> for Deck {
     }
 }
 
-#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl Iterator for Deck {
     type Item = Card;
 

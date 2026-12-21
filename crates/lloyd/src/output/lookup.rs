@@ -28,12 +28,14 @@ impl From<BTreeMap<Isomorphism, Abstraction>> for Lookup {
 
 impl Lookup {
     /// The abstraction for a hand isomorphism.
+    #[must_use]
     pub fn lookup(&self, iso: &Isomorphism) -> Abstraction {
         self.0.get(iso).copied().expect("precomputed abstraction in lookup")
     }
 
     /// Generates histograms for all isomorphisms at the previous street.
     /// Used to build the data points for the next clustering layer.
+    #[must_use]
     pub fn projections(&self) -> Vec<Histogram> {
         IsomorphismIterator::from(self.street().prev())
             .collect::<Vec<Isomorphism>>()
@@ -167,6 +169,7 @@ impl Lookup {
 impl Lookup {
     /// Lookup for the streets that need no clustering: river discretizes
     /// equity, preflop gives each isomorphism its own bucket.
+    #[must_use]
     pub fn grow(street: Street) -> Self {
         match street {
             Street::Rive => IsomorphismIterator::from(Street::Rive)

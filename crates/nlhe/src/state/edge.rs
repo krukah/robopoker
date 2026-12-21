@@ -17,28 +17,34 @@ impl NlheEdge {
 
     /// This choice edge's fixed position in `0..CHOICES`: its `u8` code less the two below it
     /// (none, and `Draw`).
+    #[must_use]
     pub fn index(&self) -> usize {
         debug_assert!(self.is_choice(), "chance edges have no index");
         u8::from(self.0) as usize - 2
     }
 
     /// True if this is a player decision (not a chance node).
+    #[must_use]
     pub fn is_choice(&self) -> bool {
         self.0.is_choice()
     }
     /// True if this is a chance node (Draw).
+    #[must_use]
     pub fn is_chance(&self) -> bool {
         self.0.is_chance()
     }
     /// True if this is an aggressive action (raise or shove).
+    #[must_use]
     pub fn is_aggro(&self) -> bool {
         self.0.is_aggro()
     }
     /// True if this is a shove (all-in).
+    #[must_use]
     pub fn is_shove(&self) -> bool {
         self.0.is_shove()
     }
     /// True if this is a raise (not all-in).
+    #[must_use]
     pub fn is_raise(&self) -> bool {
         self.0.is_raise()
     }

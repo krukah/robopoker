@@ -107,24 +107,31 @@ actix-cors     = "0.7"
 actix-ws       = "0.3"
 clap           = { version = "4", features = ["derive"] }
 
-# The Rust house style, copied from github:krukah/lint rust/lints.toml.
-# `nix flake check` fails when these tables drift from it.
+# The compiler half of the Rust house style. Cargo can't inherit lints across
+# repos, so a repo pastes these tables into its root Cargo.toml (members take
+# `[lints] workspace = true`), and `lint.lib.rust.manifest` fails when they drift.
+# CI runs clippy with `-D warnings`, so every `warn` gates.
+#
+# Strict by default: pedantic on, plus a few denies. An allow below is a style
+# choice, written down with its reason; nothing is allowed for convenience.
+
 [workspace.lints.rust]
-unsafe_code       = "deny" # a crate that needs it allows it where it's used
+unsafe_code       = "deny"  # a crate that needs it allows it where it's used, with // SAFETY: on each block
 async_fn_in_trait = "allow"
+unused_labels     = "allow" # a labeled loop ('poll, 'rounds) reads better, used or not
 
 [workspace.lints.clippy]
 pedantic                           = { level = "warn", priority = -1 }
-unused_self                        = "deny"
-redundant_closure_for_method_calls = "deny"
-match_bool                         = "deny"
-print_stdout                       = "deny"
-print_stderr                       = "deny"
 dbg_macro                          = "deny"
-undocumented_unsafe_blocks         = "deny" # every unsafe block says why it holds: // SAFETY: …
+match_bool                         = "deny"
+print_stderr                       = "deny"
+print_stdout                       = "deny"
+redundant_closure_for_method_calls = "deny"
+undocumented_unsafe_blocks         = "deny"
+unused_self                        = "deny"
 
-# Chains over statements: a bool's `.then(..)`, `.for_each`, `.inspect`, a lazy default and a unit closure stay
-# expressions, so clippy never turns a chain into `if`/`for`.
+# Chains over statements: a bool's .then(..), .for_each, .inspect, a lazy default
+# and a unit closure stay expressions; clippy never turns a chain into if/for.
 # keep-sorted start
 filter_map_bool_then               = "allow"
 inspect_for_each                   = "allow"
@@ -136,9 +143,19 @@ unit_arg                           = "allow"
 unnecessary_lazy_evaluations       = "allow"
 # keep-sorted end
 
-# Numeric code says `x as T`; `T::from` and `try_from` add noise (and a `try_from().unwrap()` adds a panic).
+# Branches read in the order that means something: `if x.not()` and an else
+# after a return are fine, and arms that coincide today stay separate.
 # keep-sorted start
-cast_lossless                      = "allow"
+if_not_else                        = "allow"
+match_same_arms                    = "allow"
+needless_continue                  = "allow"
+redundant_else                     = "allow"
+# keep-sorted end
+
+# A lossy `as` is the numeric spelling; try_from(..).unwrap_or is noise, and
+# .expect adds a panic. (Lossless widening is T::from: cast_lossless gates.)
+# Exact float comparison is deliberate.
+# keep-sorted start
 cast_possible_truncation           = "allow"
 cast_possible_wrap                 = "allow"
 cast_precision_loss                = "allow"
@@ -146,70 +163,33 @@ cast_sign_loss                     = "allow"
 float_cmp                          = "allow"
 # keep-sorted end
 
-# Shapes the house style chooses on purpose.
+# Alignment: padded and grouped literals line up columns.
+# keep-sorted start
+inconsistent_digit_grouping        = "allow"
+unreadable_literal                 = "allow"
+unusual_byte_groupings             = "allow"
+zero_prefixed_literal              = "allow"
+# keep-sorted end
+
+# Layout and naming the house style chooses.
 # keep-sorted start
 assert_is_empty                    = "allow" # a bare assert!(x.is_empty()) over assert_eq!(x, [])
-copy_iterator                      = "allow"
 enum_glob_use                      = "allow" # glob the vocabulary
-items_after_statements             = "allow"
+explicit_into_iter_loop            = "allow" # `for x in v.iter()` reads like the chain it could be
+explicit_iter_loop                 = "allow"
+many_single_char_names             = "allow" # math reads a, b, c
 module_inception                   = "allow"
 module_name_repetitions            = "allow" # one type per file names the file after the type
-needless_continue                  = "allow"
-needless_pass_by_value             = "allow"
-needless_range_loop                = "allow"
-nonminimal_bool                    = "allow"
-redundant_else                     = "allow"
 similar_names                      = "allow" # coupled names share a length (rows, cols)
-struct_field_names                 = "allow"
+suspicious_arithmetic_impl         = "allow" # an Add for a vector space may subtract
 toplevel_ref_arg                   = "allow"
-type_complexity                    = "allow"
 wildcard_imports                   = "allow" # glob the vocabulary
 # keep-sorted end
 
-# Matches written arm by arm.
+# Docs: a /// is capped at five lines, so no # Errors / # Panics sections.
 # keep-sorted start
-if_same_then_else                  = "allow"
-match_like_matches_macro           = "allow"
-match_same_arms                    = "allow"
-match_wildcard_for_single_variants = "allow"
-# keep-sorted end
-
-# Docs and attributes: a /// is capped at five lines, and #[must_use] is not sprinkled.
-# keep-sorted start
-doc_markdown                       = "allow"
-missing_assert_message             = "allow"
 missing_errors_doc                 = "allow"
 missing_panics_doc                 = "allow"
-must_use_candidate                 = "allow"
-must_use_unit                      = "allow"
-return_self_not_must_use           = "allow"
-# keep-sorted end
-
-# Signatures and types chosen for the domain, not for clippy's heuristics.
-# keep-sorted start
-default_trait_access               = "allow"
-format_in_format_args              = "allow"
-format_push_string                 = "allow"
-inconsistent_digit_grouping        = "allow"
-into_iter_without_iter             = "allow"
-iter_without_into_iter             = "allow"
-large_futures                      = "allow"
-large_types_passed_by_value        = "allow"
-len_without_is_empty               = "allow"
-many_single_char_names             = "allow"
-new_without_default                = "allow"
-ptr_arg                            = "allow"
-should_implement_trait             = "allow"
-struct_excessive_bools             = "allow"
-suspicious_arithmetic_impl         = "allow"
-suspicious_map                     = "allow"
-too_many_arguments                 = "allow"
-too_many_lines                     = "allow"
-trivially_copy_pass_by_ref         = "allow"
-unreadable_literal                 = "allow"
-unused_async                       = "allow"
-unusual_byte_groupings             = "allow"
-zero_prefixed_literal              = "allow"
 # keep-sorted end
 
 [workspace.lints.rustdoc]

@@ -30,6 +30,7 @@ pub struct StrategyAPI {
 }
 
 impl StrategyAPI {
+    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self {
             client,

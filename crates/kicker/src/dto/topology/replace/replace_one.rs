@@ -8,10 +8,12 @@ pub struct ReplaceOne {
 }
 
 impl ReplaceOne {
+    #[must_use]
     pub fn wrt(&self) -> Abstraction {
         self.wrt
     }
 
+    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.abs
     }

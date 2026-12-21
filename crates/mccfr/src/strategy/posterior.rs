@@ -40,6 +40,7 @@ where
         *self.0.entry(private).or_insert(0.0) += prob;
     }
     /// Total probability mass in the distribution.
+    #[must_use]
     pub fn total(&self) -> Probability {
         self.0.values().sum()
     }

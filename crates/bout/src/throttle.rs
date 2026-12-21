@@ -15,6 +15,7 @@ pub struct Throttle(Arc<Semaphore>);
 
 impl Throttle {
     /// Cap the in-flight requests across every holder of this clone.
+    #[must_use]
     pub fn new(inflight: usize) -> Self {
         Self(Arc::new(Semaphore::new(inflight.max(1))))
     }

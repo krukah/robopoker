@@ -51,16 +51,17 @@ where
     }
 
     /// Canvas size (width, height).
+    #[must_use]
     pub fn size(&self) -> (f64, f64) {
         CANVAS
     }
 
     /// The same clock as the tree: SPAN frames per phase, then the linger.
+    #[must_use]
     pub fn frames(&self) -> Vec<Frame> {
         Easing::ticks(self.phases()).map(|(s, t)| self.state(s, t)).collect()
     }
 
-    #[allow(clippy::many_single_char_names, reason = "plot geometry reads as x, y, w, h over phase s at time t")]
     fn state(&self, s: usize, t: f64) -> Frame {
         let (w, h) = (CANVAS.0 - 2.0 * INSET.0, CANVAS.1 - INSET.1 - INSET.2);
         let (x, y) = (INSET.0, INSET.1);

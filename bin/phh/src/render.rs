@@ -76,7 +76,6 @@ impl Table {
     }
 
     /// `part` of `whole`, in percent.
-    #[allow(clippy::cast_precision_loss, reason = "hand and spot counts stay far below 2^52")]
     pub fn percent(part: usize, whole: usize) -> f64 {
         100.0 * part as f64 / whole as f64
     }

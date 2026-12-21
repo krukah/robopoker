@@ -8,18 +8,22 @@ pub struct EMD(Metric, Histogram, Histogram, Histogram);
 
 impl EMD {
     /// Returns the random metric.
+    #[must_use]
     pub fn metric(&self) -> &Metric {
         &self.0
     }
     /// Computes EMD via Sinkhorn between first two histograms.
+    #[must_use]
     pub fn sinkhorn(&self) -> Sinkhorn<'_> {
         Sinkhorn::from((&self.1, &self.2, &self.0)).minimize()
     }
     /// Computes EMD via greedy heuristic between first two histograms.
+    #[must_use]
     pub fn heuristic(&self) -> Heuristic<'_> {
         Heuristic::from((&self.1, &self.2, &self.0)).minimize()
     }
     /// Destructures into components.
+    #[must_use]
     pub fn inner(self) -> (Metric, Histogram, Histogram, Histogram) {
         (self.0, self.1, self.2, self.3)
     }

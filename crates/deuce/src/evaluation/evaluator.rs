@@ -1,12 +1,12 @@
 use crate::*;
 
 #[cfg(not(feature = "shortdeck"))]
-const WHEEL: u16 = 0b1_0000_0000_1111;
+const WHEEL: u16 = 0b_1000000001111;
 #[cfg(not(feature = "shortdeck"))]
 const LOWEST_STRAIGHT_RANK: Rank = Rank::Five;
 
 #[cfg(feature = "shortdeck")]
-const WHEEL: u16 = 0b1_0000_1111_0000;
+const WHEEL: u16 = 0b_1000011110000;
 #[cfg(feature = "shortdeck")]
 const LOWEST_STRAIGHT_RANK: Rank = Rank::Nine;
 
@@ -24,6 +24,7 @@ impl From<Hand> for Evaluator {
 
 impl Evaluator {
     /// Best poker hand ranking, searched strongest-first.
+    #[must_use]
     pub fn find_ranking(&self) -> Ranking {
         None.or_else(|| self.find_straight_flush())
             .or_else(|| self.find_4_oak())
@@ -38,6 +39,7 @@ impl Evaluator {
     }
     /// Tie-breaking kickers: the highest unpaired cards outside the main
     /// ranking, as many as the hand type requires.
+    #[must_use]
     pub fn find_kickers(&self, value: Ranking) -> Kickers {
         match value.n_kickers() {
             0 => Kickers::from(0),

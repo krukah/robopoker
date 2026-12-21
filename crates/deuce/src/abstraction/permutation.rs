@@ -30,6 +30,7 @@ impl From<&Observation> for Permutation {
 
 impl Permutation {
     /// Relabels both hole and board cards through the suit mapping.
+    #[must_use]
     pub fn permute(&self, observation: Observation) -> Observation {
         Observation::from((self.image(observation.pocket()), self.image(observation.public())))
     }
@@ -82,14 +83,17 @@ impl Permutation {
         }
     }
     /// Maps a suit through the permutation.
+    #[must_use]
     pub fn map(&self, suit: &Suit) -> Suit {
         self.0[*suit as usize]
     }
     /// The identity permutation (no change).
+    #[must_use]
     pub const fn identity() -> Self {
         Self(Suit::all())
     }
     /// All 24 permutations of the symmetric group S₄.
+    #[must_use]
     pub const fn exhaust() -> [Self; 24] {
         [
             Self([Suit::C, Suit::D, Suit::H, Suit::S]),
@@ -183,8 +187,8 @@ mod tests {
     #[test]
     fn permute_complex() {
         let permutation = Permutation([Suit::D, Suit::H, Suit::C, Suit::S]);
-        let original = Hand::from(0b1010_1010_1010_1010_0100_0100_0100_0100_u64);
-        let permuted = Hand::from(0b1100_1100_1100_1100_0001_0001_0001_0001_u64);
+        let original = Hand::from(0b_1010_1010_1010_1010__0100_0100_0100_0100_u64);
+        let permuted = Hand::from(0b_1100_1100_1100_1100__0001_0001_0001_0001_u64);
         assert_eq!(permutation.image(&original), permuted);
     }
 

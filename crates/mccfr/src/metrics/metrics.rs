@@ -21,6 +21,7 @@ impl Default for Metrics {
 }
 
 impl Metrics {
+    #[must_use]
     pub fn with_epoch(epoch: usize) -> Self {
         let now = Instant::now();
         Self {

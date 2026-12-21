@@ -11,6 +11,7 @@ pub struct Actor {
 }
 
 impl Actor {
+    #[must_use]
     pub fn spawn(
         id: usize,
         player: Box<dyn Player>,

@@ -9,6 +9,7 @@ pub struct Board(HandSeq);
 
 impl Board {
     /// Creates an empty board (preflop state).
+    #[must_use]
     pub fn empty() -> Self {
         Self(HandSeq::empty())
     }
@@ -25,14 +26,17 @@ impl Board {
         self.0.clear();
     }
     /// Infers the current street from board size.
+    #[must_use]
     pub fn street(&self) -> Street {
         Street::from(2 + self.0.size())
     }
     /// Board cards in deal order as a zero-allocation iterator.
+    #[must_use]
     pub fn cards(&self) -> CardSeq {
         self.0.cards()
     }
     /// The board's deal-order permutation.
+    #[must_use]
     pub fn perm(&self) -> Lehmer {
         self.0.perm()
     }
@@ -54,6 +58,7 @@ impl Board {
 
     /// Whether this board continues `earlier`: the same cards in the same
     /// order, for as far as `earlier` runs. A board continues itself.
+    #[must_use]
     pub fn extends(&self, earlier: &Self) -> bool {
         earlier.street() <= self.street() && earlier.cards().zip(self.cards()).all(|(a, b)| a == b)
     }

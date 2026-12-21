@@ -61,6 +61,7 @@ impl LiveGame {
     }
 }
 impl LiveGame {
+    #[must_use]
     pub fn game(&self) -> Game {
         self.actions().iter().copied().fold(
             self.holes()
@@ -71,6 +72,7 @@ impl LiveGame {
         )
     }
 
+    #[must_use]
     pub fn root(&self) -> &Game {
         &self.root
     }
@@ -95,6 +97,7 @@ impl LiveGame {
         &mut self.settlements
     }
 
+    #[must_use]
     pub fn epoch(&self) -> u64 {
         self.epoch
     }
@@ -114,26 +117,32 @@ impl LiveGame {
         }
     }
 
+    #[must_use]
     pub fn hole(&self, seat: Position) -> Option<Hole> {
         self.holes().get(seat).copied().flatten()
     }
 
+    #[must_use]
     pub fn holes(&self) -> &[Option<Hole>] {
         &self.holes
     }
 
+    #[must_use]
     pub fn shown(&self, seat: Position) -> Option<Hole> {
         self.reveals().get(seat).copied().flatten()
     }
 
+    #[must_use]
     pub fn visible(&self, seat: Position, hero: Position) -> Option<Hole> {
         if seat == hero { self.hole(seat) } else { self.shown(seat) }
     }
 
+    #[must_use]
     pub fn opening(&self) -> [Chips; N] {
         self.root().buyins()
     }
 
+    #[must_use]
     pub fn settlements(&self) -> &[Settlement] {
         &self.settlements
     }
@@ -156,14 +165,17 @@ impl LiveGame {
             .collect()
     }
 
+    #[must_use]
     pub fn is_playing(&self) -> bool {
         self.phase() == Phase::Playing
     }
 
+    #[must_use]
     pub fn is_showdown(&self) -> bool {
         self.phase() == Phase::Showdown
     }
 
+    #[must_use]
     pub fn is_settled(&self) -> bool {
         self.phase() == Phase::Settled
     }
@@ -189,6 +201,7 @@ impl LiveGame {
     }
 
     /// All actions applied since hand start (choice + draw, no blinds).
+    #[must_use]
     pub fn actions(&self) -> &[Action] {
         &self.actions
     }

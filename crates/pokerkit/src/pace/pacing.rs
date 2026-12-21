@@ -61,22 +61,27 @@ impl Pacing {
         self.think
     }
 
+    #[must_use]
     pub fn hole(self) -> Duration {
         Duration::from_millis(self.hole_ms())
     }
 
+    #[must_use]
     pub fn board(self) -> Duration {
         Duration::from_millis(self.board_ms())
     }
 
+    #[must_use]
     pub fn reveal(self) -> Duration {
         Duration::from_millis(self.reveal_ms())
     }
 
+    #[must_use]
     pub fn results(self) -> Duration {
         Duration::from_millis(self.results_ms())
     }
 
+    #[must_use]
     pub fn decision(self) -> Duration {
         Duration::from_millis(self.decision_ms())
     }
@@ -86,12 +91,14 @@ impl Pacing {
     /// Uniform over the range and independent of the decision: a constant
     /// reads as a metronome, and anything correlated with the hand is a
     /// tell.
+    #[must_use]
     pub fn think(self) -> Duration {
         Duration::from_millis(rand::random_range(self.span().0..=self.span().1))
     }
 
     /// A beat as whole seconds, rounded up, for a countdown ring. Reading
     /// zero while the table is still waiting is worse than reading one.
+    #[must_use]
     pub fn seconds(beat: Duration) -> u8 {
         beat.as_millis().div_ceil(1000) as u8
     }

@@ -11,6 +11,7 @@ use std::fmt::Write;
 pub struct Render;
 
 impl Render {
+    #[must_use]
     pub fn render(
         api_label: &str,
         status: Option<&ApiStatus>,
@@ -186,7 +187,6 @@ impl Render {
     }
 
     /// `part` of `whole`, in percent.
-    #[allow(clippy::cast_precision_loss, reason = "decision counts stay far below 2^52")]
     fn percent(part: i64, whole: i64) -> f64 {
         part as f64 / whole as f64 * 100.0
     }

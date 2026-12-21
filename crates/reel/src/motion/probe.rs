@@ -36,6 +36,7 @@ impl Probe {
     /// bucketed by opening slot, shuffled within each bucket by a generator
     /// seeded from the phase, round-robined across buckets. Deterministic —
     /// chosen, not random.
+    #[must_use]
     pub fn ordered<G>(scene: &Scene<G>, s: usize) -> Vec<Self>
     where
         G: Scenic,
@@ -65,10 +66,12 @@ impl Probe {
             .collect()
     }
 
+    #[must_use]
     pub fn line(&self) -> &[Slot] {
         &self.line
     }
 
+    #[must_use]
     pub fn gain(&self) -> Utility {
         self.gain
     }

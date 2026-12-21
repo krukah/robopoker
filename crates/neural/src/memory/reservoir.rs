@@ -16,6 +16,7 @@ pub struct Reservoir<X> {
 }
 
 impl<X> Reservoir<X> {
+    #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
             items: Vec::with_capacity(capacity),
@@ -28,11 +29,11 @@ impl<X> Reservoir<X> {
     /// The `n`-th arrival evicts a uniform resident with probability `capacity / n`.
     pub fn insert(&mut self, item: X) {
         if self.len() < self.capacity() {
-            self.items.push(item);
+            self.items_mut().push(item);
         } else {
             let seen = self.seen();
             let index = self.rng().random_range(0..=seen);
-            self.items.get_mut(index).map(|x| *x = item);
+            self.items_mut().get_mut(index).map(|x| *x = item);
         }
         self.tick();
     }
@@ -41,18 +42,22 @@ impl<X> Reservoir<X> {
         self.items().iter()
     }
 
+    #[must_use]
     pub fn len(&self) -> usize {
         self.items().len()
     }
 
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.items().is_empty()
     }
 
+    #[must_use]
     pub fn capacity(&self) -> usize {
         self.capacity
     }
 
+    #[must_use]
     pub fn seen(&self) -> usize {
         self.seen
     }
@@ -61,8 +66,16 @@ impl<X> Reservoir<X> {
         &self.items
     }
 
+    fn items_mut(&mut self) -> &mut Vec<X> {
+        &mut self.items
+    }
+
+    fn seen_mut(&mut self) -> &mut usize {
+        &mut self.seen
+    }
+
     fn tick(&mut self) {
-        self.seen += 1;
+        *self.seen_mut() += 1;
     }
 
     fn rng(&mut self) -> &mut rand::rngs::SmallRng {
@@ -76,6 +89,7 @@ where
     K: Meaning,
 {
     /// `argmin_f Σ t · Σ_a (y(I,a) − f(I,a))²` over tables `f`: per edge, `Σ t·y / Σ t`.
+    #[must_use]
     pub fn regress(&self) -> FxHashMap<F, Over<EdgeOf<F>, K>> {
         self.iter()
             .fold(FxHashMap::<F, (Utility, BTreeMap<EdgeOf<F>, Utility>)>::default(), |mut acc, sample| {

@@ -15,7 +15,6 @@ use std::sync::OnceLock;
 use tokio_postgres::Client;
 
 /// Repository trait for hand history database operations.
-#[allow(async_fn_in_trait)]
 pub trait HistoryRepository {
     async fn create_room(&self, room: &Room) -> Result<(), PgErr>;
     async fn create_hand(&self, hand: &Hand) -> Result<(), PgErr>;

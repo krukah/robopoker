@@ -7,6 +7,7 @@ pub struct AbsHist {
 }
 
 impl AbsHist {
+    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.abs
     }

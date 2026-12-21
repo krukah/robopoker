@@ -12,6 +12,7 @@ pub struct Lane {
 }
 
 impl Lane {
+    #[must_use]
     pub fn new(
         edge: String,
         regret: Utility,

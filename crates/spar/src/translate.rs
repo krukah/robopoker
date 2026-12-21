@@ -170,6 +170,7 @@ impl ParseState {
         cards.iter().map(|s| ParseState::parse_card(s)).collect()
     }
 
+    #[must_use]
     pub fn arrangement(hole: (Card, Card), board: &[Card]) -> Arrangement {
         [hole.0, hole.1]
             .into_iter()
@@ -251,19 +252,18 @@ impl ParseState {
     }
 
     /// A chip amount as a float. Slumbot amounts are bounded by its 20000-chip stack.
-    #[allow(clippy::cast_precision_loss, reason = "amounts are bounded by the 20000-chip stack")]
     fn real(chips: i64) -> f64 {
         chips as f64
     }
 
     /// A rounded chip amount. Bounded by a stack, so it always fits.
-    #[allow(clippy::cast_possible_truncation, reason = "amounts are bounded by the 20000-chip stack")]
     fn whole(chips: f64) -> i64 {
         chips.round() as i64
     }
 
     /// Map Slumbot's `client_pos` to our Turn.
     /// `client_pos=0` means BB (P1); `client_pos=1` means SB/BTN (P0).
+    #[must_use]
     pub fn pov(position: usize) -> Turn {
         match position {
             0 => Turn::Choice(1),
@@ -273,11 +273,13 @@ impl ParseState {
     }
 
     /// Convert Slumbot winnings (their chips) to bb units.
+    #[must_use]
     pub fn to_bb(chips: i64) -> f64 {
         Self::real(chips) / Self::real(BBLIND)
     }
 
     /// Convert Slumbot winnings (their chips) to our Chips scale.
+    #[must_use]
     pub fn to_chips(chips: i64) -> Chips {
         (chips / SCALE) as Chips
     }

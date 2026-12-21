@@ -24,6 +24,7 @@ impl From<Lookup> for Artifacts {
 
 #[cfg(feature = "server")]
 impl Artifacts {
+    #[must_use]
     pub fn new(lookup: Lookup, metric: Metric, future: Future) -> Self {
         Self { lookup, metric, future }
     }
@@ -38,14 +39,17 @@ impl Artifacts {
 }
 
 impl Artifacts {
+    #[must_use]
     pub fn lookup(&self) -> &Lookup {
         &self.lookup
     }
 
+    #[must_use]
     pub fn metric(&self) -> &Metric {
         &self.metric
     }
 
+    #[must_use]
     pub fn future(&self) -> &Future {
         &self.future
     }

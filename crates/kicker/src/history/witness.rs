@@ -27,10 +27,12 @@ impl Arbitrary for Witness {
 }
 impl Witness {
     /// Stacks at the start of the hand.
+    #[must_use]
     pub fn stacks(&self) -> [Chips; N] {
         self.stacks
     }
     /// Dealer position for the hand.
+    #[must_use]
     pub fn dealer(&self) -> Position {
         self.dealer
     }
@@ -42,6 +44,7 @@ impl Witness {
 
 impl Witness {
     /// Creates a recall at the start of a hand (blinds posted, no decisions).
+    #[must_use]
     pub fn initial(pov: Turn) -> Self {
         Self {
             pov,
@@ -52,6 +55,7 @@ impl Witness {
         }
     }
     /// Creates a recall with explicit stacks and dealer (for live gameplay).
+    #[must_use]
     pub fn initial_with(pov: Turn, reveals: Arrangement, stacks: [Chips; N], dealer: Position) -> Self {
         Self {
             pov,
@@ -81,6 +85,7 @@ impl Recall for Witness {
 /// Strategy lookup methods.
 impl Witness {
     /// Returns all betting edges (Open or Raise) available at the current state.
+    #[must_use]
     pub fn betting_edges(&self) -> Vec<Edge> {
         let game = self.head();
         self.choices()
@@ -95,6 +100,7 @@ impl Witness {
     /// Each villain observation shares hero's board but draws its pocket from
     /// cards not visible to hero; the [`Perfect`] carries both players' cards so
     /// downstream reach computation can look up the blueprint policy.
+    #[must_use]
     pub fn possibilities(&self) -> Vec<(Observation, Perfect)> {
         self.seen()
             .opponents()
@@ -218,6 +224,7 @@ impl Witness {
     /// Returns the initial game state (before blinds, with hero's hole cards).
     ///
     /// Every other seat is dealt off the cards hero cannot see.
+    #[must_use]
     pub fn base(&self) -> Game {
         let mut deck = Hand::from(self.arr().deck());
         (0..N)
@@ -227,6 +234,7 @@ impl Witness {
             })
     }
     /// The current betting street.
+    #[must_use]
     pub fn street(&self) -> Street {
         self.head().street()
     }
@@ -235,14 +243,17 @@ impl Witness {
         Street::from(self.actions().iter().copied().filter(Action::is_chance).count() as isize)
     }
     /// The player perspective for this recall.
+    #[must_use]
     pub fn turn(&self) -> Turn {
         self.pov
     }
     /// The card arrangement for this recall.
+    #[must_use]
     pub fn arr(&self) -> Arrangement {
         self.reveals
     }
     /// The observation (hole cards + board) for this recall.
+    #[must_use]
     pub fn seen(&self) -> Observation {
         self.arr().observation()
     }
@@ -258,10 +269,12 @@ impl Witness {
         }
     }
     /// Node index for graph traversal.
+    #[must_use]
     pub fn cursor(&self) -> petgraph::graph::NodeIndex {
         petgraph::graph::NodeIndex::new(self.actions().len().saturating_sub(1))
     }
     /// Returns (position, action, street) for each action in the sequence.
+    #[must_use]
     pub fn plays(&self) -> Vec<(Position, Action, Street)> {
         self.states()
             .windows(2)
@@ -275,6 +288,7 @@ impl Witness {
     }
     /// Finds the last aggressor on the final betting street.
     /// Returns None if no aggressive action was taken (all checks/calls).
+    #[must_use]
     pub fn aggressor(&self) -> Option<Position> {
         self.plays()
             .into_iter()
@@ -327,6 +341,7 @@ impl Witness {
     }
 
     /// Player decisions (non-draw) for a specific street.
+    #[must_use]
     pub fn decisions(&self, street: Street) -> Vec<Action> {
         let mut actions = Vec::new();
         let mut current = Street::Pref;
@@ -340,6 +355,7 @@ impl Witness {
         actions
     }
     /// Returns all (Action, Edge, Street) tuples for choice nodes.
+    #[must_use]
     pub fn yorrify(&self) -> Vec<(Action, Edge, Street)> {
         let mut current = Street::Pref;
         self.actions()
@@ -357,6 +373,7 @@ impl Witness {
     }
 
     /// Community cards dealt so far (in deal order).
+    #[must_use]
     pub fn board(&self) -> Vec<Card> {
         let street = self.head().street();
         Street::all()
@@ -369,15 +386,18 @@ impl Witness {
     }
 
     /// Cards revealed on a specific street.
+    #[must_use]
     pub fn revealed(&self, street: Street) -> Vec<Card> {
         self.arr().revealed(street)
     }
     /// The canonical form of the observation.
+    #[must_use]
     pub fn isomorphism(&self) -> Isomorphism {
         Isomorphism::from(self.seen())
     }
 
     /// True if no decisions have been made.
+    #[must_use]
     pub fn empty(&self) -> bool {
         self.actions().is_empty()
     }
@@ -420,6 +440,7 @@ impl Witness {
         self.history().get(i).copied()
     }
     /// Per-state `(available_edges, index_of_taken_edge)` for visualization.
+    #[must_use]
     pub fn tree_nodes(&self) -> Vec<(Vec<Edge>, Option<usize>)> {
         self.states()
             .into_iter()
@@ -516,6 +537,7 @@ impl Witness {
 /// State predicates.
 impl Witness {
     /// True if it's hero's turn and observation is current.
+    #[must_use]
     pub fn can_play(&self) -> bool {
         self.head().turn() == self.turn() //               is it our turn right now?
             && self.head().street() == self.seen().street() //    have we exhausted info from Obs?
@@ -527,6 +549,7 @@ impl Witness {
     /// The opponent range is a backward-looking function of past decisions (see
     /// `opponent_observations`), so it is well-defined at any node in the line where the
     /// observation covers the streets those decisions happened on — not just hero-to-act nodes.
+    #[must_use]
     pub fn can_observe(&self) -> bool {
         let head = self.head();
         let seen = self.seen().street();
@@ -534,11 +557,13 @@ impl Witness {
     }
 
     /// True if the action is legal in the current state.
+    #[must_use]
     pub fn can_push(&self, action: &Action) -> bool {
         self.head().is_allowed(action)
     }
 
     /// True if there are actions to undo.
+    #[must_use]
     pub fn can_undo(&self) -> bool {
         !self.actions().is_empty()
     }

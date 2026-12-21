@@ -48,10 +48,12 @@ impl Iterator for ObservationIterator {
 
 impl ObservationIterator {
     /// Total number of observations for this street.
+    #[must_use]
     pub fn combinations(&self) -> usize {
         self.outer().combinations() * self.inner().combinations()
     }
     /// The street being enumerated.
+    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }

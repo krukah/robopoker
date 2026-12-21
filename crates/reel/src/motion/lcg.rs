@@ -15,6 +15,7 @@ pub const MASK: u64 = 0x7fff_ffff;
 pub struct Lcg(u64);
 
 impl Lcg {
+    #[must_use]
     pub fn new(seed: u64) -> Self {
         Self(seed & MASK)
     }
@@ -26,11 +27,6 @@ impl Lcg {
     }
 
     /// A uniform index in `0..n`, drawn from the next sample.
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "roll() is in [0, 1), so the floor is in 0..n"
-    )]
     pub fn below(&mut self, n: usize) -> usize {
         (self.roll() * n.to_f64()) as usize
     }

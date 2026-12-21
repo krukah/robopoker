@@ -24,26 +24,22 @@ impl From<Arc<Client>> for TopologyAPI {
 }
 
 impl TopologyAPI {
+    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }
 
+    #[must_use]
     pub fn client(&self) -> &Arc<Client> {
         &self.0
     }
 
     /// A count as a float weight; counts here stay far below 2^24.
-    #[allow(clippy::cast_precision_loss, reason = "counts stay below 2^24, where f32 is exact")]
     fn mass(n: usize) -> f32 {
         n as f32
     }
 
     /// A non-negative float weight rounded down to a histogram count.
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "weights are non-negative and small"
-    )]
     fn count(x: f32) -> usize {
         x as usize
     }

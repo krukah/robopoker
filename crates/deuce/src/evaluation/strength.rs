@@ -14,6 +14,7 @@ pub struct Strength {
 }
 
 impl Strength {
+    #[must_use]
     pub fn kicks(&self) -> Kickers {
         self.kicks
     }
@@ -34,6 +35,7 @@ impl From<Evaluator> for Strength {
 }
 
 impl Strength {
+    #[must_use]
     pub fn ranking(&self) -> Ranking {
         self.value
     }

@@ -187,7 +187,6 @@ impl Parse {
     }
 
     /// A chip count written as a float, rounded to the nearest integer.
-    #[allow(clippy::cast_possible_truncation, reason = "chip counts sit far inside i64")]
     fn whole(f: f64) -> i64 {
         f.round() as i64
     }

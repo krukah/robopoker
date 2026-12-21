@@ -22,6 +22,7 @@ pub struct HandContext {
 
 impl HandContext {
     /// Creates context for a new hand from the current game state.
+    #[must_use]
     pub fn new(hand_number: u64, game: &Game) -> Self {
         let n = game.seats().len();
         Self {
@@ -38,22 +39,27 @@ impl HandContext {
         }
     }
     /// Hand identifier for persistence.
+    #[must_use]
     pub fn id(&self) -> ID<HandRecord> {
         self.id
     }
     /// Hand number in the session.
+    #[must_use]
     pub fn hand_number(&self) -> u64 {
         self.hand_number
     }
     /// Dealer position at hand start.
+    #[must_use]
     pub fn dealer(&self) -> Position {
         self.dealer
     }
     /// Initial seats (hole cards, stack) at hand start.
+    #[must_use]
     pub fn seats(&self) -> &[(Hole, Chips)] {
         &self.seats
     }
     /// All actions recorded in the hand.
+    #[must_use]
     pub fn actions(&self) -> &[(Position, Action, Option<i32>)] {
         &self.actions
     }
@@ -78,6 +84,7 @@ impl HandContext {
         self.pnl_mut()[seat] = pnl;
     }
     /// Converts to Hand record for persistence.
+    #[must_use]
     pub fn to_hand(&self, room_id: ID<RoomMarker>, board: Board, pot: Chips) -> HandRecord {
         HandRecord::new(self.id(), room_id, board, pot, self.dealer())
     }

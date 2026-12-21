@@ -38,6 +38,7 @@ impl<const P: usize> Default for GameN<P> {
 /// Game tree entry points.
 impl<const P: usize> GameN<P> {
     /// Deals random hole cards to each player but does NOT post blinds.
+    #[must_use]
     pub fn preblind(dealer: Position, stacks: [Chips; P]) -> Self {
         let ref mut rng = rand::rng();
         let mut deck = Deck::new();
@@ -50,6 +51,7 @@ impl<const P: usize> GameN<P> {
         }
     }
     /// Canonical MCCFR root: blinds posted, 100bb stacks, P0 on the button.
+    #[must_use]
     pub fn root() -> Self {
         let mut game = Self::default();
         game.act(game.posts());
@@ -57,6 +59,7 @@ impl<const P: usize> GameN<P> {
         game
     }
     /// Creates a game with custom dealer and stacks, posts blinds.
+    #[must_use]
     pub fn from_start(dealer: Position, stacks: [Chips; P]) -> Self {
         let mut game = Self::preblind(dealer, stacks);
         game.act(game.posts());
@@ -118,14 +121,17 @@ impl<const P: usize> GameN<P> {
 /// Public state accessors.
 impl<const P: usize> GameN<P> {
     /// Number of players (constant for heads-up).
+    #[must_use]
     pub fn n(&self) -> usize {
         self.seats_ref().len()
     }
     /// Total chips in the pot.
+    #[must_use]
     pub fn pot(&self) -> Chips {
         self.pot
     }
     /// All player seats.
+    #[must_use]
     pub fn seats(&self) -> [Seat; P] {
         self.seats
     }
@@ -146,6 +152,7 @@ impl<const P: usize> GameN<P> {
         &mut self.board
     }
 
+    #[must_use]
     pub fn button(&self) -> Position {
         self.dealer
     }
@@ -159,10 +166,12 @@ impl<const P: usize> GameN<P> {
     }
 
     /// Community cards on the board.
+    #[must_use]
     pub fn board(&self) -> Board {
         self.board
     }
     /// Determines whether it's a player's turn, chance node, or terminal.
+    #[must_use]
     pub fn turn(&self) -> Turn {
         if self.must_stop() {
             Turn::Terminal
@@ -173,10 +182,12 @@ impl<const P: usize> GameN<P> {
         }
     }
     /// The seat of the player to act.
+    #[must_use]
     pub fn actor(&self) -> &Seat {
         self.actor_ref()
     }
     /// The current observation from the acting player's perspective.
+    #[must_use]
     pub fn sweat(&self) -> Observation {
         Observation::from((
             Hand::from(self.actor().cards()), //
@@ -184,38 +195,47 @@ impl<const P: usize> GameN<P> {
         ))
     }
     /// The observation from a specific player's perspective.
+    #[must_use]
     pub fn sweat_at(&self, position: usize) -> Observation {
         Observation::from((Hand::from(self.seats_ref()[position].cards()), Hand::from(self.board())))
     }
     /// The dealer position as a turn.
+    #[must_use]
     pub fn dealer(&self) -> Turn {
         Turn::Choice(self.button())
     }
     /// Current street based on board cards.
+    #[must_use]
     pub fn street(&self) -> Street {
         self.board().street()
     }
     /// The acting player's Turn if it's a choice node (None for chance/terminal).
+    #[must_use]
     pub fn player(&self) -> Option<Turn> {
         self.turn().is_choice().then_some(self.turn())
     }
     /// Stack sizes for all seats.
+    #[must_use]
     pub fn stacks(&self) -> [Chips; P] {
         std::array::from_fn(|i| self.seats_ref()[i].stack())
     }
     /// Original stack sizes before current street bets.
+    #[must_use]
     pub fn buyins(&self) -> [Chips; P] {
         std::array::from_fn(|i| self.seats_ref()[i].stack() + self.seats_ref()[i].stake())
     }
     /// Current street stakes for all seats.
+    #[must_use]
     pub fn stakes(&self) -> [Chips; P] {
         std::array::from_fn(|i| self.seats_ref()[i].stake())
     }
     /// Player states for all seats (active/folding).
+    #[must_use]
     pub fn states(&self) -> [State; P] {
         std::array::from_fn(|i| self.seats_ref()[i].state())
     }
     /// Community cards as a list (for display).
+    #[must_use]
     pub fn board_cards(&self) -> Vec<Card> {
         Vec::<Card>::from(Hand::from(self.board()))
     }
@@ -247,6 +267,7 @@ impl<const P: usize> GameN<P> {
         Ok(child)
     }
     /// All legal actions: empty at terminal, exactly one at chance nodes.
+    #[must_use]
     pub fn legal(&self) -> Vec<Action> {
         let legal = self.options().collect::<Vec<_>>();
         debug_assert!(self.must_stop() || !legal.is_empty());
@@ -283,6 +304,7 @@ impl<const P: usize> GameN<P> {
         next
     }
     /// Checks if a specific action is legal.
+    #[must_use]
     pub fn is_allowed(&self, action: &Action) -> bool {
         // Bounds-check the two actions with degrees of freedom: `Raise` against min/max raise,
         // `Draw` against the deck and the number of cards.
@@ -308,6 +330,7 @@ impl<const P: usize> GameN<P> {
 /// Hand-to-hand transitions.
 impl<const P: usize> GameN<P> {
     /// Advances to the next hand, or `None` if a player can't cover the BB.
+    #[must_use]
     pub fn continuation(mut self) -> Option<Self> {
         debug_assert_eq!(self.turn(), Turn::Terminal);
         self.settlements()
@@ -445,6 +468,7 @@ impl<const P: usize> GameN<P> {
 /// Termination and continuation predicates.
 impl<const P: usize> GameN<P> {
     /// True if the hand is complete (showdown or everyone folded).
+    #[must_use]
     pub fn must_stop(&self) -> bool {
         if self.street() == Street::Rive {
             self.is_everyone_alright()
@@ -453,10 +477,12 @@ impl<const P: usize> GameN<P> {
         }
     }
     /// True if we need to deal the next street's cards.
+    #[must_use]
     pub fn must_deal(&self) -> bool {
         self.street() != Street::Rive && self.is_everyone_alright()
     }
     /// True if blinds have not yet been posted.
+    #[must_use]
     pub fn must_post(&self) -> bool {
         self.street() == Street::Pref && self.pot() < Self::sblind() + Self::bblind()
     }
@@ -493,22 +519,27 @@ impl<const P: usize> GameN<P> {
         self.seats_ref().iter().filter(|s| s.state() != State::Folding).count() == 1
     }
     /// True if folding is a legal option (facing a bet).
+    #[must_use]
     pub fn may_fold(&self) -> bool {
         matches!(self.turn(), Turn::Choice(_)) && self.to_call() > 0
     }
     /// True if calling is legal (facing a bet we can cover).
+    #[must_use]
     pub fn may_call(&self) -> bool {
         matches!(self.turn(), Turn::Choice(_)) && self.may_fold() && self.to_call() < self.to_shove()
     }
     /// True if checking is legal (no bet to call).
+    #[must_use]
     pub fn may_check(&self) -> bool {
         matches!(self.turn(), Turn::Choice(_)) && self.max_stake() == self.actor_ref().stake()
     }
     /// True if raising is legal (have chips beyond the min-raise).
+    #[must_use]
     pub fn may_raise(&self) -> bool {
         matches!(self.turn(), Turn::Choice(_)) && self.to_raise() < self.to_shove()
     }
     /// True if shoving (all-in) is legal.
+    #[must_use]
     pub fn may_shove(&self) -> bool {
         matches!(self.turn(), Turn::Choice(_)) && self.to_shove() > 0
     }
@@ -517,10 +548,12 @@ impl<const P: usize> GameN<P> {
 /// Bet sizing constraints and action constructors.
 impl<const P: usize> GameN<P> {
     /// Chips needed to call the current bet.
+    #[must_use]
     pub fn to_call(&self) -> Chips {
         self.max_stake() - self.actor_ref().stake()
     }
     /// Blind amount to post (SB or BB depending on pot).
+    #[must_use]
     pub fn to_post(&self) -> Chips {
         debug_assert_eq!(self.street(), Street::Pref);
         if self.pot() < Self::sblind() {
@@ -530,6 +563,7 @@ impl<const P: usize> GameN<P> {
         }
     }
     /// All remaining chips (for all-in).
+    #[must_use]
     pub fn to_shove(&self) -> Chips {
         self.actor_ref().stack()
     }
@@ -549,30 +583,37 @@ impl<const P: usize> GameN<P> {
         relative_raise + required_raise
     }
     /// Constructs a minimum-raise action.
+    #[must_use]
     pub fn raise(&self) -> Action {
         Action::Raise(self.to_raise())
     }
     /// Constructs an all-in action.
+    #[must_use]
     pub fn shove(&self) -> Action {
         Action::Shove(self.to_shove())
     }
     /// Constructs a call action.
+    #[must_use]
     pub fn calls(&self) -> Action {
         Action::Call(self.to_call())
     }
     /// Constructs a blind-posting action.
+    #[must_use]
     pub fn posts(&self) -> Action {
         Action::Blind(self.to_post())
     }
     /// Constructs a fold action.
+    #[must_use]
     pub fn folds(&self) -> Action {
         Action::Fold
     }
     /// Constructs a check action.
+    #[must_use]
     pub fn check(&self) -> Action {
         Action::Check
     }
     /// Returns check if allowed, otherwise fold.
+    #[must_use]
     pub fn passive(&self) -> Action {
         if self.may_check() { Action::Check } else { Action::Fold }
     }
@@ -592,11 +633,13 @@ impl<const P: usize> GameN<P> {
 /// Showdown and payout logic.
 impl<const P: usize> GameN<P> {
     /// Computes final chip distributions at a terminal node.
+    #[must_use]
     pub fn settlements(&self) -> Vec<Settlement> {
         debug_assert!(self.must_stop(), "non terminal game state:\n{self}");
         Showdown::from(self.ledger()).settle()
     }
     /// Returns true if this is a showdown (multiple players remain).
+    #[must_use]
     pub fn is_showdown(&self) -> bool {
         self.seats_ref().iter().filter(|s| s.state().is_active()).count() > 1
     }
@@ -626,6 +669,7 @@ impl<const P: usize> GameN<P> {
         self.deck().deal(self.street(), rng)
     }
     /// Returns the remaining deck (all cards not in play).
+    #[must_use]
     pub fn deck(&self) -> Deck {
         let mut removed = Hand::from(self.board());
         for seat in self.seats_ref() {
@@ -688,6 +732,7 @@ impl<const P: usize> GameN<P> {
         }
     }
     /// Stack-to-pot ratio (effective stack / pot).
+    #[must_use]
     pub fn spr(&self) -> f32 {
         match self.pot() {
             0 => 0.0,
@@ -698,25 +743,22 @@ impl<const P: usize> GameN<P> {
     fn max_stake(&self) -> Chips {
         self.seats_ref().iter().map(Seat::stake).max().expect("non-empty seats")
     }
-    /// True if this is a preflop opening spot (no player actions yet).
-    /// Used to interpret Odds(n,1) as nBB rather than nx pot.
-    #[allow(dead_code)]
-    fn is_opening(&self) -> bool {
-        self.street() == Street::Pref && self.pot() == Self::sblind() + Self::bblind()
-    }
 }
 
 /// Blind configuration.
 impl<const P: usize> GameN<P> {
     /// Returns the blind posting actions [SB, BB].
+    #[must_use]
     pub const fn blinds() -> [Action; 2] {
         [Action::Blind(Self::sblind()), Action::Blind(Self::bblind())]
     }
     /// Big blind size.
+    #[must_use]
     pub const fn bblind() -> Chips {
         pokerkit::B_BLIND
     }
     /// Small blind size.
+    #[must_use]
     pub const fn sblind() -> Chips {
         pokerkit::S_BLIND
     }
@@ -726,6 +768,7 @@ impl<const P: usize> GameN<P> {
 impl<const P: usize> GameN<P> {
     /// Returns all available edges for current game state.
     /// Expands legal actions into the discretized edge space.
+    #[must_use]
     pub fn choices(&self, depth: usize) -> Path {
         self.options().flat_map(|action| self.unfold(depth, action)).collect()
     }
@@ -743,6 +786,7 @@ impl<const P: usize> GameN<P> {
     /// A faithful inverse of [`Self::edgify`] — for every arm but one. [`Edge::Draw`] carries
     /// no cards, so there is nothing to recover; sampling a fresh runout is [`Self::reveal`]'s
     /// job, and takes an `rng` to say so. Panics rather than silently dealing.
+    #[must_use]
     pub fn actionize(&self, edge: Edge) -> Action {
         match edge {
             Edge::Fold => Action::Fold,
@@ -756,6 +800,7 @@ impl<const P: usize> GameN<P> {
     }
     /// Converts a concrete [`Action`] into an abstract [`Edge`].
     /// Raise amounts snap to the closest grid size; other actions map directly.
+    #[must_use]
     pub fn edgify(&self, action: Action, depth: usize) -> Edge {
         match action {
             Action::Fold => Edge::Fold,
@@ -820,6 +865,7 @@ impl<const P: usize> GameN<P> {
     /// legal actions due to stack/pot differences from prior streets.
     /// Semi-recursive: aggressive actions cascade through the fallback chain
     /// `Raise → Shove → Call → passive`.
+    #[must_use]
     pub fn snap(&self, action: Action) -> Action {
         match action {
             Action::Raise(x) => self.snap_raise(x),
@@ -891,14 +937,17 @@ impl<const P: usize> std::fmt::Display for GameN<P> {
 
 impl Game {
     /// Infinite iterator over actions, resetting on bust.
+    #[must_use]
     pub fn perpetual(self) -> Perpetual {
         Perpetual::new(self)
     }
     /// Iterator over completed hands, stopping when busted.
+    #[must_use]
     pub fn hands(self) -> Hands {
         Hands::new(self)
     }
     /// Iterator over actions, stopping when busted.
+    #[must_use]
     pub fn session(self) -> Session {
         Session::new(self)
     }
@@ -913,9 +962,9 @@ mod tests {
     #[test]
     fn preflop_masks_match_the_trained_blueprint() {
         let open = Game::root().apply(Action::Raise(8));
-        assert_eq!(i64::from(open.choices(1)), 71_487_055, "facing an open: [1:1, 2:1, 3:1, !, *, F]");
+        assert_eq!(i64::from(open.choices(1)), 71487055, "facing an open: [1:1, 2:1, 3:1, !, *, F]");
         let bet3 = open.apply(Action::Raise(14));
-        assert_eq!(i64::from(bet3.choices(2)), 2_233_935, "facing a 3-bet: [1:1, 2:1, !, *, F]");
+        assert_eq!(i64::from(bet3.choices(2)), 2233935, "facing a 3-bet: [1:1, 2:1, !, *, F]");
     }
 
     /// dealer posts SB, non-dealer posts BB, dealer acts first after blinds
@@ -956,7 +1005,7 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::too_many_lines, reason = "a scripted hand reads best as one step-by-step sequence")]
+    #[expect(clippy::too_many_lines, reason = "a scripted hand reads best as one step-by-step sequence")]
     fn history_of_checks() {
         // Blinds
         let game = Game::root();
@@ -1815,7 +1864,7 @@ mod tests {
         use rand::SeedableRng;
         use rand::rngs::SmallRng;
         let game = Game::root();
-        let ref mut rng = SmallRng::seed_from_u64(0xCAFE_F00D);
+        let ref mut rng = SmallRng::seed_from_u64(0xCAFEF00D);
         let lo = Translated::Snap(Edge::Open(3));
         let hi = Translated::Snap(Edge::Open(4));
         for trial in 0..100 {

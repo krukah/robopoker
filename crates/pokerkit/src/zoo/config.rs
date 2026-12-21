@@ -7,14 +7,17 @@ pub struct Config {
 }
 
 impl Config {
+    #[must_use]
     pub fn depth(&self) -> bool {
         self.depth
     }
 
+    #[must_use]
     pub fn world(&self) -> bool {
         self.world
     }
 
+    #[must_use]
     pub fn dirac(&self) -> bool {
         self.dirac
     }

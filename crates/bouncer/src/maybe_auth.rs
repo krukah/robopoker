@@ -9,6 +9,7 @@ use std::pin::Pin;
 /// Optional authentication extractor - does not fail if unauthenticated.
 pub struct MaybeAuth(pub Option<Claims>);
 impl MaybeAuth {
+    #[must_use]
     pub fn claims(&self) -> Option<&Claims> {
         self.0.as_ref()
     }

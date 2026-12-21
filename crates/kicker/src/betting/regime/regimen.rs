@@ -36,6 +36,7 @@ pub trait Regimen {
 impl dyn Regimen {
     /// The active regime's behavior, resolved from the process-global selector. The one place
     /// the enum maps to an implementation.
+    #[must_use]
     pub fn active() -> &'static Self {
         match pokerkit::Regime::current() {
             pokerkit::Regime::Pluribus => &Pluribus,

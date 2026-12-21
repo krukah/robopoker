@@ -8,6 +8,7 @@ pub struct KuhnNash;
 impl KuhnNash {
     /// `(rank, history, edge, target, tolerance)`.
     #[rustfmt::skip]
+    #[must_use]
     pub fn targets() -> [(Rank, History, KuhnEdge, Probability, Probability); 12] {
         [
             (Rank::J, History::Bet,      KuhnEdge::Fold,  1.,        0.05),

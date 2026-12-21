@@ -25,14 +25,17 @@ where
         }
     }
 
+    #[must_use]
     pub fn inner(&self) -> &N {
         self.depth.inner()
     }
 
+    #[must_use]
     pub fn prefix(&self) -> &Prefix<GameOf<N>> {
         self.depth.prefix()
     }
 
+    #[must_use]
     pub fn world(&self) -> World {
         self.world
     }
@@ -43,6 +46,10 @@ where
 
     fn world_mut(&mut self) -> &mut World {
         &mut self.world
+    }
+
+    fn depth(&self) -> &DepthEncoder<'blueprint, N, L> {
+        &self.depth
     }
 }
 
@@ -62,15 +69,15 @@ where
     where
         P: IntoIterator<Item = EdgeOf<Self>>,
     {
-        WorldPublic::new(self.world(), self.depth.public(game, past))
+        WorldPublic::new(self.world(), self.depth().public(game, past))
     }
 
     fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self> {
-        self.depth.secret(game)
+        self.depth().secret(game)
     }
 
     fn branches(&self, node: &Node<Self::F>) -> Branches<GameOf<Self>> {
-        self.depth
+        self.depth()
             .grow(node.index(), *node.game(), node.info().public().inner().inner().menu())
     }
 }

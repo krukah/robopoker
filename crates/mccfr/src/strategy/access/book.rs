@@ -79,6 +79,7 @@ pub trait Store: CfrSpec + Sized {
     }
 
     #[cfg(feature = "server")]
+    #[must_use]
     fn folds<R, W>(shards: Vec<Shard<'_, Self::F>>, epoch: usize) -> Vec<(InfoOf<Self>, EncounterTable<Self>)>
     where
         R: RegretSchedule,
@@ -250,6 +251,7 @@ where
     F: CfrInfo,
 {
     /// A profile restored at `epochs`, with metrics resuming from there.
+    #[must_use]
     pub fn new(epochs: usize, encounters: FxHashMap<F, FxHashMap<EdgeOf<F>, Encounter>>) -> Self {
         Self {
             epochs,

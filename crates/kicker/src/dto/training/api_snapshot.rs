@@ -11,26 +11,32 @@ pub struct ApiSnapshot {
 }
 
 impl ApiSnapshot {
+    #[must_use]
     pub fn epoch(&self) -> i64 {
         self.epoch
     }
 
+    #[must_use]
     pub fn infos(&self) -> i64 {
         self.infos
     }
 
+    #[must_use]
     pub fn nodes(&self) -> i64 {
         self.nodes
     }
 
+    #[must_use]
     pub fn exploit(&self) -> Option<f32> {
         self.exploit
     }
 
+    #[must_use]
     pub fn elapsed(&self) -> i64 {
         self.elapsed
     }
 
+    #[must_use]
     pub fn stamped(&self) -> i64 {
         self.stamped
     }

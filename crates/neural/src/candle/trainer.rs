@@ -36,6 +36,10 @@ where
         &self.embedder
     }
 
+    fn backend(&self) -> &B {
+        &self.backend
+    }
+
     /// One forward pass for one infoset, read back at its legal edges.
     pub fn predict<A, H>(&self, net: &Fitted<A, H>, info: &InfoOf<X>) -> Result<Over<EdgeOf<X>, H>>
     where
@@ -44,13 +48,16 @@ where
     {
         let row = net
             .forward(
-                &Tensor::from_iter(self.embedder.features(info), self.backend.device())?.unsqueeze(0)?,
-                &Tensor::from_iter(Mask::new(&self.embedder, info).into_iter().map(f32::from), self.backend.device())?
-                    .unsqueeze(0)?,
+                &Tensor::from_iter(self.embedder().features(info), self.backend().device())?.unsqueeze(0)?,
+                &Tensor::from_iter(
+                    Mask::new(self.embedder(), info).into_iter().map(f32::from),
+                    self.backend().device(),
+                )?
+                .unsqueeze(0)?,
             )?
             .squeeze(0)?
             .to_vec1::<f32>()?;
-        Ok(info.menu().map(|e| (e, row[self.embedder.index(&e)])).collect())
+        Ok(info.menu().map(|e| (e, row[self.embedder().index(&e)])).collect())
     }
 
     /// A net shaped by this embedder and [`DeepHyperParams`], with its parameters read from `path`.
@@ -92,7 +99,7 @@ where
             } else {
                 rows.clone()
             };
-            adam.backward_step(&MiniBatch::new(&self.embedder, self.backend.device(), &batch, mean)?.loss(&net)?)?;
+            adam.backward_step(&MiniBatch::new(self.embedder(), self.backend().device(), &batch, mean)?.loss(&net)?)?;
         }
         Ok(net)
     }
@@ -104,9 +111,9 @@ where
     {
         let vars = VarMap::new();
         A::build(
-            VarBuilder::from_varmap(&vars, DType::F32, self.backend.device()),
-            self.embedder.inputs(),
-            self.embedder.outputs(),
+            VarBuilder::from_varmap(&vars, DType::F32, self.backend().device()),
+            self.embedder().inputs(),
+            self.embedder().outputs(),
         )
         .map(|net| Fitted::new(net, vars))
     }

@@ -12,6 +12,7 @@ where
 
     fn profile_mut(&mut self) -> &mut Self::P;
 
+    #[must_use]
     fn traversals() -> usize {
         DeepHyperParams::get().traversals()
     }

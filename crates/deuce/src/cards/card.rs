@@ -12,10 +12,12 @@ pub struct Card(u8);
 
 impl Card {
     /// Extracts the rank component (2 through Ace).
+    #[must_use]
     pub fn rank(&self) -> Rank {
         Rank::from(self.0 / 4)
     }
     /// Extracts the suit component (clubs, diamonds, hearts, spades).
+    #[must_use]
     pub fn suit(&self) -> Suit {
         Suit::from(self.0 % 4)
     }

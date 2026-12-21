@@ -14,14 +14,17 @@ pub struct Odds(Chips, Chips);
 
 impl Odds {
     /// Creates new odds from numerator and denominator.
+    #[must_use]
     pub const fn new(n: Chips, d: Chips) -> Self {
         Self(n, d)
     }
     /// Numerator (pot multiplier).
+    #[must_use]
     pub fn numer(&self) -> Chips {
         self.0
     }
     /// Denominator (pot divisor).
+    #[must_use]
     pub fn denom(&self) -> Chips {
         self.1
     }
@@ -34,6 +37,7 @@ impl Odds {
         (a / x, b / x)
     }
     /// Formats as "N:N" ratio for display.
+    #[must_use]
     pub fn ratio(&self) -> String {
         format!("{}:{}", self.0, self.1)
     }

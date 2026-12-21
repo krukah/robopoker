@@ -26,30 +26,37 @@ pub enum Action {
 
 impl Action {
     /// True if this is a player decision (not a card deal).
+    #[must_use]
     pub fn is_choice(&self) -> bool {
         !self.is_chance()
     }
     /// True if this is a card deal (chance node).
+    #[must_use]
     pub fn is_chance(&self) -> bool {
         matches!(self, Action::Draw(_))
     }
     /// True if this is a raise or shove (aggressive action).
+    #[must_use]
     pub fn is_aggro(&self) -> bool {
         matches!(self, Action::Raise(_) | Action::Shove(_))
     }
     /// True if this is an all-in bet.
+    #[must_use]
     pub fn is_shove(&self) -> bool {
         matches!(self, Action::Shove(_))
     }
     /// True if this is a raise (not all-in).
+    #[must_use]
     pub fn is_raise(&self) -> bool {
         matches!(self, Action::Raise(_))
     }
     /// True if this is a blind post.
+    #[must_use]
     pub fn is_blind(&self) -> bool {
         matches!(self, Action::Blind(_))
     }
     /// True if this is a fold or check (no chips added).
+    #[must_use]
     pub fn is_passive(&self) -> bool {
         matches!(self, Action::Fold | Action::Check)
     }
@@ -57,10 +64,12 @@ impl Action {
 
 impl Action {
     /// Extracts the dealt cards from a Draw action.
+    #[must_use]
     pub fn hand(self) -> Option<Hand> {
         if let Action::Draw(hand) = self { Some(hand) } else { None }
     }
     /// Extracts the chip amount from betting actions.
+    #[must_use]
     pub fn amount(&self) -> Option<Chips> {
         match *self {
             Action::Call(amount) | Action::Raise(amount) | Action::Shove(amount) | Action::Blind(amount) => {
@@ -70,6 +79,7 @@ impl Action {
         }
     }
     /// Compact symbol for path serialization (e.g., "C100", "R50").
+    #[must_use]
     pub fn symbol(&self) -> String {
         match self {
             Action::Fold => "F".to_string(),
@@ -82,6 +92,7 @@ impl Action {
         }
     }
 
+    #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
             Action::Fold => "Fold",
@@ -94,6 +105,7 @@ impl Action {
         }
     }
 
+    #[must_use]
     pub fn abbrev(&self) -> &'static str {
         match self {
             Action::Fold => "-",

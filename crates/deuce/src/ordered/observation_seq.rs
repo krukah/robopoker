@@ -15,15 +15,18 @@ pub struct ObservationSeq {
 
 impl ObservationSeq {
     /// The board as an ordered [`HandSeq`].
+    #[must_use]
     pub fn board(&self) -> HandSeq {
         HandSeq::from((*self.public(), self.perm()))
     }
 
+    #[must_use]
     pub fn observation(&self) -> Observation {
         self.observation
     }
 
     /// The board permutation (deal order of community cards).
+    #[must_use]
     pub fn perm(&self) -> Lehmer {
         self.perm
     }

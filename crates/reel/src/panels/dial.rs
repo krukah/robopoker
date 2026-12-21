@@ -51,11 +51,13 @@ where
     }
 
     /// Canvas size (width, height).
+    #[must_use]
     pub fn size(&self) -> (f64, f64) {
         (2.0 * (RADIUS + ORBIT), 2.0 * (RADIUS + ORBIT))
     }
 
     /// The same clock as the tree: SPAN frames per phase, then the linger.
+    #[must_use]
     pub fn frames(&self) -> Vec<Frame> {
         Easing::ticks(self.scene().stints().len())
             .map(|(s, t)| self.state(s, t))

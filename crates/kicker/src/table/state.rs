@@ -11,6 +11,7 @@ pub enum State {
 }
 impl State {
     /// True if player is still competing for the pot.
+    #[must_use]
     pub fn is_active(&self) -> bool {
         matches!(self, Self::Betting | Self::Shoving)
     }

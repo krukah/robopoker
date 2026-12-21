@@ -9,6 +9,7 @@ pub struct PruningHyperParams {
 }
 
 impl PruningHyperParams {
+    #[must_use]
     pub fn new(threshold: Utility, explore: Probability, warmup: usize) -> Self {
         Self {
             threshold,
@@ -18,16 +19,19 @@ impl PruningHyperParams {
     }
 
     /// Regret floor below which actions are candidates for pruning.
+    #[must_use]
     pub fn threshold(&self) -> Utility {
         self.threshold
     }
 
     /// Probability of sampling pruned actions anyway.
+    #[must_use]
     pub fn explore(&self) -> Probability {
         self.explore
     }
 
     /// Warm-up epochs before pruning activates.
+    #[must_use]
     pub fn warmup(&self) -> usize {
         self.warmup
     }

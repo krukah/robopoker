@@ -83,6 +83,7 @@ where
     F: CfrInfo,
 {
     /// `capacity` bounds each memory: one `M_V,p` per player, plus `M_Π`.
+    #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
             memories: Memories::new(capacity),

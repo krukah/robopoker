@@ -13,6 +13,7 @@ pub struct HandSeq {
 
 impl HandSeq {
     /// Empty sequence (no cards).
+    #[must_use]
     pub fn empty() -> Self {
         Self {
             hand: Hand::empty(),
@@ -20,22 +21,27 @@ impl HandSeq {
         }
     }
     /// The unordered card set.
+    #[must_use]
     pub fn hand(&self) -> &Hand {
         &self.hand
     }
     /// The deal-order permutation.
+    #[must_use]
     pub fn perm(&self) -> Lehmer {
         self.perm
     }
     /// Number of cards.
+    #[must_use]
     pub fn size(&self) -> usize {
         self.hand.size()
     }
     /// Cards in deal order as a zero-allocation iterator.
+    #[must_use]
     pub fn cards(&self) -> CardSeq {
         self.perm().arrange(*self.hand())
     }
     /// Cards in deal order; what `&HandSeq` iterates.
+    #[must_use]
     pub fn iter(&self) -> CardSeq {
         self.cards()
     }

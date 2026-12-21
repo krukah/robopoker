@@ -47,15 +47,18 @@ impl<G> Scene<G>
 where
     G: Scenic,
 {
+    #[must_use]
     pub fn layers(&self) -> &[Layer<G::E>] {
         &self.layers
     }
 
+    #[must_use]
     pub fn stints(&self) -> &[Stint] {
         &self.stints
     }
 
     /// The menu at a decision layer.
+    #[must_use]
     pub fn menu(&self, i: usize) -> &[G::E] {
         match &self.layers()[i] {
             Layer::Choice { menu, .. } => menu,
@@ -64,6 +67,7 @@ where
     }
 
     /// True if the hero acts at this decision layer.
+    #[must_use]
     pub fn heroic(&self, i: usize) -> bool {
         matches!(&self.layers()[i], Layer::Choice { heroic: true, .. })
     }

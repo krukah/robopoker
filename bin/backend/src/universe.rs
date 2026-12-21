@@ -11,13 +11,19 @@ pub(crate) struct Universe {
 }
 
 impl Universe {
+    fn regime(self) -> Option<Regime> {
+        self.regime
+    }
+    fn version(self) -> Option<Version> {
+        self.version
+    }
     /// Must run inside a tokio runtime: the signal handlers spawn onto it.
     pub(crate) fn boot(self) {
         tracing_subscriber::fmt::init();
-        if let Some(regime) = self.regime {
+        if let Some(regime) = self.regime() {
             Regime::init_regime(regime);
         }
-        if let Some(version) = self.version {
+        if let Some(version) = self.version() {
             Version::init_version(version);
         }
         Signals::kys();

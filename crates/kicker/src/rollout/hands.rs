@@ -3,6 +3,7 @@ use super::*;
 /// Iterator over terminal `Game` states, one per hand, stopping on bust.
 pub struct Hands(Game);
 impl Hands {
+    #[must_use]
     pub fn new(game: Game) -> Self {
         Self(game)
     }

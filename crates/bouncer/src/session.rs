@@ -9,7 +9,6 @@ pub struct Session {
     user: ID<Member>,
     hash: Vec<u8>,
     expires: std::time::SystemTime,
-    #[allow(unused)]
     revoked: bool,
 }
 
@@ -20,6 +19,7 @@ impl Unique for Session {
 }
 
 impl Session {
+    #[must_use]
     pub fn new(id: ID<Self>, user: ID<Member>, hash: Vec<u8>) -> Self {
         Self {
             id,
@@ -30,16 +30,24 @@ impl Session {
         }
     }
 
+    #[must_use]
     pub fn user(&self) -> ID<Member> {
         self.user
     }
 
+    #[must_use]
     pub fn hash(&self) -> &[u8] {
         &self.hash
     }
 
+    #[must_use]
     pub fn expires_at(&self) -> std::time::SystemTime {
         self.expires
+    }
+
+    #[must_use]
+    pub fn revoked(&self) -> bool {
+        self.revoked
     }
 }
 

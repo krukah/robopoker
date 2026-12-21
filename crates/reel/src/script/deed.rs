@@ -19,6 +19,7 @@ pub enum Deed {
 
 impl Deed {
     /// True if this action closes an exploration line.
+    #[must_use]
     pub fn ends(&self) -> bool {
         matches!(self, Self::Fold | Self::Call)
     }

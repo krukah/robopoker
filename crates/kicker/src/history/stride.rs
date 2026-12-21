@@ -14,14 +14,17 @@ pub struct Stride {
 
 impl Stride {
     /// Whose turn it was at this state — [`Turn::Chance`] at a card deal.
+    #[must_use]
     pub fn turn(&self) -> Turn {
         self.turn
     }
     /// The state before the action, holding the cards actually dealt.
+    #[must_use]
     pub fn game(&self) -> Game {
         self.game
     }
     /// The canonical ([`Game::edgify`]) edge for the action taken here.
+    #[must_use]
     pub fn edge(&self) -> Edge {
         self.edge
     }

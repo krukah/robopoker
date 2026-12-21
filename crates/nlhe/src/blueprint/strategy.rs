@@ -21,22 +21,27 @@ pub struct Strategy {
 
 impl Strategy {
     /// The information set this strategy applies to.
+    #[must_use]
     pub fn info(&self) -> &NlheInfo {
         &self.info
     }
     /// Raw accumulated probability mass per action.
+    #[must_use]
     pub fn accumulated(&self) -> &BTreeMap<Edge, Probability> {
         &self.accumulated
     }
     /// Encounter visits per action.
+    #[must_use]
     pub fn visits(&self) -> &BTreeMap<Edge, u32> {
         &self.visits
     }
     /// Expected value of this information set, stored as an incremental mean.
+    #[must_use]
     pub fn payoff(&self) -> f32 {
         self.payoff
     }
     /// Normalized action probabilities, floored so no weight is zero.
+    #[must_use]
     pub fn policy(&self) -> BTreeMap<Edge, Probability> {
         let denom = self
             .accumulated()
@@ -148,6 +153,7 @@ impl Strategy {
     /// the max-mass key gets 1.0, all others 0.0. Ties broken by
     /// `BTreeMap` ordering. Reused by [`Strategy::argmax`] and the
     /// `Dirac` brain in `parlor` so they share semantics.
+    #[must_use]
     pub fn argmax_of<K>(probs: &BTreeMap<K, Probability>) -> BTreeMap<K, Probability>
     where
         K: Ord + Copy,

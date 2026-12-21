@@ -25,6 +25,7 @@ pub struct RoomChannels {
 impl RoomChannels {
     /// Pairs the two sides of a room: the handle the casino keeps, and the
     /// client, mirror and start signal the room runs on.
+    #[must_use]
     pub fn pair(id: ID<Room>, pacing: Pacing) -> Self {
         let (outgoing, received) = unbounded_channel::<String>();
         let (incoming, accepted) = unbounded_channel::<String>();
@@ -39,6 +40,7 @@ impl RoomChannels {
         }
     }
 
+    #[must_use]
     pub fn into_parts(self) -> (RoomHandle, Client, UnboundedSender<String>, Arc<Notify>, oneshot::Receiver<()>) {
         let Self {
             handle,

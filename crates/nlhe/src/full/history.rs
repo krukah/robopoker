@@ -15,20 +15,24 @@ impl History {
         self.0.into_iter().map(NlheEdge::from)
     }
 
+    #[must_use]
     pub fn length(&self) -> usize {
         self.0.length()
     }
 
+    #[must_use]
     pub fn street(&self) -> Street {
         self.0.street()
     }
 
     /// Trailing aggressive edges on the current street, which pick its raise grid.
+    #[must_use]
     pub fn aggression(&self) -> usize {
         self.0.aggression()
     }
 
     /// Each street's choice edges, preflop first.
+    #[must_use]
     pub fn streets(&self) -> Vec<Vec<NlheEdge>> {
         self.edges().fold(vec![Vec::new()], |mut streets, edge| {
             if edge.is_chance() {

@@ -19,6 +19,7 @@ where
         Self { inner }
     }
 
+    #[must_use]
     pub fn inner(&self) -> &'blueprint N {
         self.inner
     }

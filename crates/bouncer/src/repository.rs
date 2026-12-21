@@ -8,7 +8,6 @@ use tokio_postgres::Client;
 
 /// Repository trait for authentication database operations.
 /// Abstracts SQL from domain modules.
-#[allow(async_fn_in_trait)]
 pub trait AuthRepository {
     async fn signin(&self, session: &Session) -> Result<(), PgErr>;
     async fn revoke(&self, session: ID<Session>) -> Result<(), PgErr>;

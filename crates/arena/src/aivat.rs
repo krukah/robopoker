@@ -15,6 +15,7 @@ use tokio_postgres::Client;
 pub struct Aivat(Arc<Client>);
 
 impl Aivat {
+    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }
@@ -100,8 +101,7 @@ impl Aivat {
                             &hero_recall,
                             &villain_recall,
                             walker.game(),
-                            hero_hand,
-                            villain_hand,
+                            deuce::Hand::add(hero_hand, villain_hand),
                             observed,
                             seat,
                         )
@@ -145,13 +145,12 @@ impl Aivat {
         hero_recall: &Witness,
         villain_recall: &Witness,
         game: &Game,
-        hero_hand: deuce::Hand,
-        villain_hand: deuce::Hand,
+        holes: deuce::Hand,
         observed: deuce::Hand,
         seat: Position,
     ) -> Result<Option<Utility>, ArenaError> {
         let board = deuce::Hand::from(game.board());
-        let mask = deuce::Hand::add(deuce::Hand::add(hero_hand, villain_hand), board);
+        let mask = deuce::Hand::add(holes, board);
         let n = game.street().next().n_revealed();
         let deals = HandIterator::from((n, mask)).collect::<Vec<deuce::Hand>>();
         if deals.is_empty() {

@@ -32,11 +32,6 @@ impl Paint {
         Paint::blend(GOLD, DANGER, (ratio - RANGE.0) / (RANGE.1 - RANGE.0))
     }
 
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "channels blend within 0..=255; truncation rounds"
-    )]
     pub(crate) fn blend(base: (u32, u32, u32), tint: (u32, u32, u32), t: f64) -> String {
         let mix = |a: u32, b: u32| (f64::from(a) + t * (f64::from(b) - f64::from(a))) as u32;
         format!("#{:02X}{:02X}{:02X}", mix(base.0, tint.0), mix(base.1, tint.1), mix(base.2, tint.2))

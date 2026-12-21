@@ -6,10 +6,12 @@ pub struct Calibration {
     cells: Vec<Cell>,
 }
 impl Calibration {
+    #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
         Self { cells }
     }
 
+    #[must_use]
     pub fn cells(&self) -> &[Cell] {
         &self.cells
     }

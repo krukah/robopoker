@@ -25,6 +25,7 @@ impl Encoding for RpsEncoder {
 }
 
 impl RpsEncoder {
+    #[must_use]
     pub fn baseline(&self) -> Posterior<()> {
         Posterior::default().add((), 1.0)
     }

@@ -24,7 +24,6 @@ impl<const N: usize> Prior<N> {
 
     /// One pass: cluster sizes and the share of points whose cluster changed since the last call,
     /// in `[0, 1]`. Updates the snapshot.
-    #[allow(clippy::cast_precision_loss, reason = "point counts stay far below 2^52")]
     pub fn tally<const K: usize, B>(&mut self, bounds: &[B; N]) -> ([u64; K], f64)
     where
         B: Prune<K>,

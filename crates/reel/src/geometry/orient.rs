@@ -13,6 +13,7 @@ pub enum Orient {
 impl Orient {
     /// Projects an abstract coordinate into screen space — the only place
     /// (layer, slot) meets (x, y).
+    #[must_use]
     pub fn point(&self, at: Axial) -> Point {
         match self {
             Self::Landscape => Point::new(at.along().raw(), at.cross().raw()),
@@ -22,6 +23,7 @@ impl Orient {
 
     /// Projects an abstract extent into a screen rect: `along` and `cross`
     /// are the box's spans on the layer and slot axes.
+    #[must_use]
     pub fn rect(&self, at: Axial, along: f64, cross: f64) -> Rect {
         match self {
             Self::Landscape => Rect::new(at.along().raw(), at.cross().raw(), along, cross),
@@ -31,6 +33,7 @@ impl Orient {
 
     /// Selects from a (landscape, portrait) constant pair — the idiom for
     /// the few metrics that differ between orientations.
+    #[must_use]
     pub fn pick(&self, pair: (f64, f64)) -> f64 {
         match self {
             Self::Landscape => pair.0,

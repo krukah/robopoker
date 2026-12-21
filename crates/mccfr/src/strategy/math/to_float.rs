@@ -8,19 +8,16 @@ pub trait ToFloat {
 }
 
 impl ToFloat for usize {
-    #[allow(clippy::cast_precision_loss, reason = "nearest-f32 rounding is the intended conversion")]
     fn to_f32(self) -> f32 {
         self as f32
     }
 
-    #[allow(clippy::cast_precision_loss, reason = "nearest-f64 rounding is the intended conversion")]
     fn to_f64(self) -> f64 {
         self as f64
     }
 }
 
 impl ToFloat for u32 {
-    #[allow(clippy::cast_precision_loss, reason = "nearest-f32 rounding is the intended conversion")]
     fn to_f32(self) -> f32 {
         self as f32
     }
@@ -31,12 +28,10 @@ impl ToFloat for u32 {
 }
 
 impl ToFloat for u64 {
-    #[allow(clippy::cast_precision_loss, reason = "nearest-f32 rounding is the intended conversion")]
     fn to_f32(self) -> f32 {
         self as f32
     }
 
-    #[allow(clippy::cast_precision_loss, reason = "nearest-f64 rounding is the intended conversion")]
     fn to_f64(self) -> f64 {
         self as f64
     }

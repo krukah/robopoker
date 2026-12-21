@@ -31,23 +31,26 @@ where
     B: Backend,
 {
     fn est_regret(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Regret> {
-        match self.advantages.get(&self.trainer.embedder().turn(info)) {
-            Some(net) => self.trainer.predict(net, info).expect("advantage forward pass"),
+        match self.advantages().get(&self.trainer().embedder().turn(info)) {
+            Some(net) => self.trainer().predict(net, info).expect("advantage forward pass"),
             None => info.menu().map(|e| (e, 0.)).collect(),
         }
     }
 
     fn see_regret(&mut self, walker: TurnOf<Self>, sample: Sample<Self::F, Regret>) {
-        self.memories.see_regret(walker, sample);
+        self.memories_mut().see_regret(walker, sample);
     }
 
     fn fit_regret(&mut self, walker: TurnOf<Self>) {
-        if let Some(rows) = self.memories.advantages(&walker) {
-            let net = self
-                .trainer
-                .fit(rows, self.advantages.remove(&walker))
-                .expect("advantage fit");
-            self.advantages.insert(walker, net);
+        let Self {
+            trainer,
+            memories,
+            advantages,
+            ..
+        } = self;
+        if let Some(rows) = memories.advantages(&walker) {
+            let net = trainer.fit(rows, advantages.remove(&walker)).expect("advantage fit");
+            advantages.insert(walker, net);
         }
     }
 }
@@ -59,8 +62,8 @@ where
     B: Backend,
 {
     fn est_strategy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
-        if let Some(net) = self.strategies.as_ref() {
-            self.trainer.predict(net, info).expect("strategy forward pass")
+        if let Some(net) = self.strategies() {
+            self.trainer().predict(net, info).expect("strategy forward pass")
         } else {
             let n = info.public().count().to_f32();
             info.menu().map(|e| (e, 1. / n)).collect()
@@ -68,13 +71,19 @@ where
     }
 
     fn see_strategy(&mut self, sample: Sample<Self::F, Policy>) {
-        self.memories.see_strategy(sample);
+        self.memories_mut().see_strategy(sample);
     }
 
     fn fit_strategy(&mut self) {
-        self.strategies = Some(
-            self.trainer
-                .fit(self.memories.strategies(), self.strategies.take())
+        let Self {
+            trainer,
+            memories,
+            strategies,
+            ..
+        } = self;
+        *strategies = Some(
+            trainer
+                .fit(memories.strategies(), strategies.take())
                 .expect("strategy fit"),
         );
     }
@@ -106,14 +115,29 @@ where
         }
     }
 
+    fn trainer(&self) -> &Trainer<X, B> {
+        &self.trainer
+    }
+
+    fn memories_mut(&mut self) -> &mut Memories<X::F> {
+        &mut self.memories
+    }
+
+    fn advantages(&self) -> &FxHashMap<TurnOf<X>, AdvantageNet<A>> {
+        &self.advantages
+    }
+
+    fn strategies(&self) -> Option<&StrategicNet<A>> {
+        self.strategies.as_ref()
+    }
+
     /// Advantage nets refit from memory every epoch, so only the strategy net is saved.
     const STRATEGY: &'static str = "strategy.safetensors";
 
     /// Writes the fitted strategy net into `dir`; fails before the first `fit_strategy`.
     pub fn save(&self, dir: &std::path::Path) -> candle_core::Result<()> {
         std::fs::create_dir_all(dir)?;
-        self.strategies
-            .as_ref()
+        self.strategies()
             .ok_or_else(|| candle_core::Error::Msg("no strategy net to save".into()))
             .and_then(|net| net.save(&dir.join(Self::STRATEGY)))
     }
@@ -123,7 +147,7 @@ where
     pub fn load(embedder: X, backend: B, dir: &std::path::Path) -> candle_core::Result<Self> {
         let net = Self::new(embedder, backend);
         Ok(Self {
-            strategies: Some(net.trainer.load(&dir.join(Self::STRATEGY))?),
+            strategies: Some(net.trainer().load(&dir.join(Self::STRATEGY))?),
             ..net
         })
     }

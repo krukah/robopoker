@@ -10,7 +10,6 @@ mod encounter;
 mod grower;
 mod harvest;
 mod shard;
-#[allow(clippy::module_inception)]
 mod solver;
 mod tabular;
 

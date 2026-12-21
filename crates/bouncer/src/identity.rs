@@ -10,6 +10,7 @@ pub enum User {
 }
 
 impl User {
+    #[must_use]
     pub fn id(&self) -> Option<ID<Member>> {
         match self {
             Self::Auth(m) => Some(m.id()),

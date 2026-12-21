@@ -145,6 +145,7 @@ impl<'emd> Sinkhorn<'emd> {
     /// Restores `S_ε(μ, μ) = 0` and recovers a true semi-metric in the presence of entropic
     /// regularization. The two self-terms cancel the diagonal coupling that the regularizer
     /// cannot reach. See Feydy et al.
+    #[must_use]
     pub fn divergence(mu: &Histogram, nu: &Histogram, metric: &Metric) -> Energy {
         let xy = Sinkhorn::from((mu, nu, metric)).minimize().cost();
         let xx = Self::self_cost(mu, metric);
