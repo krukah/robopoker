@@ -8,108 +8,109 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
         />
         <style>
             /* layout: tabbed views of a hand-placed grid map; inspector beside it, stacked under it when narrow */
             :root {
-                --bg: #f4f6f9;
-                --surface: #ffffff;
-                --fg: #18202e;
-                --muted: #5a6476;
-                --rule: #d8dee8;
-                --accent: #2f5bd3;
-                --code: #edf1f7;
-                --yours-f: #fde68a;
-                --yours-s: #b45309;
-                --yours-t: #3b2300;
-                --spec-f: #ddd6fe;
-                --spec-s: #6d28d9;
-                --spec-t: #22104f;
-                --store-f: #bfdbfe;
-                --store-s: #1d4ed8;
-                --store-t: #0b1b3a;
-                --policy-f: #e2e8f0;
-                --policy-s: #475569;
-                --policy-t: #0f172a;
-                --free-f: #bbf7d0;
-                --free-s: #15803d;
-                --free-t: #052e16;
-                --gen-f: #a5f3fc;
-                --gen-s: #0e7490;
-                --gen-t: #082f36;
-                --sub-f: #fbcfe8;
-                --sub-s: #be185d;
-                --sub-t: #3b0420;
-                --edge: #6b7486;
-                --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
-                --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-                --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+                --bg: #fafafa;
+                --surface: #fafafa;
+                --fg: #111111;
+                --muted: #4d4d4d;
+                --rule: #d9d9d9;
+                --accent: #96590c;
+                --code: #f0f0f0;
+                --yours-f: #fcead4;
+                --yours-s: #ad720d;
+                --yours-t: #6e4604;
+                --spec-f: #eeeafc;
+                --spec-s: #896cc9;
+                --spec-t: #583c8e;
+                --store-f: #e1eefe;
+                --store-s: #3883d1;
+                --store-t: #065091;
+                --policy-f: #f0f0f0;
+                --policy-s: #a8a8a8;
+                --policy-t: #111111;
+                --free-f: #def4e0;
+                --free-s: #38964d;
+                --free-t: #096125;
+                --gen-f: #d3f5f3;
+                --gen-s: #129390;
+                --gen-t: #0d5c5a;
+                --sub-f: #fee5f0;
+                --sub-s: #bc598c;
+                --sub-t: #812a5a;
+                --edge: #6b6b6b;
+                --font-display: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-body: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-mono: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-prose: Newsreader, Georgia, "Times New Roman", serif;
             }
             @media (prefers-color-scheme: dark) {
                 :root:not([data-theme="light"]) {
-                    --bg: #10141c;
-                    --surface: #161b25;
-                    --fg: #e3e8f1;
-                    --muted: #98a2b5;
-                    --rule: #283041;
-                    --accent: #86a6ff;
-                    --code: #1c2330;
-                    --yours-f: #3a2a08;
-                    --yours-s: #f59e0b;
-                    --yours-t: #fde68a;
-                    --spec-f: #261a4a;
-                    --spec-s: #a78bfa;
-                    --spec-t: #ddd6fe;
-                    --store-f: #13254a;
-                    --store-s: #60a5fa;
-                    --store-t: #bfdbfe;
-                    --policy-f: #1f2633;
-                    --policy-s: #94a3b8;
-                    --policy-t: #e2e8f0;
-                    --free-f: #0d2e1c;
-                    --free-s: #4ade80;
-                    --free-t: #bbf7d0;
-                    --gen-f: #0b2e36;
-                    --gen-s: #22d3ee;
-                    --gen-t: #a5f3fc;
-                    --sub-f: #3a1028;
-                    --sub-s: #f472b6;
-                    --sub-t: #fbcfe8;
-                    --edge: #8590a5;
+                    --bg: #000000;
+                    --surface: #000000;
+                    --fg: #f2f2f2;
+                    --muted: #a8a8a8;
+                    --rule: #262626;
+                    --accent: #ffe0a0;
+                    --code: #0a0a0a;
+                    --yours-f: #301d02;
+                    --yours-s: #d6963b;
+                    --yours-t: #f6cc9a;
+                    --spec-f: #241c37;
+                    --spec-s: #ac93ec;
+                    --spec-t: #d8ccfe;
+                    --store-f: #0e2339;
+                    --store-s: #64a9f3;
+                    --store-t: #b6d8ff;
+                    --policy-f: #0a0a0a;
+                    --policy-s: #3d3d3d;
+                    --policy-t: #f2f2f2;
+                    --free-f: #0f2813;
+                    --free-s: #67bb75;
+                    --free-t: #b1e3b7;
+                    --gen-f: #032827;
+                    --gen-s: #1abcb8;
+                    --gen-t: #94e5e2;
+                    --sub-f: #331725;
+                    --sub-s: #e181b0;
+                    --sub-t: #febfdc;
+                    --edge: #767676;
                     color-scheme: dark;
                 }
             }
             :root[data-theme="dark"] {
-                --bg: #10141c;
-                --surface: #161b25;
-                --fg: #e3e8f1;
-                --muted: #98a2b5;
-                --rule: #283041;
-                --accent: #86a6ff;
-                --code: #1c2330;
-                --yours-f: #3a2a08;
-                --yours-s: #f59e0b;
-                --yours-t: #fde68a;
-                --spec-f: #261a4a;
-                --spec-s: #a78bfa;
-                --spec-t: #ddd6fe;
-                --store-f: #13254a;
-                --store-s: #60a5fa;
-                --store-t: #bfdbfe;
-                --policy-f: #1f2633;
-                --policy-s: #94a3b8;
-                --policy-t: #e2e8f0;
-                --free-f: #0d2e1c;
-                --free-s: #4ade80;
-                --free-t: #bbf7d0;
-                --gen-f: #0b2e36;
-                --gen-s: #22d3ee;
-                --gen-t: #a5f3fc;
-                --sub-f: #3a1028;
-                --sub-s: #f472b6;
-                --sub-t: #fbcfe8;
-                --edge: #8590a5;
+                --bg: #000000;
+                --surface: #000000;
+                --fg: #f2f2f2;
+                --muted: #a8a8a8;
+                --rule: #262626;
+                --accent: #ffe0a0;
+                --code: #0a0a0a;
+                --yours-f: #301d02;
+                --yours-s: #d6963b;
+                --yours-t: #f6cc9a;
+                --spec-f: #241c37;
+                --spec-s: #ac93ec;
+                --spec-t: #d8ccfe;
+                --store-f: #0e2339;
+                --store-s: #64a9f3;
+                --store-t: #b6d8ff;
+                --policy-f: #0a0a0a;
+                --policy-s: #3d3d3d;
+                --policy-t: #f2f2f2;
+                --free-f: #0f2813;
+                --free-s: #67bb75;
+                --free-t: #b1e3b7;
+                --gen-f: #032827;
+                --gen-s: #1abcb8;
+                --gen-t: #94e5e2;
+                --sub-f: #331725;
+                --sub-s: #e181b0;
+                --sub-t: #febfdc;
+                --edge: #767676;
                 color-scheme: dark;
             }
             * {
@@ -134,6 +135,7 @@
             h2,
             h3 {
                 font-family: var(--font-display);
+                font-weight: 400;
                 margin: 0;
                 line-height: 1.2;
                 text-wrap: balance;
@@ -142,9 +144,16 @@
                 font-size: 26px;
             }
             .lede {
+                font-family: var(--font-prose);
                 color: var(--muted);
                 margin: 4px 0 0;
                 max-width: 70ch;
+            }
+            b,
+            strong,
+            th,
+            summary {
+                font-weight: 400;
             }
             code,
             .mono {
@@ -164,9 +173,9 @@
                 gap: 6px;
             }
             .tab {
-                font: 600 13px var(--font-mono);
+                font: 13px var(--font-mono);
                 padding: 7px 12px;
-                border-radius: 999px;
+                border-radius: 0;
                 border: 1px solid var(--rule);
                 background: var(--surface);
                 color: var(--fg);
@@ -196,10 +205,10 @@
                 width: 18px;
                 height: 12px;
                 border: 1.5px solid;
-                border-radius: 4px;
+                border-radius: 0;
             }
             .sw.sq {
-                border-radius: 1px;
+                border-radius: 0;
             }
             .legend svg {
                 width: 28px;
@@ -226,7 +235,7 @@
             .canvas {
                 background: var(--surface);
                 border: 1px solid var(--rule);
-                border-radius: 12px;
+                border-radius: 0;
                 overflow-x: auto;
                 min-width: 0;
             }
@@ -255,7 +264,7 @@
                 position: relative;
                 z-index: 0;
                 border: 1.5px solid;
-                border-radius: 14px;
+                border-radius: 0;
                 margin: -34px -4px -16px;
                 pointer-events: none;
             }
@@ -267,7 +276,7 @@
                 position: absolute;
                 top: 6px;
                 left: 12px;
-                font: 700 11px var(--font-mono);
+                font: 11px var(--font-mono);
                 letter-spacing: 0.07em;
                 text-transform: uppercase;
             }
@@ -281,7 +290,7 @@
                 align-self: stretch;
                 width: 100%;
                 border: 1.5px solid;
-                border-radius: 12px;
+                border-radius: 0;
                 padding: 8px 10px 9px;
                 cursor: pointer;
                 text-align: left;
@@ -289,14 +298,14 @@
                 color: inherit;
                 transition:
                     opacity 0.15s,
-                    box-shadow 0.15s;
+                    outline-color 0.15s;
                 display: flex;
                 flex-direction: column;
                 justify-content: center;
                 gap: 1px;
             }
             .node.type {
-                border-radius: 2px;
+                border-radius: 0;
             }
             .node.wide {
                 width: 100%;
@@ -304,7 +313,7 @@
             }
             .node.alias {
                 border-style: dotted;
-                border-radius: 999px;
+                border-radius: 0;
                 padding: 6px 16px;
                 align-items: center;
                 text-align: center;
@@ -315,13 +324,13 @@
                 border: none;
             }
             .node .k {
-                font: 600 10px var(--font-mono);
+                font: 10px var(--font-mono);
                 letter-spacing: 0.08em;
                 text-transform: uppercase;
                 opacity: 0.75;
             }
             .node .n {
-                font: 600 12.5px var(--font-mono);
+                font: 12.5px var(--font-mono);
                 display: block;
             }
             .node .s {
@@ -330,7 +339,8 @@
                 opacity: 0.85;
             }
             .node.sel {
-                box-shadow: 0 0 0 3px var(--accent);
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
             }
             .map.focus .node:not(.on),
             .map.focus .elabel:not(.on) {
@@ -376,7 +386,7 @@
                 color: var(--muted);
                 background: var(--surface);
                 padding: 0 5px;
-                border-radius: 4px;
+                border-radius: 0;
                 white-space: nowrap;
                 pointer-events: none;
                 transition: opacity 0.15s;
@@ -469,7 +479,7 @@
             aside.inspect {
                 background: var(--surface);
                 border: 1px solid var(--rule);
-                border-radius: 12px;
+                border-radius: 0;
                 padding: 16px;
                 display: grid;
                 gap: 12px;
@@ -480,7 +490,7 @@
                 gap: 4px;
             }
             .ihead .sig {
-                font: 600 15px var(--font-mono);
+                font: 15px var(--font-mono);
                 overflow-wrap: anywhere;
             }
             .badges {
@@ -489,11 +499,11 @@
                 flex-wrap: wrap;
             }
             .badge {
-                font: 600 10.5px var(--font-mono);
+                font: 10.5px var(--font-mono);
                 letter-spacing: 0.06em;
                 text-transform: uppercase;
                 padding: 2px 7px;
-                border-radius: 999px;
+                border-radius: 0;
                 border: 1.5px solid;
             }
             .isec h3 {
@@ -514,7 +524,7 @@
                 font: 12.5px var(--font-mono);
                 background: var(--code);
                 padding: 3px 7px;
-                border-radius: 5px;
+                border-radius: 0;
                 overflow-wrap: anywhere;
             }
             .isec li.req {
@@ -540,7 +550,7 @@
             .chip {
                 font: 12px var(--font-mono);
                 padding: 2px 8px;
-                border-radius: 999px;
+                border-radius: 0;
                 border: 1.5px solid;
                 cursor: pointer;
             }

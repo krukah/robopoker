@@ -3,31 +3,33 @@
 <head>
 <meta charset="utf-8">
 <title>RPS Simplex Trajectory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #0a0a0a; color: #e0e0e0; font-family: 'SF Mono', 'Fira Code', monospace; display: flex; height: 100vh; }
+body { background: #000000; color: #f2f2f2; font-family: "Fragment Mono", ui-monospace, Menlo, monospace; display: flex; height: 100vh; }
 #canvas { flex: 1; display: flex; align-items: center; justify-content: center; }
-#panel { width: 380px; padding: 24px; border-left: 1px solid #222; overflow-y: auto; font-size: 13px; }
-svg { filter: drop-shadow(0 0 20px rgba(100,100,255,0.08)); }
+#panel { width: 380px; padding: 24px; border-left: 1px solid #262626; overflow-y: auto; font-size: 13px; }
 .controls { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
-.controls button { background: #1a1a2e; border: 1px solid #333; color: #ccc; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: 12px; }
-.controls button:hover { background: #2a2a4e; }
-.controls button.active { background: #3a3a6e; border-color: #667; }
-input[type=range] { flex: 1; accent-color: #667; min-width: 120px; }
-.label { color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
+.controls button { background: #000000; border: 1px solid #3d3d3d; color: #f2f2f2; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: 12px; }
+.controls button:hover { background: #0a0a0a; }
+.controls button.active { background: #0a0a0a; border-color: #ffe0a0; color: #ffe0a0; }
+input[type=range] { flex: 1; accent-color: #ffe0a0; min-width: 120px; }
+.label { color: #a8a8a8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
 table { width: 100%; border-collapse: collapse; margin: 4px 0; table-layout: fixed; }
 td, th { padding: 2px 0; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: pre; }
-th { color: #555; font-weight: normal; }
-th:first-child { text-align: left; color: #666; width: 36px; }
-.p1 { color: #6699ff; }
-.p2 { color: #ff6666; }
-tr.p1-row th { color: #6699ff; }
-tr.p1-row td { color: #8ab4ff; }
-tr.p2-row th { color: #ff6666; }
-tr.p2-row td { color: #ff9999; }
-.nash { color: #44dd88; }
-#epoch { font-size: 22px; font-weight: bold; margin-bottom: 12px; letter-spacing: -0.5px; }
-.sep { border-top: 1px solid #1a1a1a; margin: 6px 0; }
+th { color: #767676; font-weight: normal; }
+th:first-child { text-align: left; color: #767676; width: 36px; }
+.p1 { color: #64a9f3; }
+.p2 { color: #eb8376; }
+tr.p1-row th { color: #64a9f3; }
+tr.p1-row td { color: #b6d8ff; }
+tr.p2-row th { color: #eb8376; }
+tr.p2-row td { color: #fcc5bd; }
+.nash { color: #67bb75; }
+#epoch { font-size: 22px; font-weight: 400; margin-bottom: 12px; letter-spacing: -0.5px; }
+.sep { border-top: 1px solid #262626; margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -90,18 +92,18 @@ function el(tag, attrs) {
 // triangle
 svg.appendChild(el('polygon', {
   points: TRI.map(p => p.join(',')).join(' '),
-  fill: 'none', stroke: '#333', 'stroke-width': '1.5'
+  fill: 'none', stroke: '#3d3d3d', 'stroke-width': '1.5'
 }));
 // vertex labels
 for (const [txt, pos, off] of [['R', TRI[0], [-14, 18]], ['P', TRI[1], [6, 18]], ['S', TRI[2], [-4, -10]]]) {
-  const t = el('text', { x: pos[0] + off[0], y: pos[1] + off[1], fill: '#888', 'font-size': '16', 'font-family': 'inherit' });
+  const t = el('text', { x: pos[0] + off[0], y: pos[1] + off[1], fill: '#a8a8a8', 'font-size': '16', 'font-family': 'inherit' });
   t.textContent = txt;
   svg.appendChild(t);
 }
 // nash marker
 const nashG = el('g', {});
-nashG.appendChild(el('circle', { cx: NASH[0], cy: NASH[1], r: '6', fill: 'none', stroke: '#44dd88', 'stroke-width': '1.5', 'stroke-dasharray': '3,3' }));
-nashG.appendChild(el('circle', { cx: NASH[0], cy: NASH[1], r: '2', fill: '#44dd88' }));
+nashG.appendChild(el('circle', { cx: NASH[0], cy: NASH[1], r: '6', fill: 'none', stroke: '#67bb75', 'stroke-width': '1.5', 'stroke-dasharray': '3,3' }));
+nashG.appendChild(el('circle', { cx: NASH[0], cy: NASH[1], r: '2', fill: '#67bb75' }));
 svg.appendChild(nashG);
 // trail groups
 const p1trail = el('g', { opacity: '0.5' });
@@ -111,10 +113,10 @@ const p2avg   = el('g', { opacity: '0.9' });
 svg.appendChild(p1trail); svg.appendChild(p2trail);
 svg.appendChild(p1avg);   svg.appendChild(p2avg);
 // current dots
-const p1dot    = el('circle', { r: '5', fill: '#6699ff', stroke: '#fff', 'stroke-width': '1' });
-const p2dot    = el('circle', { r: '5', fill: '#ff6666', stroke: '#fff', 'stroke-width': '1' });
-const p1avgdot = el('circle', { r: '6', fill: 'none', stroke: '#6699ff', 'stroke-width': '2' });
-const p2avgdot = el('circle', { r: '6', fill: 'none', stroke: '#ff6666', 'stroke-width': '2' });
+const p1dot    = el('circle', { r: '5', fill: '#64a9f3', stroke: '#f2f2f2', 'stroke-width': '1' });
+const p2dot    = el('circle', { r: '5', fill: '#eb8376', stroke: '#f2f2f2', 'stroke-width': '1' });
+const p1avgdot = el('circle', { r: '6', fill: 'none', stroke: '#64a9f3', 'stroke-width': '2' });
+const p2avgdot = el('circle', { r: '6', fill: 'none', stroke: '#eb8376', 'stroke-width': '2' });
 svg.appendChild(p1dot); svg.appendChild(p2dot);
 svg.appendChild(p1avgdot); svg.appendChild(p2avgdot);
 // state
@@ -162,13 +164,13 @@ function renderFrame() {
   // trails
   if (frame > 0) {
     const prev1 = bary2xy(P1[frame-1].iterated);
-    p1trail.appendChild(el('circle', { cx: prev1[0], cy: prev1[1], r: '1.5', fill: '#6699ff', opacity: '0.4' }));
+    p1trail.appendChild(el('circle', { cx: prev1[0], cy: prev1[1], r: '1.5', fill: '#64a9f3', opacity: '0.4' }));
     const prev2 = bary2xy(P2[frame-1].iterated);
-    p2trail.appendChild(el('circle', { cx: prev2[0], cy: prev2[1], r: '1.5', fill: '#ff6666', opacity: '0.4' }));
+    p2trail.appendChild(el('circle', { cx: prev2[0], cy: prev2[1], r: '1.5', fill: '#eb8376', opacity: '0.4' }));
     const aprev1 = bary2xy(P1[frame-1].averaged);
-    p1avg.appendChild(el('line', { x1: aprev1[0], y1: aprev1[1], x2: ax1, y2: ay1, stroke: '#6699ff', 'stroke-width': '1', opacity: '0.6' }));
+    p1avg.appendChild(el('line', { x1: aprev1[0], y1: aprev1[1], x2: ax1, y2: ay1, stroke: '#64a9f3', 'stroke-width': '1', opacity: '0.6' }));
     const aprev2 = bary2xy(P2[frame-1].averaged);
-    p2avg.appendChild(el('line', { x1: aprev2[0], y1: aprev2[1], x2: ax2, y2: ay2, stroke: '#ff6666', 'stroke-width': '1', opacity: '0.6' }));
+    p2avg.appendChild(el('line', { x1: aprev2[0], y1: aprev2[1], x2: ax2, y2: ay2, stroke: '#eb8376', 'stroke-width': '1', opacity: '0.6' }));
   }
   // visibility
   const show1 = showPlayer !== 'p2';
@@ -211,16 +213,16 @@ function clearTrails() { p1trail.innerHTML = ''; p2trail.innerHTML = ''; p1avg.i
 function rebuildTrails() {
   for (let i = 0; i < frame; i++) {
     const [cx, cy] = bary2xy(P1[i].iterated);
-    p1trail.appendChild(el('circle', { cx, cy, r: '1.5', fill: '#6699ff', opacity: '0.4' }));
+    p1trail.appendChild(el('circle', { cx, cy, r: '1.5', fill: '#64a9f3', opacity: '0.4' }));
     const [cx2, cy2] = bary2xy(P2[i].iterated);
-    p2trail.appendChild(el('circle', { cx: cx2, cy: cy2, r: '1.5', fill: '#ff6666', opacity: '0.4' }));
+    p2trail.appendChild(el('circle', { cx: cx2, cy: cy2, r: '1.5', fill: '#eb8376', opacity: '0.4' }));
     if (i > 0) {
       const [px, py] = bary2xy(P1[i-1].averaged);
       const [nx, ny] = bary2xy(P1[i].averaged);
-      p1avg.appendChild(el('line', { x1: px, y1: py, x2: nx, y2: ny, stroke: '#6699ff', 'stroke-width': '1', opacity: '0.6' }));
+      p1avg.appendChild(el('line', { x1: px, y1: py, x2: nx, y2: ny, stroke: '#64a9f3', 'stroke-width': '1', opacity: '0.6' }));
       const [px2, py2] = bary2xy(P2[i-1].averaged);
       const [nx2, ny2] = bary2xy(P2[i].averaged);
-      p2avg.appendChild(el('line', { x1: px2, y1: py2, x2: nx2, y2: ny2, stroke: '#ff6666', 'stroke-width': '1', opacity: '0.6' }));
+      p2avg.appendChild(el('line', { x1: px2, y1: py2, x2: nx2, y2: ny2, stroke: '#eb8376', 'stroke-width': '1', opacity: '0.6' }));
     }
   }
 }

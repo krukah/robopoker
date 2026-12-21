@@ -3,49 +3,52 @@
 <head>
 <meta charset="utf-8">
 <title>RPS Simplex: Policy + Regret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #0a0a0a; color: #e0e0e0; font-family: 'SF Mono', 'Fira Code', monospace; overflow: hidden; }
+body { background: #000000; color: #f2f2f2; font-family: "Fragment Mono", ui-monospace, Menlo, monospace; overflow: hidden; }
 #viewport { width: 100vw; height: 100vh; position: relative; }
 #data-overlay {
   position: absolute; bottom: 100px; right: 16px;
-  background: rgba(10,10,10,0.85); border: 1px solid #333;
-  border-radius: 6px; padding: 8px 12px; font-size: 11px; z-index: 5;
+  background: rgba(0,0,0,0.85); border: 1px solid #262626;
+  border-radius: 0; padding: 8px 12px; font-size: 11px; z-index: 5;
   display: none; opacity: 0;
 }
 #data-overlay table { border-collapse: collapse; }
 #data-overlay td, #data-overlay th { padding: 1px 0; font-variant-numeric: tabular-nums; white-space: pre; font-size: 11px; }
-#data-overlay th { color: #555; font-weight: normal; }
-.p1-val { color: #8ab4ff; }
-.p2-val { color: #ff9999; }
-.p1-hdr { color: #6699ff; font-weight: bold; }
-.p2-hdr { color: #ff6666; font-weight: bold; }
+#data-overlay th { color: #767676; font-weight: normal; }
+.p1-val { color: #b6d8ff; }
+.p2-val { color: #fcc5bd; }
+.p1-hdr { color: #64a9f3; font-weight: 400; }
+.p2-hdr { color: #eb8376; font-weight: 400; }
 .vertex-label {
-  font-family: 'SF Mono', 'Fira Code', monospace; font-size: 10px;
+  font-family: "Fragment Mono", ui-monospace, Menlo, monospace; font-size: 10px;
   pointer-events: none; user-select: none; white-space: pre;
-  background: rgba(10,10,10,0.75); border-radius: 3px; padding: 3px 5px;
+  background: rgba(0,0,0,0.75); border-radius: 0; padding: 3px 5px;
   line-height: 1.4;
 }
 #controls {
   position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-  background: rgba(10,10,10,0.85); border: 1px solid #333;
-  border-radius: 8px; padding: 10px 16px;
+  background: rgba(0,0,0,0.85); border: 1px solid #262626;
+  border-radius: 0; padding: 10px 16px;
   display: flex; flex-direction: column; gap: 8px; z-index: 10;
 }
 .ctrl-row { display: flex; gap: 8px; align-items: center; }
-#epoch { font-size: 16px; font-weight: bold; letter-spacing: -0.5px; min-width: 90px; }
-.ctrl-row input[type=range] { width: 200px; accent-color: #667; }
+#epoch { font-size: 16px; font-weight: 400; letter-spacing: -0.5px; min-width: 90px; }
+.ctrl-row input[type=range] { width: 200px; accent-color: #ffe0a0; }
 button {
-  background: #1a1a2e; border: 1px solid #333; color: #ccc;
+  background: #000000; border: 1px solid #3d3d3d; color: #f2f2f2;
   padding: 4px 10px; cursor: pointer; font-family: inherit;
-  font-size: 11px; border-radius: 3px; white-space: nowrap;
+  font-size: 11px; border-radius: 0; white-space: nowrap;
 }
-button:hover { background: #2a2a4e; }
-button.active { background: #3a3a6e; border-color: #667; }
+button:hover { background: #0a0a0a; }
+button.active { background: #0a0a0a; border-color: #ffe0a0; color: #ffe0a0; }
 .btn-group { display: flex; }
 .btn-group button { border-radius: 0; border-right-width: 0; }
-.btn-group button:first-child { border-radius: 3px 0 0 3px; }
-.btn-group button:last-child { border-radius: 0 3px 3px 0; border-right-width: 1px; }
+.btn-group button:first-child { border-radius: 0; }
+.btn-group button:last-child { border-radius: 0; border-right-width: 1px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -116,7 +119,7 @@ const vp = document.getElementById('viewport');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(vp.clientWidth, vp.clientHeight);
-renderer.setClearColor(0x0a0a0a);
+renderer.setClearColor(0x000000);
 vp.insertBefore(renderer.domElement, vp.firstChild);
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(vp.clientWidth, vp.clientHeight);
@@ -150,13 +153,13 @@ const simplexVerts = [new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new TH
 // ═══════════════════ SIMPLEX WIRE + FILL ═══════
 const simplexWire = new THREE.Line(
   new THREE.BufferGeometry().setFromPoints([...simplexVerts, simplexVerts[0]]),
-  new THREE.LineBasicMaterial({ color: 0x444444, transparent: true, opacity: 1 }));
+  new THREE.LineBasicMaterial({ color: 0x3d3d3d, transparent: true, opacity: 1 }));
 group.add(simplexWire);
 const fillGeo = new THREE.BufferGeometry();
 fillGeo.setAttribute('position', new THREE.Float32BufferAttribute([1,0,0, 0,1,0, 0,0,1], 3));
 fillGeo.setIndex([0, 1, 2]);
 const simplexFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({
-  color: 0x334455, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }));
+  color: 0x3d3d3d, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }));
 group.add(simplexFill);
 
 // ═══════════════════ AXES (positive only) ═════
@@ -167,12 +170,12 @@ const axisLines = [], axisLabelObjs = [];
 for (let i = 0; i < 3; i++) {
   const line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), axisEnds[i]]),
-    new THREE.LineBasicMaterial({ color: 0x555555, transparent: true, opacity: 0 }));
+    new THREE.LineBasicMaterial({ color: 0x767676, transparent: true, opacity: 0 }));
   line.visible = false;
   group.add(line);
   axisLines.push(line);
   const div = document.createElement('div');
-  div.style.cssText = 'color:#888;font:14px SF Mono,Fira Code,monospace;pointer-events:none;user-select:none;';
+  div.style.cssText = 'color:#a8a8a8;font:14px Fragment Mono,ui-monospace,Menlo,monospace;pointer-events:none;user-select:none;';
   div.textContent = axisNames[i];
   const lbl = new CSS2DObject(div);
   lbl.position.copy(axisEnds[i]);
@@ -188,7 +191,7 @@ for (const v of [[0,0,0,0,L,0,0,0,L],[0,0,0,L,0,0,0,0,L],[0,0,0,L,0,0,0,L,0]]) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   g.setIndex([0, 1, 2]);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-    color: 0x335577, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    color: 0x64a9f3, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
   m.visible = false;
   group.add(m);
   zeroPlanes.push(m);
@@ -196,7 +199,7 @@ for (const v of [[0,0,0,0,L,0,0,0,L],[0,0,0,L,0,0,0,0,L],[0,0,0,L,0,0,0,L,0]]) {
 
 // ═══════════════════ ORIGIN MARKER ═════════════
 const originSphere = new THREE.Mesh(
-  new THREE.SphereGeometry(0.012, 12, 12), new THREE.MeshBasicMaterial({ color: 0x444444 }));
+  new THREE.SphereGeometry(0.012, 12, 12), new THREE.MeshBasicMaterial({ color: 0x3d3d3d }));
 originSphere.visible = false;
 group.add(originSphere);
 
@@ -225,8 +228,8 @@ function computeRegretScale() {
   return 1.0 / mx;
 }
 const RS = computeRegretScale();
-const p1PolTrail = createTrail(0x6699ff), p2PolTrail = createTrail(0xff6666);
-const p1RegTrail = createTrail(0x6699ff), p2RegTrail = createTrail(0xff6666);
+const p1PolTrail = createTrail(0x64a9f3), p2PolTrail = createTrail(0xeb8376);
+const p1RegTrail = createTrail(0x64a9f3), p2RegTrail = createTrail(0xeb8376);
 for (let i = 0; i < N; i++) {
   const s1 = P1[i], s2 = P2[i], j = i * 3;
   p1PolTrail.positions[j]=s1.iterated[0]; p1PolTrail.positions[j+1]=s1.iterated[1]; p1PolTrail.positions[j+2]=s1.iterated[2];
@@ -245,8 +248,8 @@ function makeDot(color) {
   group.add(m);
   return m;
 }
-const p1PolDot = makeDot(0x6699ff), p2PolDot = makeDot(0xff6666);
-const p1RegDot = makeDot(0x6699ff), p2RegDot = makeDot(0xff6666);
+const p1PolDot = makeDot(0x64a9f3), p2PolDot = makeDot(0xeb8376);
+const p1RegDot = makeDot(0x64a9f3), p2RegDot = makeDot(0xeb8376);
 p1RegDot.visible = false; p2RegDot.visible = false;
 
 // ═══════════════════ AVERAGED CROSSES ══════════
@@ -263,7 +266,7 @@ function makeCross(color) {
   group.add(mesh);
   return mesh;
 }
-const p1cross = makeCross(0x6699ff), p2cross = makeCross(0xff6666);
+const p1cross = makeCross(0x64a9f3), p2cross = makeCross(0xeb8376);
 
 // ═══════════════════ VERTEX LABELS ═════════════
 const vertexLabels = [];
@@ -391,8 +394,8 @@ function updateVertexLabels() {
   }
   for (const vl of vertexLabels) {
     const i = vl.idx;
-    let h = `<span style="color:#888;font-size:11px;font-weight:bold">${vl.name}</span>\n`;
-    h += `<span style="color:#555">   ${'pol'.padStart(PW)}${G}${'reg'.padStart(SW)}${G}${'wgt'.padStart(SW)}${G}${'ev'.padStart(EW)}</span>\n`;
+    let h = `<span style="color:#a8a8a8;font-size:11px;font-weight:400">${vl.name}</span>\n`;
+    h += `<span style="color:#767676">   ${'pol'.padStart(PW)}${G}${'reg'.padStart(SW)}${G}${'wgt'.padStart(SW)}${G}${'ev'.padStart(EW)}</span>\n`;
     if (sh1) h += row('p1', 'P1 ', s1, i);
     if (sh2) h += row('p2', 'P2 ', s2, i);
     vl.div.innerHTML = h.trimEnd();
@@ -403,12 +406,12 @@ function updateVertexLabels() {
 function updateOverlay() {
   const s1 = P1[state.frame], s2 = P2[state.frame];
   const sh1 = state.showPlayer !== 'p2', sh2 = state.showPlayer !== 'p1';
-  let h = `<tr><th>  </th><th style="color:#666">${G}${'pol'.padStart(PW)}</th><th style="color:#666">${G}${'reg'.padStart(SW)}</th><th style="color:#666">${G}${'wgt'.padStart(SW)}</th><th style="color:#666">${G}${'ev'.padStart(EW)}</th></tr>`;
+  let h = `<tr><th>  </th><th style="color:#767676">${G}${'pol'.padStart(PW)}</th><th style="color:#767676">${G}${'reg'.padStart(SW)}</th><th style="color:#767676">${G}${'wgt'.padStart(SW)}</th><th style="color:#767676">${G}${'ev'.padStart(EW)}</th></tr>`;
   function aRow(cls, label, snap, i) {
     return `<tr><th class="${cls}-hdr">${label}</th><td class="${cls}-val">${G}${fPol(snap.iterated[i])}</td><td class="${cls}-val">${G}${fSgn(snap.regrets[i])}</td><td class="${cls}-val">${G}${fSgn(snap.weights[i])}</td><td class="${cls}-val">${G}${fEval(snap.payoffs[i])}</td></tr>`;
   }
   if (sh1) { h += aRow('p1','R ',s1,0); h += aRow('p1','P ',s1,1); h += aRow('p1','S ',s1,2); }
-  if (sh1 && sh2) h += '<tr><td colspan="5" style="border-top:1px solid #222;padding:2px"></td></tr>';
+  if (sh1 && sh2) h += '<tr><td colspan="5" style="border-top:1px solid #262626;padding:2px"></td></tr>';
   if (sh2) { h += aRow('p2','R ',s2,0); h += aRow('p2','P ',s2,1); h += aRow('p2','S ',s2,2); }
   document.getElementById('overlay-table').innerHTML = h;
 }

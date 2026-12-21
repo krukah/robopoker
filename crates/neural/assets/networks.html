@@ -8,93 +8,94 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
         />
         <style>
-            /* palette and fonts match crates/mccfr/assets/type-map.html */
+            /* krukah design-system tokens, inlined; they match crates/mccfr/assets/type-map.html */
             :root {
-                --bg: #f4f6f9;
-                --surface: #ffffff;
-                --fg: #18202e;
-                --muted: #5a6476;
-                --rule: #d8dee8;
-                --accent: #2f5bd3;
-                --on-accent: #ffffff;
-                --code: #edf1f7;
-                --in-f: #bfdbfe;
-                --in-s: #1d4ed8;
-                --in-t: #0b1b3a;
-                --hid-f: #e2e8f0;
-                --hid-s: #475569;
-                --hid-t: #0f172a;
-                --out-f: #ddd6fe;
-                --out-s: #6d28d9;
-                --out-t: #22104f;
-                --gate-f: #fde68a;
-                --gate-s: #b45309;
-                --gate-t: #3b2300;
-                --head-f: #bbf7d0;
-                --head-s: #15803d;
-                --head-t: #052e16;
-                --edge: #6b7486;
-                --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
-                --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-                --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+                --bg: #fafafa;
+                --surface: #fafafa;
+                --fg: #111111;
+                --muted: #4d4d4d;
+                --rule: #d9d9d9;
+                --accent: #96590c;
+                --on-accent: #fafafa;
+                --code: #f0f0f0;
+                --in-f: #e1eefe;
+                --in-s: #3883d1;
+                --in-t: #065091;
+                --hid-f: #f0f0f0;
+                --hid-s: #a8a8a8;
+                --hid-t: #111111;
+                --out-f: #eeeafc;
+                --out-s: #896cc9;
+                --out-t: #583c8e;
+                --gate-f: #fcead4;
+                --gate-s: #ad720d;
+                --gate-t: #6e4604;
+                --head-f: #def4e0;
+                --head-s: #38964d;
+                --head-t: #096125;
+                --edge: #6b6b6b;
+                --font-display: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-body: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-mono: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-prose: Newsreader, Georgia, "Times New Roman", serif;
             }
             @media (prefers-color-scheme: dark) {
                 :root:not([data-theme="light"]) {
-                    --bg: #10141c;
-                    --surface: #161b25;
-                    --fg: #e3e8f1;
-                    --muted: #98a2b5;
-                    --rule: #283041;
-                    --accent: #86a6ff;
-                    --on-accent: #0b1220;
-                    --code: #1c2330;
-                    --in-f: #13254a;
-                    --in-s: #60a5fa;
-                    --in-t: #bfdbfe;
-                    --hid-f: #1f2633;
-                    --hid-s: #94a3b8;
-                    --hid-t: #e2e8f0;
-                    --out-f: #261a4a;
-                    --out-s: #a78bfa;
-                    --out-t: #ddd6fe;
-                    --gate-f: #3a2a08;
-                    --gate-s: #f59e0b;
-                    --gate-t: #fde68a;
-                    --head-f: #0d2e1c;
-                    --head-s: #4ade80;
-                    --head-t: #bbf7d0;
-                    --edge: #8590a5;
+                    --bg: #000000;
+                    --surface: #000000;
+                    --fg: #f2f2f2;
+                    --muted: #a8a8a8;
+                    --rule: #262626;
+                    --accent: #ffe0a0;
+                    --on-accent: #000000;
+                    --code: #0a0a0a;
+                    --in-f: #0e2339;
+                    --in-s: #64a9f3;
+                    --in-t: #b6d8ff;
+                    --hid-f: #0a0a0a;
+                    --hid-s: #3d3d3d;
+                    --hid-t: #f2f2f2;
+                    --out-f: #241c37;
+                    --out-s: #ac93ec;
+                    --out-t: #d8ccfe;
+                    --gate-f: #301d02;
+                    --gate-s: #d6963b;
+                    --gate-t: #f6cc9a;
+                    --head-f: #0f2813;
+                    --head-s: #67bb75;
+                    --head-t: #b1e3b7;
+                    --edge: #767676;
                     color-scheme: dark;
                 }
             }
             :root[data-theme="dark"] {
-                --bg: #10141c;
-                --surface: #161b25;
-                --fg: #e3e8f1;
-                --muted: #98a2b5;
-                --rule: #283041;
-                --accent: #86a6ff;
-                --on-accent: #0b1220;
-                --code: #1c2330;
-                --in-f: #13254a;
-                --in-s: #60a5fa;
-                --in-t: #bfdbfe;
-                --hid-f: #1f2633;
-                --hid-s: #94a3b8;
-                --hid-t: #e2e8f0;
-                --out-f: #261a4a;
-                --out-s: #a78bfa;
-                --out-t: #ddd6fe;
-                --gate-f: #3a2a08;
-                --gate-s: #f59e0b;
-                --gate-t: #fde68a;
-                --head-f: #0d2e1c;
-                --head-s: #4ade80;
-                --head-t: #bbf7d0;
-                --edge: #8590a5;
+                --bg: #000000;
+                --surface: #000000;
+                --fg: #f2f2f2;
+                --muted: #a8a8a8;
+                --rule: #262626;
+                --accent: #ffe0a0;
+                --on-accent: #000000;
+                --code: #0a0a0a;
+                --in-f: #0e2339;
+                --in-s: #64a9f3;
+                --in-t: #b6d8ff;
+                --hid-f: #0a0a0a;
+                --hid-s: #3d3d3d;
+                --hid-t: #f2f2f2;
+                --out-f: #241c37;
+                --out-s: #ac93ec;
+                --out-t: #d8ccfe;
+                --gate-f: #301d02;
+                --gate-s: #d6963b;
+                --gate-t: #f6cc9a;
+                --head-f: #0f2813;
+                --head-s: #67bb75;
+                --head-t: #b1e3b7;
+                --edge: #767676;
                 color-scheme: dark;
             }
             * {
@@ -119,6 +120,7 @@
             h1,
             h2 {
                 font-family: var(--font-display);
+                font-weight: 400;
                 margin: 0;
                 line-height: 1.2;
                 text-wrap: balance;
@@ -130,9 +132,16 @@
                 font-size: 19px;
             }
             .lede {
+                font-family: var(--font-prose);
                 color: var(--muted);
                 max-width: 76ch;
                 margin: 6px 0 0;
+            }
+            b,
+            strong,
+            th,
+            summary {
+                font-weight: 400;
             }
             code,
             .mono {
@@ -142,12 +151,12 @@
             code {
                 background: var(--code);
                 padding: 1px 5px;
-                border-radius: 4px;
+                border-radius: 0;
             }
             .card {
                 background: var(--surface);
                 border: 1px solid var(--rule);
-                border-radius: 12px;
+                border-radius: 0;
                 padding: 18px;
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
@@ -167,6 +176,7 @@
                 font-size: 12px;
             }
             .note {
+                font-family: var(--font-prose);
                 font-size: 13.5px;
                 color: var(--muted);
                 margin: 0;
@@ -185,12 +195,12 @@
             .cap {
                 font-size: 12px;
                 color: var(--muted);
-                font-weight: 700;
+                font-weight: 400;
             }
             .seg {
                 display: inline-flex;
                 border: 1px solid var(--rule);
-                border-radius: 8px;
+                border-radius: 0;
                 overflow: hidden;
             }
             .seg button {
@@ -238,7 +248,7 @@
             }
             .facts b {
                 color: var(--fg);
-                font-weight: 600;
+                font-weight: 400;
             }
             .scroll {
                 overflow-x: auto;
@@ -256,7 +266,7 @@
             }
             #net .ct {
                 font-family: var(--font-display);
-                font-weight: 700;
+                font-weight: 400;
                 font-size: 13px;
             }
             #net .cs {
@@ -274,7 +284,7 @@
             }
             #net .nl.on {
                 fill: var(--fg);
-                font-weight: 600;
+                font-weight: 400;
             }
             #net .ln {
                 stroke: var(--edge);
@@ -350,7 +360,7 @@
             th {
                 font-size: 12px;
                 color: var(--muted);
-                font-weight: 700;
+                font-weight: 400;
             }
             td.num {
                 font-family: var(--font-mono);
@@ -366,7 +376,7 @@
                 font-family: var(--font-mono);
                 font-size: 13px;
                 background: var(--code);
-                border-radius: 8px;
+                border-radius: 0;
                 padding: 10px 12px;
                 overflow-x: auto;
             }
@@ -382,7 +392,7 @@
                 grid-template-columns: minmax(140px, 1.3fr) repeat(7, minmax(92px, 1fr));
                 min-width: 840px;
                 border: 1px solid var(--rule);
-                border-radius: 10px;
+                border-radius: 0;
                 overflow: hidden;
             }
             .life > div {
@@ -418,7 +428,7 @@
                 font-family: var(--font-mono);
                 font-size: 11.5px;
                 padding: 1px 8px;
-                border-radius: 999px;
+                border-radius: 0;
                 border: 1px solid;
                 white-space: nowrap;
             }
@@ -454,7 +464,7 @@
             .pipe li {
                 counter-increment: step;
                 border: 1px solid var(--rule);
-                border-radius: 10px;
+                border-radius: 0;
                 padding: 10px 12px;
                 display: grid;
                 gap: 4px;
@@ -742,11 +752,11 @@
                     const tag = legal ? "" : advantage() ? " · not read" : " · illegal";
                     s += `<line class="ln wire" x1="${xlog + 30}" y1="${yy}" x2="${xgate - 11}" y2="${yy}"/>`;
                     s += `<line class="ln wire${legal ? "" : " off"}" x1="${xgate + 11}" y1="${yy}" x2="${xhead - 32}" y2="${yy}"/>`;
-                    s += `<rect class="n out" x="${xlog - 30}" y="${yy - 12}" width="60" height="24" rx="12"/>`;
+                    s += `<rect class="n out" x="${xlog - 30}" y="${yy - 12}" width="60" height="24" rx="0"/>`;
                     s += `<text class="nv" x="${xlog}" y="${yy}">${fmt(z[i])}</text>`;
-                    s += `<rect class="gate${legal ? " on" : ""}" x="${xgate - 11}" y="${yy - 11}" width="22" height="22" rx="4"/>`;
+                    s += `<rect class="gate${legal ? " on" : ""}" x="${xgate - 11}" y="${yy - 11}" width="22" height="22" rx="0"/>`;
                     s += `<text class="nv" x="${xgate}" y="${yy}">${m[i]}</text>`;
-                    s += `<rect class="n head${legal ? "" : " dim"}" x="${xhead - 32}" y="${yy - 12}" width="64" height="24" rx="12"/>`;
+                    s += `<rect class="n head${legal ? "" : " dim"}" x="${xhead - 32}" y="${yy - 12}" width="64" height="24" rx="0"/>`;
                     s += `<text class="nv${legal ? "" : " dimt"}" x="${xhead}" y="${yy}">${shown}</text>`;
                     s += `<text class="nl${legal ? " on" : ""}" x="${xhead + 42}" y="${yy}">${esc(edge)}${tag}</text>`;
                 });

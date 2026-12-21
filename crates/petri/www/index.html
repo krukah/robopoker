@@ -8,69 +8,70 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
         />
         <style>
-            /* page tokens match crates/neural/assets/networks.html; chart tokens follow the dataviz reference palette */
+            /* page and chart tokens are the krukah design system's, inlined; they match crates/neural/assets/networks.html */
             :root {
-                --bg: #f4f6f9;
-                --surface: #ffffff;
-                --fg: #18202e;
-                --muted: #5a6476;
-                --rule: #d8dee8;
-                --accent: #2f5bd3;
-                --on-accent: #ffffff;
-                --code: #edf1f7;
-                --series-1: #2a78d6;
-                --series-2: #eb6834;
-                --grid: #e8ebf0;
-                --axis: #c3c9d4;
-                --band: rgba(90, 100, 118, 0.13);
-                --good: #0ca30c;
-                --good-text: #006300;
-                --critical: #d03b3b;
-                --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
-                --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-                --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+                --bg: #fafafa;
+                --surface: #fafafa;
+                --fg: #111111;
+                --muted: #4d4d4d;
+                --rule: #d9d9d9;
+                --accent: #96590c;
+                --on-accent: #fafafa;
+                --code: #f0f0f0;
+                --series-1: #ad720d;
+                --series-2: #c65a4f;
+                --grid: #d9d9d9;
+                --axis: #a8a8a8;
+                --band: rgba(77, 77, 77, 0.13);
+                --good: #096125;
+                --good-text: #096125;
+                --critical: #892a24;
+                --font-display: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-body: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-mono: "Fragment Mono", ui-monospace, Menlo, monospace;
+                --font-prose: Newsreader, Georgia, "Times New Roman", serif;
             }
             @media (prefers-color-scheme: dark) {
                 :root:not([data-theme="light"]) {
-                    --bg: #10141c;
-                    --surface: #161b25;
-                    --fg: #e3e8f1;
-                    --muted: #98a2b5;
-                    --rule: #283041;
-                    --accent: #86a6ff;
-                    --on-accent: #0b1220;
-                    --code: #1c2330;
-                    --series-1: #3987e5;
-                    --series-2: #d95926;
-                    --grid: #222937;
-                    --axis: #3a4457;
-                    --band: rgba(152, 162, 181, 0.15);
-                    --good: #0ca30c;
-                    --good-text: #0ca30c;
-                    --critical: #e66767;
+                    --bg: #000000;
+                    --surface: #000000;
+                    --fg: #f2f2f2;
+                    --muted: #a8a8a8;
+                    --rule: #262626;
+                    --accent: #ffe0a0;
+                    --on-accent: #000000;
+                    --code: #0a0a0a;
+                    --series-1: #d6963b;
+                    --series-2: #eb8376;
+                    --grid: #262626;
+                    --axis: #3d3d3d;
+                    --band: rgba(168, 168, 168, 0.15);
+                    --good: #b1e3b7;
+                    --good-text: #b1e3b7;
+                    --critical: #fcc5bd;
                     color-scheme: dark;
                 }
             }
             :root[data-theme="dark"] {
-                --bg: #10141c;
-                --surface: #161b25;
-                --fg: #e3e8f1;
-                --muted: #98a2b5;
-                --rule: #283041;
-                --accent: #86a6ff;
-                --on-accent: #0b1220;
-                --code: #1c2330;
-                --series-1: #3987e5;
-                --series-2: #d95926;
-                --grid: #222937;
-                --axis: #3a4457;
-                --band: rgba(152, 162, 181, 0.15);
-                --good: #0ca30c;
-                --good-text: #0ca30c;
-                --critical: #e66767;
+                --bg: #000000;
+                --surface: #000000;
+                --fg: #f2f2f2;
+                --muted: #a8a8a8;
+                --rule: #262626;
+                --accent: #ffe0a0;
+                --on-accent: #000000;
+                --code: #0a0a0a;
+                --series-1: #d6963b;
+                --series-2: #eb8376;
+                --grid: #262626;
+                --axis: #3d3d3d;
+                --band: rgba(168, 168, 168, 0.15);
+                --good: #b1e3b7;
+                --good-text: #b1e3b7;
+                --critical: #fcc5bd;
                 color-scheme: dark;
             }
             * {
@@ -95,6 +96,7 @@
             h1,
             h2 {
                 font-family: var(--font-display);
+                font-weight: 400;
                 margin: 0;
                 line-height: 1.2;
                 text-wrap: balance;
@@ -106,9 +108,16 @@
                 font-size: 17px;
             }
             .lede {
+                font-family: var(--font-prose);
                 color: var(--muted);
                 max-width: 80ch;
                 margin: 6px 0 0;
+            }
+            b,
+            strong,
+            th,
+            summary {
+                font-weight: 400;
             }
             code,
             .mono {
@@ -118,12 +127,12 @@
             code {
                 background: var(--code);
                 padding: 1px 5px;
-                border-radius: 4px;
+                border-radius: 0;
             }
             .card {
                 background: var(--surface);
                 border: 1px solid var(--rule);
-                border-radius: 12px;
+                border-radius: 0;
                 padding: 16px 18px;
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
@@ -144,12 +153,12 @@
             .cap {
                 font-size: 12px;
                 color: var(--muted);
-                font-weight: 700;
+                font-weight: 400;
             }
             .seg {
                 display: inline-flex;
                 border: 1px solid var(--rule);
-                border-radius: 8px;
+                border-radius: 0;
                 overflow: hidden;
             }
             .seg button,
@@ -172,14 +181,14 @@
             }
             .btn {
                 border: 1px solid var(--rule);
-                border-radius: 8px;
+                border-radius: 0;
                 padding: 5px 14px;
             }
             .btn.primary {
                 background: var(--accent);
                 border-color: var(--accent);
                 color: var(--on-accent);
-                font-weight: 700;
+                font-weight: 400;
                 min-width: 92px;
             }
             .btn:disabled {
@@ -200,7 +209,7 @@
                 min-height: 32px;
                 padding: 4px 8px;
                 border: 1px solid var(--rule);
-                border-radius: 8px;
+                border-radius: 0;
                 background: var(--surface);
                 color: var(--fg);
             }
@@ -240,7 +249,7 @@
             .tile {
                 background: var(--surface);
                 border: 1px solid var(--rule);
-                border-radius: 12px;
+                border-radius: 0;
                 padding: 12px 14px;
                 display: grid;
                 gap: 2px;
@@ -253,7 +262,7 @@
             .tile .value {
                 font-family: var(--font-display);
                 font-size: 22px;
-                font-weight: 700;
+                font-weight: 400;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -272,6 +281,7 @@
             }
             figcaption p,
             .note {
+                font-family: var(--font-prose);
                 margin: 2px 0 0;
                 font-size: 13px;
                 color: var(--muted);
@@ -299,7 +309,7 @@
                 width: 18px;
                 height: 0;
                 border-top: 2px solid;
-                border-radius: 2px;
+                border-radius: 0;
             }
             .key.avg {
                 border-color: var(--series-1);
@@ -311,7 +321,7 @@
                 height: 10px;
                 border: 0;
                 background: var(--band);
-                border-radius: 2px;
+                border-radius: 0;
             }
             .key.star {
                 width: 10px;
@@ -319,7 +329,7 @@
                 border: 0;
                 background: var(--fg);
                 transform: rotate(45deg);
-                border-radius: 1px;
+                border-radius: 0;
             }
             .plot svg,
             .spark svg,
@@ -429,7 +439,7 @@
             }
             .group {
                 font-family: var(--font-display);
-                font-weight: 700;
+                font-weight: 400;
                 font-size: 13px;
                 padding: 12px 0 4px;
                 color: var(--muted);
@@ -469,7 +479,7 @@
             summary {
                 cursor: pointer;
                 font-family: var(--font-display);
-                font-weight: 700;
+                font-weight: 400;
             }
             .tip {
                 position: fixed;
@@ -477,10 +487,10 @@
                 pointer-events: none;
                 background: var(--surface);
                 border: 1px solid var(--rule);
-                border-radius: 8px;
+                border-radius: 0;
                 padding: 8px 10px;
                 font-size: 12.5px;
-                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
                 display: grid;
                 gap: 2px;
                 max-width: 280px;
@@ -1046,7 +1056,7 @@
                 const base = H - pad;
                 const at = ([pr, pp, ps]) => [pad + (pp + 0.5 * ps) * side, base - ps * (Math.sqrt(3) / 2) * side];
                 const pt = (p) => at(p).map((v) => v.toFixed(1)).join(",");
-                let s = `<text x="${W / 2}" y="12" text-anchor="middle" style="fill:var(--fg);font-weight:700">${r.label}</text>`;
+                let s = `<text x="${W / 2}" y="12" text-anchor="middle" style="fill:var(--fg);font-weight:400">${r.label}</text>`;
                 [0.2, 0.4, 0.6, 0.8].forEach((k) => {
                     s += `<line class="gridline" x1="${at([1 - k, 0, k])[0]}" y1="${at([1 - k, 0, k])[1]}" x2="${at([0, 1 - k, k])[0]}" y2="${at([0, 1 - k, k])[1]}"/>`;
                     s += `<line class="gridline" x1="${at([k, 1 - k, 0])[0]}" y1="${at([k, 1 - k, 0])[1]}" x2="${at([k, 0, 1 - k])[0]}" y2="${at([k, 0, 1 - k])[1]}"/>`;
@@ -1054,7 +1064,7 @@
                 });
                 s += `<polygon points="${pt([1, 0, 0])} ${pt([0, 1, 0])} ${pt([0, 0, 1])}" fill="none" class="axisline"/>`;
                 [["R", [1, 0, 0], -10, 14], ["P", [0, 1, 0], 10, 14], ["S", [0, 0, 1], 0, -8]].forEach(([label, p, dx, dy]) => {
-                    s += `<text x="${at(p)[0] + dx}" y="${at(p)[1] + dy}" text-anchor="middle" style="fill:var(--fg);font-weight:700">${label}</text>`;
+                    s += `<text x="${at(p)[0] + dx}" y="${at(p)[1] + dy}" text-anchor="middle" style="fill:var(--fg);font-weight:400">${label}</text>`;
                 });
                 const avg = run.checkpoints.map((c) => [c.epoch, c.p[i]]);
                 const cur = run.currents.slice(-240).map((c) => [c.epoch, c.p[i]]);

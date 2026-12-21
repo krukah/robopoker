@@ -3,44 +3,47 @@
 <head>
 <meta charset="utf-8">
 <title>RPS 3D Simplex Trajectory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #0a0a0a; color: #e0e0e0; font-family: 'SF Mono', 'Fira Code', monospace; display: flex; height: 100vh; overflow: hidden; }
+body { background: #000000; color: #f2f2f2; font-family: "Fragment Mono", ui-monospace, Menlo, monospace; display: flex; height: 100vh; overflow: hidden; }
 #canvas { flex: 1; position: relative; }
 #canvas canvas { display: block; width: 100% !important; height: 100% !important; }
-#panel { width: 380px; padding: 24px; border-left: 1px solid #222; overflow-y: auto; font-size: 13px; }
+#panel { width: 380px; padding: 24px; border-left: 1px solid #262626; overflow-y: auto; font-size: 13px; }
 .transport { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; }
-.transport input[type=range] { flex: 1; accent-color: #667; min-width: 80px; }
+.transport input[type=range] { flex: 1; accent-color: #ffe0a0; min-width: 80px; }
 .ctrl-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
 .ctrl-group { display: flex; flex-direction: column; gap: 3px; }
-.ctrl-label { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 0.5px; padding-left: 2px; }
-button { background: #1a1a2e; border: 1px solid #333; color: #ccc; padding: 5px 12px; cursor: pointer; font-family: inherit; font-size: 12px; border-radius: 3px; }
-button:hover { background: #2a2a4e; }
-button.active { background: #3a3a6e; border-color: #667; }
+.ctrl-label { font-size: 9px; color: #767676; text-transform: uppercase; letter-spacing: 0.5px; padding-left: 2px; }
+button { background: #000000; border: 1px solid #3d3d3d; color: #f2f2f2; padding: 5px 12px; cursor: pointer; font-family: inherit; font-size: 12px; border-radius: 0; }
+button:hover { background: #0a0a0a; }
+button.active { background: #0a0a0a; border-color: #ffe0a0; color: #ffe0a0; }
 .btn-group { display: flex; }
 .btn-group button { border-radius: 0; border-right-width: 0; padding: 5px 10px; }
-.btn-group button:first-child { border-radius: 3px 0 0 3px; }
-.btn-group button:last-child { border-radius: 0 3px 3px 0; border-right-width: 1px; }
+.btn-group button:first-child { border-radius: 0; }
+.btn-group button:last-child { border-radius: 0; border-right-width: 1px; }
 .btn-pair { display: flex; }
 .btn-pair button { border-radius: 0; border-right-width: 0; padding: 5px 10px; min-width: 44px; text-align: center; }
-.btn-pair button:first-child { border-radius: 3px 0 0 3px; }
-.btn-pair button:last-child { border-radius: 0 3px 3px 0; border-right-width: 1px; }
+.btn-pair button:first-child { border-radius: 0; }
+.btn-pair button:last-child { border-radius: 0; border-right-width: 1px; }
 .cycle-btn { min-width: 62px; text-align: center; }
-.label { color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
+.label { color: #a8a8a8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
 table { width: 100%; border-collapse: collapse; margin: 4px 0; table-layout: fixed; }
 td, th { padding: 2px 0; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: pre; }
-th { color: #555; font-weight: normal; }
-th:first-child { text-align: left; color: #666; width: 36px; }
-.p1 { color: #6699ff; }
-.p2 { color: #ff6666; }
-tr.p1-row th { color: #6699ff; }
-tr.p1-row td { color: #8ab4ff; }
-tr.p2-row th { color: #ff6666; }
-tr.p2-row td { color: #ff9999; }
-.nash { color: #44dd88; }
-#epoch { font-size: 22px; font-weight: bold; margin-bottom: 12px; letter-spacing: -0.5px; }
-.sep { border-top: 1px solid #1a1a1a; margin: 6px 0; }
-.label-3d { position: absolute; color: #888; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 14px; pointer-events: none; user-select: none; }
+th { color: #767676; font-weight: normal; }
+th:first-child { text-align: left; color: #767676; width: 36px; }
+.p1 { color: #64a9f3; }
+.p2 { color: #eb8376; }
+tr.p1-row th { color: #64a9f3; }
+tr.p1-row td { color: #b6d8ff; }
+tr.p2-row th { color: #eb8376; }
+tr.p2-row td { color: #fcc5bd; }
+.nash { color: #67bb75; }
+#epoch { font-size: 22px; font-weight: 400; margin-bottom: 12px; letter-spacing: -0.5px; }
+.sep { border-top: 1px solid #262626; margin: 6px 0; }
+.label-3d { position: absolute; color: #a8a8a8; font-family: "Fragment Mono", ui-monospace, Menlo, monospace; font-size: 14px; pointer-events: none; user-select: none; }
 </style>
 <script type="importmap">
 {
@@ -141,7 +144,7 @@ function initRenderers(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.setClearColor(0x0a0a0a);
+  renderer.setClearColor(0x000000);
   container.appendChild(renderer.domElement);
   const labelRenderer = new CSS2DRenderer();
   labelRenderer.setSize(container.clientWidth, container.clientHeight);
@@ -181,7 +184,7 @@ function buildAxes(group) {
   const ends = [new THREE.Vector3(len, 0, 0), new THREE.Vector3(0, len, 0), new THREE.Vector3(0, 0, len)];
   for (let i = 0; i < 3; i++) {
     const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), ends[i]]);
-    group.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x555555 })));
+    group.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x767676 })));
     const div = document.createElement('div');
     div.className = 'label-3d';
     div.textContent = names[i];
@@ -196,14 +199,14 @@ function buildSimplex(group) {
       new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0),
       new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)
     ]),
-    new THREE.LineBasicMaterial({ color: 0x333333 })
+    new THREE.LineBasicMaterial({ color: 0x3d3d3d })
   );
   group.add(wire);
   const fillGeo = new THREE.BufferGeometry();
   fillGeo.setAttribute('position', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1], 3));
   fillGeo.setIndex([0, 1, 2]);
   const fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({
-    color: 0x334455, transparent: true, opacity: 0.08, side: THREE.DoubleSide
+    color: 0x3d3d3d, transparent: true, opacity: 0.08, side: THREE.DoubleSide
   }));
   group.add(fill);
   return { wire, fill };
@@ -212,13 +215,13 @@ function buildNash(group) {
   const pos = new THREE.Vector3(0.4, 0.4, 0.2);
   const sphere = new THREE.Mesh(
     new THREE.SphereGeometry(0.015, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0x44dd88 })
+    new THREE.MeshBasicMaterial({ color: 0x67bb75 })
   );
   sphere.position.copy(pos);
   group.add(sphere);
   const ring = new THREE.Mesh(
     new THREE.SphereGeometry(0.025, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0x44dd88, wireframe: true, transparent: true, opacity: 0.4 })
+    new THREE.MeshBasicMaterial({ color: 0x67bb75, wireframe: true, transparent: true, opacity: 0.4 })
   );
   ring.position.copy(pos);
   group.add(ring);
@@ -272,14 +275,14 @@ function createProjectionLines(n, group) {
   p1geo.setAttribute('position', new THREE.BufferAttribute(p1pos, 3));
   p1geo.setDrawRange(0, 0);
   const p1lines = new THREE.LineSegments(p1geo, new THREE.LineBasicMaterial({
-    color: 0x6699ff, transparent: true, opacity: 0.15
+    color: 0x64a9f3, transparent: true, opacity: 0.15
   }));
   group.add(p1lines);
   const p2geo = new THREE.BufferGeometry();
   p2geo.setAttribute('position', new THREE.BufferAttribute(p2pos, 3));
   p2geo.setDrawRange(0, 0);
   const p2lines = new THREE.LineSegments(p2geo, new THREE.LineBasicMaterial({
-    color: 0xff6666, transparent: true, opacity: 0.15
+    color: 0xeb8376, transparent: true, opacity: 0.15
   }));
   group.add(p2lines);
   return {
@@ -291,10 +294,10 @@ function createProjectionLines(n, group) {
 // ═══════════════════ MARKERS ═════════════════════
 
 function createMarkers(group) {
-  const p1dot  = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16),  new THREE.MeshBasicMaterial({ color: 0x6699ff }));
-  const p2dot  = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16),  new THREE.MeshBasicMaterial({ color: 0xff6666 }));
-  const p1ring = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 16), new THREE.MeshBasicMaterial({ color: 0x6699ff, wireframe: true }));
-  const p2ring = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff6666, wireframe: true }));
+  const p1dot  = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16),  new THREE.MeshBasicMaterial({ color: 0x64a9f3 }));
+  const p2dot  = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16),  new THREE.MeshBasicMaterial({ color: 0xeb8376 }));
+  const p1ring = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 16), new THREE.MeshBasicMaterial({ color: 0x64a9f3, wireframe: true }));
+  const p2ring = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 16), new THREE.MeshBasicMaterial({ color: 0xeb8376, wireframe: true }));
   group.add(p1dot); group.add(p2dot); group.add(p1ring); group.add(p2ring);
   return { p1dot, p2dot, p1ring, p2ring };
 }
@@ -505,10 +508,10 @@ function animate(state, renderer, labelRenderer, camera, scene, controls, trails
   buildAxes(group);
   const simplex = buildSimplex(group);
   const nash    = buildNash(group);
-  const p1iter  = createTrailPoints(N, 0x6699ff, group);
-  const p2iter  = createTrailPoints(N, 0xff6666, group);
-  const p1avg   = createTrailLine(N, 0x6699ff, group);
-  const p2avg   = createTrailLine(N, 0xff6666, group);
+  const p1iter  = createTrailPoints(N, 0x64a9f3, group);
+  const p2iter  = createTrailPoints(N, 0xeb8376, group);
+  const p1avg   = createTrailLine(N, 0x64a9f3, group);
+  const p2avg   = createTrailLine(N, 0xeb8376, group);
   const proj    = createProjectionLines(N, group);
   const trails  = { p1iter, p2iter, p1avg, p2avg, proj };
   const markers = createMarkers(group);
