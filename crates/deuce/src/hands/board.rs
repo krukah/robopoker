@@ -40,12 +40,14 @@ impl Board {
     /// The board as it stood on an earlier street, in the order it was
     /// dealt. Asking for a later street than this board has reached is not
     /// an error; it yields the board as it is.
+    #[must_use]
     pub fn upto(&self, street: Street) -> Self {
         Self::from(self.cards().take(street.n_board()).collect::<Vec<Card>>().as_slice())
     }
 
     /// The board with its most recent street taken back — what undoing one
     /// deal leaves behind.
+    #[must_use]
     pub fn undeal(&self) -> Self {
         self.upto(self.street().prev())
     }
@@ -90,7 +92,9 @@ impl std::fmt::Display for Board {
 
 // SQL codec via the packed i64 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Board as i64, |b: &Board| u64::from(Hand::from(*b)) as i64, |v| Board::from(Hand::from(v as u64)));
+pokerkit::codec!(Board as i64, |b: &Board| u64::from(Hand::from(*b)).cast_signed(), |v: i64| Board::from(Hand::from(
+    v.cast_unsigned()
+)));
 
 #[cfg(test)]
 mod tests {

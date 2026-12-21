@@ -56,7 +56,7 @@ where
     fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
         match edge {
             DepthEdge::Game(e) => self.inner().cum_weight(&info.inner(), e),
-            DepthEdge::Pick(_) => 1.0 / D as Probability,
+            DepthEdge::Pick(_) => 1.0 / D.to_f32(),
         }
     }
 

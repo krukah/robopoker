@@ -90,7 +90,6 @@ tokio-postgres = { version = "0.7", features = ["with-uuid-1"] }
 async-trait    = "0.1"
 futures        = "0.3"
 reqwest        = { version = "0.12", features = ["json"] }
-anyhow         = "1"
 thiserror      = "2"
 log            = "0.4"
 serde          = { version = "1.0", features = ["derive"] }
@@ -111,7 +110,7 @@ clap           = { version = "4", features = ["derive"] }
 # The Rust house style, copied from github:krukah/lint rust/lints.toml.
 # `nix flake check` fails when these tables drift from it.
 [workspace.lints.rust]
-unsafe_code       = "forbid"
+unsafe_code       = "deny"  # a crate that needs it allows it where it's used
 async_fn_in_trait = "allow"
 
 [workspace.lints.clippy]
@@ -122,18 +121,19 @@ match_bool                         = "deny"
 print_stdout                       = "deny"
 print_stderr                       = "deny"
 dbg_macro                          = "deny"
+undocumented_unsafe_blocks         = "deny"                            # every unsafe block says why it holds: // SAFETY: …
 toplevel_ref_arg                   = "allow"
 module_inception                   = "allow"
 too_many_arguments                 = "allow"
 option_map_unit_fn                 = "allow"
-wildcard_imports                   = "allow" # house style: glob the vocabulary
-enum_glob_use                      = "allow" # house style: glob the vocabulary
-module_name_repetitions            = "allow" # one type per file names the file after the type
+wildcard_imports                   = "allow"                           # house style: glob the vocabulary
+enum_glob_use                      = "allow"                           # house style: glob the vocabulary
+module_name_repetitions            = "allow"                           # one type per file names the file after the type
 must_use_candidate                 = "allow"
-missing_errors_doc                 = "allow" # a /// is capped at five lines
-missing_panics_doc                 = "allow" # a /// is capped at five lines
-assert_is_empty                    = "allow" # house style: a bare assert!(x.is_empty()) over assert_eq!(x, [])
-similar_names                      = "allow" # house style: coupled names share a length (rows, cols)
+missing_errors_doc                 = "allow"                           # a /// is capped at five lines
+missing_panics_doc                 = "allow"                           # a /// is capped at five lines
+assert_is_empty                    = "allow"                           # house style: a bare assert!(x.is_empty()) over assert_eq!(x, [])
+similar_names                      = "allow"                           # house style: coupled names share a length (rows, cols)
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"

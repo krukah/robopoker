@@ -1,4 +1,6 @@
 use super::*;
+use crate::Notation;
+use crate::NotationError;
 use deuce::Street;
 use pokerkit::*;
 use std::hash::Hash;
@@ -52,11 +54,9 @@ impl Edge {
     pub fn regret(&self) -> (Utility, Utility) {
         let b = BiasHyperParams::get();
         match self {
-            Edge::Open(_) => (Utility::default(), b.raise()),
-            Edge::Raise(_) => (Utility::default(), b.raise()),
-            Edge::Check => (Utility::default(), b.other()),
+            Edge::Open(_) | Edge::Raise(_) => (Utility::default(), b.raise()),
+            Edge::Check | Edge::Call => (Utility::default(), b.other()),
             Edge::Shove => (Utility::default(), b.shove()),
-            Edge::Call => (Utility::default(), b.other()),
             Edge::Fold => (Utility::default(), b.folds()),
             Edge::Draw => panic!("chance edges have no learned regret"),
         }
@@ -105,7 +105,7 @@ impl Edge {
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
             Edge::Open(n) => n * B_BLIND,
-            Edge::Raise(odds) => (Utility::from(pot) * Probability::from(odds)) as Chips,
+            Edge::Raise(odds) => Numeric::chips(Utility::from(pot) * Probability::from(odds)),
             _ => 0,
         }
     }
@@ -121,13 +121,16 @@ impl From<Edge> for u8 {
             Edge::Check => 3,
             Edge::Call => 4,
             Edge::Shove => 5,
-            Edge::Open(n) => 6 + OPENS.iter().position(|&b| b == n).expect("invalid open size") as u8,
-            Edge::Raise(odds) => {
-                10 + RAISES
-                    .iter()
-                    .position(|&(n, d)| n == odds.numer() && d == odds.denom())
-                    .expect("invalid raise odds") as u8
-            }
+            Edge::Open(n) => OPENS
+                .iter()
+                .zip(6u8..)
+                .find_map(|(&b, i)| (b == n).then_some(i))
+                .expect("invalid open size"),
+            Edge::Raise(odds) => RAISES
+                .iter()
+                .zip(10u8..)
+                .find_map(|(&(n, d), i)| (n == odds.numer() && d == odds.denom()).then_some(i))
+                .expect("invalid raise odds"),
         }
     }
 }
@@ -177,7 +180,7 @@ impl From<u64> for Edge {
 }
 // SQL codec: a `BIGINT` column via the packed u64 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Edge as i64, |e: &Edge| u64::from(*e) as i64, |v| Edge::from(v as u64));
+pokerkit::codec!(Edge as i64, |e: &Edge| u64::from(*e).cast_signed(), |v: i64| Edge::from(v.cast_unsigned()));
 
 impl From<Edge> for u64 {
     fn from(edge: Edge) -> Self {
@@ -186,15 +189,17 @@ impl From<Edge> for u64 {
             Edge::Fold => 1,
             Edge::Check => 2,
             Edge::Call => 3,
-            Edge::Raise(odds) => 4 | ((odds.numer() as u64) << 3) | ((odds.denom() as u64) << 11),
+            Edge::Raise(odds) => {
+                4 | (i64::from(odds.numer()).cast_unsigned() << 3) | (i64::from(odds.denom()).cast_unsigned() << 11)
+            }
             Edge::Shove => 5,
-            Edge::Open(n) => 6 | ((n as u64) << 3),
+            Edge::Open(n) => 6 | (i64::from(n).cast_unsigned() << 3),
         }
     }
 }
 
 impl TryFrom<&str> for Edge {
-    type Error = anyhow::Error;
+    type Error = NotationError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match s {
@@ -207,18 +212,22 @@ impl TryFrom<&str> for Edge {
                 let n = s
                     .strip_suffix("bb")
                     .and_then(|x| x.parse::<Chips>().ok())
-                    .ok_or_else(|| anyhow::anyhow!("invalid bb format"))?;
+                    .ok_or_else(|| NotationError::format(Notation::Bb, s))?;
                 Ok(Edge::Open(n))
             }
             s if s.contains(':') => {
                 let (n, d) = s
                     .split_once(':')
-                    .ok_or_else(|| anyhow::anyhow!("invalid ratio format"))?;
-                let n = n.parse::<Chips>()?;
-                let d = d.parse::<Chips>()?;
+                    .ok_or_else(|| NotationError::format(Notation::Ratio, s))?;
+                let n = n
+                    .parse::<Chips>()
+                    .map_err(NotationError::number(Notation::RatioNumerator))?;
+                let d = d
+                    .parse::<Chips>()
+                    .map_err(NotationError::number(Notation::RatioDenominator))?;
                 Ok(Edge::Raise(Odds::new(n, d)))
             }
-            _ => Err(anyhow::anyhow!("invalid edge format: {s}")),
+            _ => Err(NotationError::format(Notation::Edge, s)),
         }
     }
 }

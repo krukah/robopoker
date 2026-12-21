@@ -39,7 +39,7 @@ mod tests {
                 .map(|w| turn.game::<1>().world(w))
                 .map(|i| Equilibrium::averaged_policy(self, &i, &subgame::DepthEdge::<_, 1>::Game(edge)))
                 .sum::<Probability>()
-                / WORLDS as Probability
+                / WORLDS.to_f32()
         }
     }
 
@@ -131,7 +131,6 @@ mod tests {
         let e16 = Grower::exploitability(
             &Tabular::<RpsEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(N16),
         );
-        println!("N16={e16:.4}");
         assert!(e16 < 0.03, "2^16 iters: {e16:.4} >= 0.03");
     }
     #[test]

@@ -28,7 +28,7 @@ impl<const N: usize> Phi<N> {
     /// Creates a uniform potential (log(1/n) at each element).
     pub fn uniform(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
-        let v = (1. / bins.n() as Probability).ln();
+        let v = (1. / Numeric::count(bins.n())).ln();
         bins.support().for_each(|a| phi.set(&a, v));
         phi
     }

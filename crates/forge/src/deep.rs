@@ -33,7 +33,7 @@ impl DeepSession {
     }
 
     pub fn train(mut self) {
-        tracing::info!(hyperparams = ?DeepHyperParams::get(), dir = ?self.dir(), "training deep cfr on nlhe");
+        tracing::debug!(hyperparams = ?DeepHyperParams::get(), dir = ?self.dir(), "training deep cfr on nlhe");
         while !pokerkit::Signals::interrupted() {
             self.step();
             if self.saved().elapsed() >= TrainingHyperParams::get().flush_interval() {
@@ -41,12 +41,13 @@ impl DeepSession {
             }
         }
         self.save();
-        tracing::info!(epochs = self.solver().profile().epoch(), elapsed = ?self.started().elapsed(), "deep cfr stopped");
+        tracing::debug!(epochs = self.solver().profile().epoch(), elapsed = ?self.started().elapsed(), "deep cfr stopped");
     }
 
     fn step(&mut self) {
         let start = Instant::now();
         self.solver_mut().step();
+        // lint:allow(happy-path-log) per-epoch progress of a long-running training job
         tracing::info!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), "deep cfr epoch");
     }
 
@@ -60,7 +61,7 @@ impl DeepSession {
             .save(self.dir())
             .expect("save strategy net");
         self.saved = Instant::now();
-        tracing::info!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), dir = ?self.dir(), "strategy net saved");
+        tracing::debug!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), dir = ?self.dir(), "strategy net saved");
     }
 
     fn solver(&self) -> &FullSolver {

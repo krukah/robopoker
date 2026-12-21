@@ -78,8 +78,8 @@ impl Remote {
         self.cache().lock().as_deref().map_or(0, HashMap::len)
     }
 
-    async fn ask(&self, query: &GetPolicy) -> anyhow::Result<Policy> {
-        Ok(self
+    async fn ask(&self, query: &GetPolicy) -> Result<Policy, reqwest::Error> {
+        let reply = self
             .client()
             .post(format!("{}/strategy/{}", self.api(), self.route()))
             .json(query)
@@ -87,7 +87,14 @@ impl Remote {
             .await?
             .error_for_status()?
             .json::<serde_json::Value>()
-            .await?
+            .await?;
+        Ok(Remote::accumulated(&reply))
+    }
+
+    /// The `policy.accumulated` map of a `/strategy` reply, unparseable edges dropped.
+    #[allow(clippy::cast_possible_truncation, reason = "probabilities are f32 on our side of the wire")]
+    pub fn accumulated(reply: &serde_json::Value) -> Policy {
+        reply
             .get("policy")
             .and_then(|p| p.get("accumulated"))
             .and_then(serde_json::Value::as_object)
@@ -96,7 +103,7 @@ impl Remote {
                     .filter_map(|(k, v)| Some((Edge::try_from(k.as_str()).ok()?, v.as_f64()? as Probability)))
                     .collect::<Policy>()
             })
-            .unwrap_or_default())
+            .unwrap_or_default()
     }
 }
 
@@ -128,10 +135,7 @@ impl Remote {
     /// solve against a wall-clock budget and cost about a second each, of *backend* CPU.
     #[rustfmt::skip]
     pub fn endpoint(variant: Variant) -> Option<&'static str> {
-        let Config { depth, world, dirac } = variant.config()?;
-        if dirac {
-            eprintln!("note: /strategy has no dirac route — scoring `{}` without it", variant.label());
-        }
+        let Config { depth, world, .. } = variant.config()?;
         Some(match (depth, world) {
             (false, false) => "policy",
             (true,  false) => "depth",

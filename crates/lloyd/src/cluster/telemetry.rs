@@ -82,8 +82,8 @@ impl ClusterTelemetry {
     /// Records one `cluster_size` per cluster. Empty clusters are derivable from the
     /// histogram's `le=0` bucket, so no separate gauge is emitted.
     pub(crate) fn cluster_sizes(&self, sizes: &[u64]) {
-        sizes
-            .iter()
-            .for_each(|&s| self.handles().kmeans_cluster_size().record(s, self.labels()));
+        for &s in sizes {
+            self.handles().kmeans_cluster_size().record(s, self.labels());
+        }
     }
 }

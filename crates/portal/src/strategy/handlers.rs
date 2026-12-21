@@ -1,4 +1,5 @@
 use super::StrategyAPI;
+use crate::PortalError;
 use actix_web::HttpResponse;
 use actix_web::Responder;
 use actix_web::web;
@@ -23,6 +24,11 @@ impl Handlers {
         }
     }
 
+    #[allow(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "actix-web route handlers must return a future"
+    )]
     pub async fn strategies(api: web::Data<StrategyAPI>, req: web::Json<GetPolicy>) -> impl Responder {
         match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),
@@ -51,7 +57,7 @@ impl Handlers {
     async fn solve<F, Fut>(req: web::Json<GetPolicy>, dispatch: F) -> HttpResponse
     where
         F: FnOnce(Witness) -> Fut,
-        Fut: std::future::Future<Output = anyhow::Result<ApiSolved>>,
+        Fut: std::future::Future<Output = Result<ApiSolved, PortalError>>,
     {
         match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),
@@ -62,17 +68,27 @@ impl Handlers {
         }
     }
 
+    #[allow(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "actix-web route handlers must return a future"
+    )]
     pub async fn range(api: web::Data<StrategyAPI>, req: web::Json<GetPolicy>) -> impl Responder {
-        Handlers::posterior(req, |r| api.range(r))
+        Handlers::posterior(&req, |r| api.range(r))
     }
 
+    #[allow(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "actix-web route handlers must return a future"
+    )]
     pub async fn signalled(api: web::Data<StrategyAPI>, req: web::Json<GetPolicy>) -> impl Responder {
-        Handlers::posterior(req, |r| api.signalled(r))
+        Handlers::posterior(&req, |r| api.signalled(r))
     }
 
-    fn posterior<F>(req: web::Json<GetPolicy>, compute: F) -> HttpResponse
+    fn posterior<F>(req: &GetPolicy, compute: F) -> HttpResponse
     where
-        F: FnOnce(Witness) -> anyhow::Result<ApiOpponentRange>,
+        F: FnOnce(Witness) -> Result<ApiOpponentRange, PortalError>,
     {
         match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),

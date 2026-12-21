@@ -5,9 +5,12 @@
 use kicker::Pluribus;
 use kicker::Regimen;
 use kicker::Slumbot;
+use std::io::Write;
 
-fn main() {
+fn main() -> std::io::Result<()> {
+    let ref mut out = std::io::stdout().lock();
     for regimen in [&Pluribus as &dyn Regimen, &Slumbot] {
-        println!("{}\n{}\n", regimen.digest(), regimen.config());
+        writeln!(out, "{}\n{}\n", regimen.digest(), regimen.config())?;
     }
+    Ok(())
 }

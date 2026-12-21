@@ -42,6 +42,7 @@ impl Street {
         }
     }
     /// The following street. Panics on river.
+    #[must_use]
     pub const fn next(&self) -> Self {
         match self {
             Self::Pref => Self::Flop,
@@ -51,6 +52,7 @@ impl Street {
         }
     }
     /// The preceding street. Panics on preflop.
+    #[must_use]
     pub const fn prev(&self) -> Self {
         match self {
             Self::Pref => panic!("starting"),
@@ -91,16 +93,13 @@ impl Street {
         match self {
             Self::Pref => 2,
             Self::Flop => 3,
-            Self::Turn => 1,
-            Self::Rive => 1,
+            Self::Turn | Self::Rive => 1,
         }
     }
     /// Number of abstract buckets used for this street.
     pub const fn n_abstractions(&self) -> usize {
         match self {
-            Self::Pref => self.k(),
-            Self::Flop => self.k(),
-            Self::Turn => self.k(),
+            Self::Pref | Self::Flop | Self::Turn => self.k(),
             Self::Rive => KMEANS_EQTY_CLUSTER_COUNT,
         }
     }
@@ -112,26 +111,26 @@ impl Street {
     pub const fn n_children(&self) -> usize {
         match self {
             Self::Pref => 19_600,
-            Self::Flop => 0___47,
-            Self::Turn => 0___46,
+            Self::Flop => 47,
+            Self::Turn => 46,
             Self::Rive => panic!("terminal"),
         }
     }
     /// Strategically-distinct situations after suit isomorphism.
     pub const fn n_isomorphisms(&self) -> usize {
         match self {
-            Self::Pref => 0_________169,
-            Self::Flop => 0___1_286_792,
-            Self::Turn => 0__13_960_050,
-            Self::Rive => 0_123_156_254,
+            Self::Pref => 169,
+            Self::Flop => 1_286_792,
+            Self::Turn => 13_960_050,
+            Self::Rive => 123_156_254,
         }
     }
     /// Total (hole, board) combinations without suit reduction.
     pub const fn n_observations(&self) -> usize {
         match self {
-            Self::Pref => 0_______1_326,
-            Self::Flop => 0__25_989_600,
-            Self::Turn => 0_305_377_800,
+            Self::Pref => 1_326,
+            Self::Flop => 25_989_600,
+            Self::Turn => 305_377_800,
             Self::Rive => 2_809_475_760,
         }
     }
@@ -142,27 +141,27 @@ impl Street {
     pub const fn n_children(&self) -> usize {
         match self {
             Self::Pref => 5_984,
-            Self::Flop => 0__31,
-            Self::Turn => 0__30,
+            Self::Flop => 31,
+            Self::Turn => 30,
             Self::Rive => panic!("terminal"),
         }
     }
 
     pub const fn n_isomorphisms(&self) -> usize {
         match self {
-            Self::Pref => 0__________81,
-            Self::Flop => 0_____186_696,
-            Self::Turn => 0___1_340_856,
-            Self::Rive => 0___7_723_728,
+            Self::Pref => 81,
+            Self::Flop => 186_696,
+            Self::Turn => 1_340_856,
+            Self::Rive => 7_723_728,
         }
     }
 
     pub const fn n_observations(&self) -> usize {
         match self {
-            Self::Pref => 0_________630,
-            Self::Flop => 0___3_769_920,
-            Self::Turn => 0__29_216_880,
-            Self::Rive => 0_175_301_280,
+            Self::Pref => 630,
+            Self::Flop => 3_769_920,
+            Self::Turn => 29_216_880,
+            Self::Rive => 175_301_280,
         }
     }
 }
@@ -172,7 +171,7 @@ impl Street {
     pub const fn dimension(&self) -> (usize, usize) {
         match self {
             Self::Pref => (13, 13),
-            Self::Flop => (16, 08),
+            Self::Flop => (16, 8),
             Self::Turn => (12, 12),
             Self::Rive => (10, 10),
         }

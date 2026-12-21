@@ -38,18 +38,22 @@ impl DeepHyperParams {
     }
 
     /// Each refit continues from the last net's weights instead of fresh ones, unlike the paper.
+    #[must_use]
     pub fn with_warm(self, warm: bool) -> Self {
         Self { warm, ..self }
     }
 
+    #[must_use]
     pub fn with_capacity(self, capacity: usize) -> Self {
         Self { capacity, ..self }
     }
 
+    #[must_use]
     pub fn with_network(self, width: usize, depth: usize) -> Self {
         Self { width, depth, ..self }
     }
 
+    #[must_use]
     pub fn with_fitting(self, steps: usize, batch: usize, rate: f64) -> Self {
         Self {
             steps,

@@ -1,6 +1,8 @@
 //! The game tree's shape, as the terms that define it.
 
 use super::*;
+use crate::Notation;
+use crate::NotationError;
 
 /// Every constant the game tree's shape depends on, as ordered `KEY=value` terms. Two runs may
 /// share a `blueprint_<regime>_<version>` table iff their shapes are equal; two that differ
@@ -34,6 +36,7 @@ impl Shape {
     }
     /// Appends another shape's terms — how a regime's own sizing joins the
     /// shared constants.
+    #[must_use]
     pub fn chain(self, other: Self) -> Self {
         Self(self.0.into_iter().chain(other.0).collect())
     }
@@ -93,14 +96,14 @@ impl std::fmt::Display for Shape {
 /// — one allocation per term on a single row read at startup, which buys the
 /// same type on both sides of the comparison.
 impl std::str::FromStr for Shape {
-    type Err = anyhow::Error;
+    type Err = NotationError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         s.split(';')
             .map(|term| {
                 term.split_once('=')
                     .map(|(k, v)| (&*Box::leak(k.to_string().into_boxed_str()), v.to_string()))
-                    .ok_or_else(|| anyhow::anyhow!("fingerprint term without '=': {term}"))
+                    .ok_or_else(|| NotationError::format(Notation::Fingerprint, term))
             })
             .collect::<Result<Vec<_>, _>>()
             .map(Self)

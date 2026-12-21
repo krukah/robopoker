@@ -1,6 +1,7 @@
 //! One hand against Slumbot, end to end.
 
 use crate::client::*;
+use crate::spar_error::*;
 use crate::translate::*;
 use bout::Outcome;
 use bout::Recorder;
@@ -31,7 +32,7 @@ impl<'hand> Hand<'hand> {
         client: &'hand mut Client,
         player: &mut dyn parlor::Player,
         recorder: &'hand mut Recorder,
-    ) -> anyhow::Result<Outcome> {
+    ) -> Result<Outcome, SparError> {
         let response = client.new_hand().await?;
         let hero = ParseState::pov(response.client_pos());
         let hole = ParseState::parse_hole(response.hole_cards())?;
@@ -50,7 +51,7 @@ impl<'hand> Hand<'hand> {
             hole,
             board,
         };
-        tracing::info!(
+        tracing::debug!(
             hero = if seat == 0 { "SB" } else { "BB" },
             hole = %format!("{} {}", hole.0, hole.1),
             board = %hand.show(),
@@ -73,18 +74,23 @@ impl<'hand> Hand<'hand> {
 
     /// Hero decides, we encode and send, then apply whatever came back.
     /// `Some` once the hand is over.
-    async fn act(&mut self, player: &mut dyn parlor::Player) -> anyhow::Result<Option<Outcome>> {
+    async fn act(&mut self, player: &mut dyn parlor::Player) -> Result<Option<Outcome>, SparError> {
         let Turn::Choice(seat) = self.witness().head().turn() else {
-            anyhow::bail!("slumbot left us at {:?} with no winnings", self.witness().head().turn());
+            return Err(SparError::Stalled(self.witness().head().turn()));
         };
-        anyhow::ensure!(Turn::Choice(seat) == self.hero(), "slumbot's turn but no action received");
+        if Turn::Choice(seat) != self.hero() {
+            return Err(SparError::OutOfTurn);
+        }
         let game = self.witness().head();
         let clock = std::time::Instant::now();
         let action = player.decide(self.witness()).await;
         let incr = ParseState::encode_action(action, &game);
         tracing::trace!(snapped = ?game.snap(action), raw = ?action, %incr, "hero");
-        self.recorder_mut()
-            .record(seat, game.snap(action), Some(clock.elapsed().as_millis() as i32));
+        self.recorder_mut().record(
+            seat,
+            game.snap(action),
+            Some(i32::try_from(clock.elapsed().as_millis()).unwrap_or(i32::MAX)),
+        );
         *self.witness_mut() = self.witness().try_push(game.snap(action))?;
         self.history_mut().push_str(&incr);
         let response = self.client_mut().act(&incr).await?;
@@ -105,7 +111,7 @@ impl<'hand> Hand<'hand> {
     }
 
     /// Apply the opponent's actions to the witness and the record.
-    fn villain(&mut self, actions: &[Action]) -> anyhow::Result<()> {
+    fn villain(&mut self, actions: &[Action]) -> Result<(), SparError> {
         let rival = self.rival();
         for &action in actions {
             tracing::trace!(?action, "villain");
@@ -121,8 +127,8 @@ impl<'hand> Hand<'hand> {
     /// response ahead of a fold we never saw — so an unfinished witness gets
     /// the villain's fold applied before it is written, or the recorded hand
     /// would not replay.
-    async fn settle(&mut self, seat: Position, winnings: i64) -> anyhow::Result<Outcome> {
-        tracing::info!(bb = ParseState::to_bb(winnings), board = %self.show(), "hand result");
+    async fn settle(&mut self, seat: Position, winnings: i64) -> Result<Outcome, SparError> {
+        tracing::debug!(bb = ParseState::to_bb(winnings), board = %self.show(), "hand result");
         if !self.witness().head().must_stop() {
             self.villain(&[Action::Fold])?;
         }
@@ -138,7 +144,7 @@ impl<'hand> Hand<'hand> {
     /// Rebuild the witness when the board has grown. The engine can't push a
     /// street's cards onto an existing line, so the hand is re-arranged from
     /// the deal with the choice actions replayed.
-    fn refresh(&mut self, raw: &[String]) -> anyhow::Result<()> {
+    fn refresh(&mut self, raw: &[String]) -> Result<(), SparError> {
         let fresh = ParseState::parse_board(raw)?;
         if fresh.len() > self.board().len() {
             *self.witness_mut() = Witness::try_arrange_with(

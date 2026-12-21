@@ -8,9 +8,13 @@
 mod act;
 mod new_hand;
 mod response;
+mod route;
+mod spar_error;
 pub(crate) use act::*;
 pub(crate) use new_hand::*;
 pub use response::*;
+pub use route::*;
+pub use spar_error::*;
 pub mod client;
 pub mod hand;
 pub mod session;

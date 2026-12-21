@@ -58,7 +58,7 @@ where
     /// Every update, infosets in order of first appearance, each infoset's run in batch order:
     /// a stable sort on one tag per update, rather than a `Vec` per infoset.
     pub fn grouped(&self) -> Vec<&Decisions<F>> {
-        let mut first = FxHashMap::<F, usize>::with_capacity_and_hasher(self.len(), Default::default());
+        let mut first = FxHashMap::<F, usize>::with_capacity_and_hasher(self.len(), rustc_hash::FxBuildHasher);
         let mut tagged = self
             .iter()
             .map(|update| {

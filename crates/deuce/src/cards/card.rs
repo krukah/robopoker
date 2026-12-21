@@ -1,6 +1,6 @@
 use crate::*;
 
-/// A playing card encoded as a single byte: the 52 cards map bijectively onto `0..52` as `rank
+/// A playing card encoded as a single byte: the 52 cards map bijectively onto `0..52` as `rank * 4 + suit`.
 ///
 /// Three numeric views, each for a different job: `u8` is the compact index for array lookup
 /// and serialization, `u32` splits rank and suit into bitmasks for evaluation, `u64` is one-hot
@@ -58,8 +58,8 @@ impl From<Card> for u32 {
 }
 impl From<u32> for Card {
     fn from(n: u32) -> Self {
-        let rank = Rank::from(n as u16);
-        let suit = Suit::from((n >> 13).trailing_zeros() as u8);
+        let rank = Rank::from(u16::try_from(n & 0x1FFF).expect("13 rank bits fit u16"));
+        let suit = Suit::from(u8::try_from((n >> 13).trailing_zeros()).expect("bit index < 32"));
         Self::from((rank, suit))
     }
 }
@@ -82,16 +82,18 @@ impl std::fmt::Display for Card {
 
 /// str isomorphism
 impl TryFrom<&str> for Card {
-    type Error = String;
+    type Error = CardError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        match s.trim().len() {
-            2 => {
-                let rank = Rank::try_from(&s.trim()[0..1])?;
-                let suit = Suit::try_from(&s.trim()[1..2])?;
+        let card = || CardError::Card(s.to_string());
+        let t = s.trim();
+        match (t.get(0..1), t.get(1..2), t.len()) {
+            (Some(rank), Some(suit), 2) => {
+                let rank = Rank::try_from(rank).map_err(|_| card())?;
+                let suit = Suit::try_from(suit).map_err(|_| card())?;
                 Ok(Card::from((rank, suit)))
             }
-            _ => Err("2 characters".into()),
+            _ => Err(card()),
         }
     }
 }
@@ -100,7 +102,7 @@ impl Card {
     ///
     /// Whitespace is ignored. Each card is two characters: rank then suit.
     /// Returns an error if any card fails to parse.
-    pub fn parse(s: &str) -> Result<Vec<Self>, String> {
+    pub fn parse(s: &str) -> Result<Vec<Self>, CardError> {
         s.replace(char::is_whitespace, "")
             .chars()
             .collect::<Vec<_>>()

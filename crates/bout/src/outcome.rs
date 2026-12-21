@@ -26,6 +26,7 @@ impl Outcome {
     }
 
     /// Attach the opponent's luck-adjusted score for this hand, in bb.
+    #[must_use]
     pub fn with_aivat(self, aivat: Option<f64>) -> Self {
         Self { aivat, ..self }
     }

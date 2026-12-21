@@ -45,8 +45,9 @@ impl TelemetryGuard {
         metrics::Handles::install(&global::meter("rbp"));
         if INITIALIZED.set(()).is_ok() {
             if disabled {
-                tracing::info!(service = %service, "telemetry initialized (otlp disabled)");
+                tracing::debug!(service = %service, "telemetry initialized (otlp disabled)");
             } else {
+                // lint:allow(happy-path-log) audit line: where this process ships its telemetry
                 tracing::info!(service = %service, endpoint = %endpoint, "telemetry initialized");
             }
         }

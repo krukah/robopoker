@@ -1,4 +1,6 @@
 use super::*;
+use crate::Notation;
+use crate::NotationError;
 use deuce::*;
 use pokerkit::*;
 
@@ -17,7 +19,7 @@ impl Size {
     /// Converts Size to chip amount.
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
-            Self::SPR(n, d) => (Utility::from(pot) * Utility::from(n) / Utility::from(d)) as Chips,
+            Self::SPR(n, d) => Numeric::chips(Utility::from(pot) * Utility::from(n) / Utility::from(d)),
             Self::BBs(n) => n * pokerkit::B_BLIND,
         }
     }
@@ -31,10 +33,11 @@ impl Size {
     }
     /// Returns the equivalent SPR form for backwards compatibility.
     /// BBs(n) maps to SPR(n, 1), SPR stays unchanged.
+    #[must_use]
     pub fn as_spr(self) -> Self {
         match self {
             Self::BBs(n) => Self::SPR(n, 1),
-            spr => spr,
+            spr @ Self::SPR(..) => spr,
         }
     }
     /// Translate a [`Raise`] under a [`Translation`].
@@ -55,7 +58,7 @@ impl Size {
                 raise.chips(),
                 f64::from(raise.chips()) / f64::from(pokerkit::B_BLIND),
                 bbs.iter().map(|&n| (f64::from(n), Self::BBs(n))),
-                policy,
+                *policy,
                 rng,
             ),
             Some(Grid::Postflop(idx)) => Self::translate_axis::<PotFraction, _>(
@@ -65,7 +68,7 @@ impl Size {
                     let (n, d) = RAISES[i];
                     (f64::from(n) / f64::from(d), Self::SPR(n, d))
                 }),
-                policy,
+                *policy,
                 rng,
             ),
         }
@@ -75,7 +78,7 @@ impl Size {
         chips: Chips,
         observed: f64,
         pairs: impl IntoIterator<Item = (f64, Self)>,
-        policy: &Translation,
+        policy: Translation,
         rng: &mut R,
     ) -> Translated<Self, Chips>
     where
@@ -123,13 +126,16 @@ impl From<Odds> for Size {
 impl From<Size> for u8 {
     fn from(size: Size) -> Self {
         match size {
-            Size::BBs(n) => 6 + OPENS.iter().position(|&b| b == n).expect("invalid blinds value") as u8,
-            Size::SPR(n, d) => {
-                10 + RAISES
-                    .iter()
-                    .position(|&(rn, rd)| rn == n && rd == d)
-                    .expect("invalid SPR value") as u8
-            }
+            Size::BBs(n) => OPENS
+                .iter()
+                .zip(6u8..)
+                .find_map(|(&b, i)| (b == n).then_some(i))
+                .expect("invalid blinds value"),
+            Size::SPR(n, d) => RAISES
+                .iter()
+                .zip(10u8..)
+                .find_map(|(&(rn, rd), i)| (rn == n && rd == d).then_some(i))
+                .expect("invalid SPR value"),
         }
     }
 }
@@ -149,8 +155,8 @@ impl From<u8> for Size {
 impl From<Size> for u64 {
     fn from(size: Size) -> Self {
         match size {
-            Size::BBs(n) => (1 << 19) | ((n as u64) << 3),
-            Size::SPR(n, d) => ((n as u64) << 3) | ((d as u64) << 11),
+            Size::BBs(n) => (1 << 19) | (i64::from(n).cast_unsigned() << 3),
+            Size::SPR(n, d) => (i64::from(n).cast_unsigned() << 3) | (i64::from(d).cast_unsigned() << 11),
         }
     }
 }
@@ -172,25 +178,25 @@ impl std::fmt::Display for Size {
     }
 }
 impl TryFrom<&str> for Size {
-    type Error = anyhow::Error;
+    type Error = NotationError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         if let Some(bb) = s.strip_suffix("bb") {
             return bb
                 .parse::<Chips>()
                 .map(Self::BBs)
-                .map_err(|e| anyhow::anyhow!("invalid bb format: {e}"));
+                .map_err(NotationError::number(Notation::BbSize));
         }
         if let Some((n, d)) = s.split_once(':') {
             let n = n
                 .parse::<Chips>()
-                .map_err(|e| anyhow::anyhow!("invalid SPR numerator: {e}"))?;
+                .map_err(NotationError::number(Notation::SprNumerator))?;
             let d = d
                 .parse::<Chips>()
-                .map_err(|e| anyhow::anyhow!("invalid SPR denominator: {e}"))?;
+                .map_err(NotationError::number(Notation::SprDenominator))?;
             return Ok(Self::SPR(n, d));
         }
-        Err(anyhow::anyhow!("invalid size format: {s}"))
+        Err(NotationError::format(Notation::Size, s))
     }
 }
 impl Arbitrary for Size {
@@ -215,7 +221,7 @@ mod tests {
 
     impl Size {
         fn seeded() -> SmallRng {
-            SmallRng::seed_from_u64(0xF00DCAFE)
+            SmallRng::seed_from_u64(0xF00D_CAFE)
         }
     }
 

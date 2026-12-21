@@ -63,8 +63,8 @@ impl<'emd> Sinkhorn<'emd> {
 
     /// Runs Sinkhorn iteration until convergence.
     fn sinkhorn(&mut self) {
-        for _ in 0..self.iterations() {
-            if self.relax() < self.tolerance() {
+        for _ in 0..Self::iterations() {
+            if self.relax() < Self::tolerance() {
                 break;
             }
         }
@@ -82,42 +82,42 @@ impl<'emd> Sinkhorn<'emd> {
     /// Computes updated LHS potential via Sinkhorn scaling.
     fn lhs(&self) -> Potential {
         let mut next = Potential::zeroes(self.mu());
-        self.phi()
-            .support()
-            .map(|x| (x, self.softmin(&x, self.mu(), self.psi())))
-            .inspect(|(_, d)| debug_assert!(d.is_finite(), "lhs entropy overflow"))
-            .for_each(|(x, d)| next.set(&x, d));
+        for x in self.phi().support() {
+            let d = self.softmin(x, self.mu(), self.psi());
+            debug_assert!(d.is_finite(), "lhs entropy overflow");
+            next.set(&x, d);
+        }
         next
     }
     /// Computes updated RHS potential via Sinkhorn scaling.
     fn rhs(&self) -> Potential {
         let mut next = Potential::zeroes(self.nu());
-        self.psi()
-            .support()
-            .map(|x| (x, self.softmin(&x, self.nu(), self.phi())))
-            .inspect(|(_, d)| debug_assert!(d.is_finite(), "rhs entropy overflow"))
-            .for_each(|(x, d)| next.set(&x, d));
+        for x in self.psi().support() {
+            let d = self.softmin(x, self.nu(), self.phi());
+            debug_assert!(d.is_finite(), "rhs entropy overflow");
+            next.set(&x, d);
+        }
         next
     }
     /// Computes coupling mass at (x, y) from potentials.
-    fn coupling(&self, x: &Abstraction, y: &Abstraction) -> Energy {
-        (self.phi().density(x) + self.psi().density(y) - self.regularization(x, y)).exp()
+    fn coupling(&self, x: Abstraction, y: Abstraction) -> Energy {
+        (self.phi().density(&x) + self.psi().density(&y) - self.regularization(x, y)).exp()
     }
     /// Computes log-scale potential update for one support element.
     /// Balances the marginal constraint via softmin over opposing potential.
-    fn softmin(&self, x: &Abstraction, histogram: &Histogram, potential: &Potential) -> Entropy {
-        histogram.density(x).ln()
+    fn softmin(&self, x: Abstraction, histogram: &Histogram, potential: &Potential) -> Entropy {
+        histogram.density(&x).ln()
             - potential
                 .support()
-                .map(|y| potential.density(&y) - self.regularization(x, &y))
+                .map(|y| potential.density(&y) - self.regularization(x, y))
                 .map(f32::exp)
                 .map(|e| e.max(Energy::MIN_POSITIVE))
                 .sum::<Energy>()
                 .ln()
     }
     /// Regularized cost: distance / temperature.
-    fn regularization(&self, x: &Abstraction, y: &Abstraction) -> Entropy {
-        self.metric().raw_distance(x, y) / self.temperature()
+    fn regularization(&self, x: Abstraction, y: Abstraction) -> Entropy {
+        self.metric().raw_distance(&x, &y) / Self::temperature()
     }
     /// Computes L1 change in potential (stopping criterion).
     fn delta(prev: &Potential, next: &Potential) -> Energy {
@@ -127,15 +127,15 @@ impl<'emd> Sinkhorn<'emd> {
             .sum::<Energy>()
     }
     /// Entropic regularization strength. Lower = closer to exact EMD.
-    fn temperature(&self) -> Entropy {
+    fn temperature() -> Entropy {
         crate::SinkhornHyperParams::DEFAULT.temperature()
     }
     /// Maximum iteration count before forced termination.
-    fn iterations(&self) -> usize {
+    fn iterations() -> usize {
         crate::SinkhornHyperParams::DEFAULT.iterations()
     }
     /// Convergence tolerance for early stopping.
-    fn tolerance(&self) -> Energy {
+    fn tolerance() -> Energy {
         crate::SinkhornHyperParams::DEFAULT.tolerance()
     }
     /// Sinkhorn divergence: entropic-bias-debiased EMD.
@@ -186,7 +186,7 @@ impl Coupling for Sinkhorn<'_> {
     }
 
     fn flow(&self, x: &Self::X, y: &Self::Y) -> Energy {
-        self.coupling(x, y) * self.metric().raw_distance(x, y)
+        self.coupling(**x, **y) * self.metric().raw_distance(x, y)
     }
 
     fn cost(&self) -> Energy {
@@ -234,7 +234,7 @@ mod tests {
             for i in 0..32 {
                 for j in (i + 1)..32 {
                     let pair = Pair::new(Street::Flop, i, j);
-                    let d = (((i * 7 + j * 13) % 97) + 1) as f32 / 100.0;
+                    let d = pokerkit::Numeric::count(((i * 7 + j * 13) % 97) + 1) / 100.0;
                     m.set(pair, d);
                 }
             }

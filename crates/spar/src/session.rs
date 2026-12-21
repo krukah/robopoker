@@ -2,6 +2,7 @@
 
 use crate::client::*;
 use crate::hand::*;
+use crate::spar_error::*;
 use crate::translate::*;
 use bout::Outcome;
 use bout::Recorder;
@@ -35,13 +36,15 @@ impl Rival for Session {
 
     const STACK: Chips = SLUMBOT_STACK;
 
+    type Error = SparError;
+
     fn fresh((): &Self::Auth, throttle: Throttle) -> Self {
         Self {
             client: Client::new(throttle),
         }
     }
 
-    async fn play(&mut self, player: &mut dyn parlor::Player, recorder: &mut Recorder) -> anyhow::Result<Outcome> {
+    async fn play(&mut self, player: &mut dyn parlor::Player, recorder: &mut Recorder) -> Result<Outcome, SparError> {
         Hand::play(self.client_mut(), player, recorder).await
     }
 }

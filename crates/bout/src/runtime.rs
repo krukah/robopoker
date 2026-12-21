@@ -69,7 +69,7 @@ where
 
     /// Hydrate once, then run every session to completion.
     pub async fn run(self) {
-        tracing::info!(
+        tracing::debug!(
             rival = R::ADVERSARY.service(),
             variants = %self.lineup(),
             mode = ?self.mode(),
@@ -78,7 +78,7 @@ where
         );
         let db = daybook::Pool::db().await;
         db.ensure::<daybook::Benchmark>().await;
-        let epoch = db.epochs().await as i64;
+        let epoch = i64::try_from(db.epochs().await).expect("epoch count fits in i64");
         let flagship = if self.lineup().hydrates() {
             Some(parlor::Players::hydrate_blueprint(db.clone()).await)
         } else {

@@ -1,4 +1,5 @@
 use crate::*;
+use mccfr::ToFloat;
 use pokerkit::Probability;
 
 /// A probability distribution over a game's secret space, charted on the
@@ -36,7 +37,7 @@ where
 
     /// The uniform prior over every cell.
     pub fn uniform() -> Self {
-        Self::from_raw(vec![1.0 / G::size() as Probability; G::size()])
+        Self::from_raw(vec![1.0 / G::size().to_f32(); G::size()])
     }
 
     /// Flat index of a grid cell.

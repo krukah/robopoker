@@ -1,4 +1,5 @@
 use super::*;
+use mccfr::ToFloat;
 
 /// Cell edge length.
 pub const GRAIN: f64 = 28.0;
@@ -75,8 +76,8 @@ where
     pub fn size(&self) -> (f64, f64) {
         let (cols, rows) = G::grid();
         (
-            cols as f64 * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
-            rows as f64 * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
+            cols.to_f64() * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
+            rows.to_f64() * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
         )
     }
 
@@ -105,8 +106,8 @@ where
                 }
                 let spot = G::spot() == (col, row) && self.hero();
                 let tile = Rect::new(
-                    APRON + col as f64 * (GRAIN + GUTTER),
-                    APRON + row as f64 * (GRAIN + GUTTER),
+                    APRON + col.to_f64() * (GRAIN + GUTTER),
+                    APRON + row.to_f64() * (GRAIN + GUTTER),
                     GRAIN,
                     GRAIN,
                 );

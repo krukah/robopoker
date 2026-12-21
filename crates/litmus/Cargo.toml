@@ -25,7 +25,7 @@ kicker   = { workspace = true }
 
 serde       = { version = "1", features = ["derive"] }
 serde_json  = "1"
-anyhow      = "1"
+thiserror   = { workspace = true }
 chrono      = { version = "0.4", default-features = false, features = ["clock"] }
 async-trait = "0.1"
 

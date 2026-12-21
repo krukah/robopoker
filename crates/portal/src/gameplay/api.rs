@@ -1,3 +1,4 @@
+use crate::PortalError;
 use arena::*;
 use bouncer::Member;
 use kicker::*;
@@ -36,7 +37,7 @@ impl GameplayAPI {
         stakes: Option<i16>,
         hero_human: bool,
         against_human: bool,
-    ) -> anyhow::Result<Summary> {
+    ) -> Result<Summary, PortalError> {
         let uid = ID::<Member>::from(user);
         let bots = Self::bot_uuids();
         let (rows, population) = match (hero_human, against_human, against, stakes) {
@@ -57,7 +58,7 @@ impl GameplayAPI {
             _ => (self.0.eval_pnl(uid, limit, offset).await?, self.0.eval_count(uid).await?),
         };
         Ok(Summary {
-            population: population as usize,
+            population: usize::try_from(population)?,
             ..Metrics::summarize_pnl(&rows)
         })
     }
@@ -75,7 +76,7 @@ impl GameplayAPI {
         stakes: Option<i16>,
         hero_human: bool,
         against_human: bool,
-    ) -> anyhow::Result<Vec<ID<HandRecord>>> {
+    ) -> Result<Vec<ID<HandRecord>>, PortalError> {
         Ok(match (hero_human, against_human, against, stakes) {
             (true, _, _, _) => self.0.eval_hands_human_hero(&Self::bot_uuids(), limit, offset).await?,
             (_, true, _, _) => {
@@ -103,7 +104,7 @@ impl GameplayAPI {
         stakes: Option<i16>,
         hero_human: bool,
         against_human: bool,
-    ) -> anyhow::Result<Vec<ApiRecap>> {
+    ) -> Result<Vec<ApiRecap>, PortalError> {
         let uid = ID::<Member>::from(user);
         let hands = self
             .hands(uid, limit, offset, against, stakes, hero_human, against_human)
@@ -128,7 +129,7 @@ impl GameplayAPI {
         stakes: Option<i16>,
         hero_human: bool,
         against_human: bool,
-    ) -> anyhow::Result<AivatDelta> {
+    ) -> Result<AivatDelta, PortalError> {
         let uid = ID::<Member>::from(user);
         let hands = self
             .hands(uid, limit, offset, against, stakes, hero_human, against_human)
@@ -150,7 +151,7 @@ impl GameplayAPI {
         Ok(Aivat::summarize(&summary, &results))
     }
 
-    pub async fn hand_recap(&self, id: uuid::Uuid) -> anyhow::Result<ApiRecap> {
+    pub async fn hand_recap(&self, id: uuid::Uuid) -> Result<ApiRecap, PortalError> {
         let (hand, parts, plays) = self.0.eval_bundle(ID::<HandRecord>::from(id)).await?;
         GameplayAPI::recap(&hand, &parts, &plays, 0)
     }
@@ -163,7 +164,12 @@ impl GameplayAPI {
     /// here. This used to rebuild its own witness from `parts[0]` and a board
     /// built out of order, which is two ways of saying the same thing and one
     /// of them subtly wrong.
-    fn recap(hand: &HandRecord, parts: &[Participant], plays: &[Play], seat: Position) -> anyhow::Result<ApiRecap> {
+    fn recap(
+        hand: &HandRecord,
+        parts: &[Participant],
+        plays: &[Play],
+        seat: Position,
+    ) -> Result<ApiRecap, PortalError> {
         Ok(ApiRecap {
             id: hand.id().inner(),
             pot: hand.pot(),

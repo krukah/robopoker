@@ -5,12 +5,14 @@
 
 mod cases;
 mod library;
+mod litmus_error;
 mod pipeline;
 mod report;
 mod scenarios;
 mod schema;
 pub use cases::*;
 pub use library::*;
+pub use litmus_error::*;
 pub use pipeline::*;
 pub use report::*;
 pub use scenarios::*;

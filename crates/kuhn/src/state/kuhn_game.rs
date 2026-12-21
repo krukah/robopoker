@@ -35,11 +35,10 @@ impl KuhnGame {
 
     pub(crate) fn history(&self) -> History {
         match self.node() {
-            Node::Open => History::Open,
             Node::Check => History::Check,
             Node::Bet => History::Bet,
             Node::CheckBet => History::CheckBet,
-            _ => History::Open,
+            Node::Open | Node::Start | Node::Dealt | Node::Over(_) => History::Open,
         }
     }
 
@@ -52,6 +51,7 @@ impl KuhnGame {
             .filter(move |c| !h1 || *c != self.hole()[1])
     }
 
+    #[must_use]
     pub fn with_card(mut self, actor: usize, card: Card) -> Self {
         self.hole_mut()[actor] = card;
         self
@@ -101,9 +101,8 @@ impl CfrGame for KuhnGame {
             (Node::Open, KuhnEdge::Bet)   => Node::Bet,
             (Node::Check, KuhnEdge::Check) => Node::Over(Outcome::Showdown { raised: false }),
             (Node::Check, KuhnEdge::Bet)   => Node::CheckBet,
-            (Node::Bet, KuhnEdge::Call)    => Node::Over(Outcome::Showdown { raised: true }),
+            (Node::Bet | Node::CheckBet, KuhnEdge::Call) => Node::Over(Outcome::Showdown { raised: true }),
             (Node::Bet, KuhnEdge::Fold)    => Node::Over(Outcome::Fold(1)),
-            (Node::CheckBet, KuhnEdge::Call) => Node::Over(Outcome::Showdown { raised: true }),
             (Node::CheckBet, KuhnEdge::Fold) => Node::Over(Outcome::Fold(0)),
             _ => unreachable!(),
         };

@@ -36,6 +36,7 @@ impl<const K: usize> Drift<K> {
     }
 
     /// Average centroid movement across all K clusters.
+    #[allow(clippy::cast_precision_loss, reason = "K < 256 is exact in f32")]
     pub fn mean(&self) -> Energy {
         self.0.iter().sum::<Energy>() / K as Energy
     }
@@ -45,6 +46,11 @@ impl<const K: usize> Drift<K> {
     /// algorithm is at (or near) a fixed point and further iteration is wasted work.
     pub fn frozen(&self, threshold: Energy) -> bool {
         self.max() < threshold
+    }
+
+    /// Iterates the per-cluster movements; what `&Drift` iterates.
+    pub fn iter(&self) -> std::slice::Iter<'_, Energy> {
+        self.0.iter()
     }
 
     /// Direct array view — the form `Bounds::update` consumes.

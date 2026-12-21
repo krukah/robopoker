@@ -7,8 +7,7 @@ pub struct RpsNash;
 impl RpsNash {
     pub fn policy(edge: RpsEdge) -> Probability {
         match edge {
-            RpsEdge::R => 0.4,
-            RpsEdge::P => 0.4,
+            RpsEdge::R | RpsEdge::P => 0.4,
             RpsEdge::S => 0.2,
         }
     }

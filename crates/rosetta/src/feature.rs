@@ -212,7 +212,7 @@ impl Feature {
     fn pair(obs: &Observation, rank: Rank) -> Vec<Self> {
         let hi = obs.public().max_rank().expect("board dealt");
         let lo = obs.public().min_rank().expect("board dealt");
-        let ranks = Self::ranks(obs.pocket());
+        let ranks = Self::ranks(*obs.pocket());
         if ranks[0] == ranks[1] {
             vec![Self::pocket(rank, hi, lo)]
         } else {
@@ -299,7 +299,7 @@ impl Feature {
 
     /// What hero's two cards are, and whether they both beat the board.
     fn shape(obs: &Observation) -> Vec<Self> {
-        let ranks = Self::ranks(obs.pocket());
+        let ranks = Self::ranks(*obs.pocket());
         let suited = Suit::all().iter().any(|suit| obs.pocket().of(suit).size() == 2);
         std::iter::empty::<Self>()
             .chain((ranks[0] == ranks[1]).then_some(Self::PocketPair))
@@ -315,7 +315,7 @@ impl Feature {
     /// says so. A pocket pair of aces is an overpair, not ace-high, and a
     /// hand that paired the board is named by its pair.
     fn highcard(obs: &Observation) -> Option<Self> {
-        let ranks = Self::ranks(obs.pocket());
+        let ranks = Self::ranks(*obs.pocket());
         if ranks[0] == ranks[1] || obs.pocket().ranks() & obs.public().ranks() != 0 {
             return None;
         }
@@ -332,7 +332,7 @@ impl Feature {
     /// over the board is an overpair — a made hand, not two live cards — so
     /// it is deliberately excluded.
     fn overcards(obs: &Observation) -> Option<Self> {
-        let ranks = Self::ranks(obs.pocket());
+        let ranks = Self::ranks(*obs.pocket());
         obs.public()
             .max_rank()
             .filter(|_| ranks[0] != ranks[1])
@@ -347,18 +347,18 @@ impl Feature {
             return Vec::new();
         }
         std::iter::empty::<Self>()
-            .chain(Some(Self::suited(&board)))
-            .chain(Some(Self::height(&board)))
+            .chain(Some(Self::suited(board)))
+            .chain(Some(Self::height(board)))
             .chain((board.ranks().count_ones() as usize != board.size()).then_some(Self::PairedBoard))
-            .chain(Self::tripsy(&board).then_some(Self::TripsBoard))
-            .chain(Self::connected(&board).then_some(Self::ConnectedBoard))
+            .chain(Self::tripsy(board).then_some(Self::TripsBoard))
+            .chain(Self::connected(board).then_some(Self::ConnectedBoard))
             .collect()
     }
 
     /// Three or more of one rank on the board — the texture that makes a full
     /// house ordinary and a bucket's equity say almost nothing about hero.
-    fn tripsy(board: &Hand) -> bool {
-        Vec::<Card>::from(*board)
+    fn tripsy(board: Hand) -> bool {
+        Vec::<Card>::from(board)
             .iter()
             .map(Card::rank)
             .fold(std::collections::BTreeMap::<Rank, usize>::new(), |mut counts, rank| {
@@ -371,7 +371,7 @@ impl Feature {
 
     /// Three-plus of a suit reads monotone even on the turn, where it is the
     /// same strategic object: a live one-card flush.
-    fn suited(board: &Hand) -> Self {
+    fn suited(board: Hand) -> Self {
         match Suit::all()
             .iter()
             .map(|suit| board.of(suit).size())
@@ -386,7 +386,7 @@ impl Feature {
 
     /// Height is the top board card: queen-plus is high, ten or jack is
     /// middle, nine and below is low.
-    fn height(board: &Hand) -> Self {
+    fn height(board: Hand) -> Self {
         match board.max_rank().expect("board dealt") {
             r if r >= Rank::Queen => Self::HighBoard,
             r if r >= Rank::Ten => Self::MidBoard,
@@ -395,7 +395,7 @@ impl Feature {
     }
 
     /// Three board ranks inside a five-rank window — the span a straight needs.
-    fn connected(board: &Hand) -> bool {
+    fn connected(board: Hand) -> bool {
         let ranks = Self::spread(board.ranks());
         match ranks.len() {
             0 | 1 => false,
@@ -411,7 +411,7 @@ impl Feature {
 
     /// Whether a rank mask already contains five in a row, wheel included.
     fn runs(ranks: u16) -> bool {
-        (0..9).any(|i| (ranks >> i) & 0b11111 == 0b11111) || ranks & 0b1000000001111 == 0b1000000001111
+        (0..9).any(|i| (ranks >> i) & 0b11111 == 0b11111) || ranks & 0b1_0000_0000_1111 == 0b1_0000_0000_1111
     }
 
     /// How many absent ranks would complete a straight.
@@ -428,8 +428,8 @@ impl Feature {
     }
 
     /// Hero's two ranks, ascending.
-    fn ranks(hand: &Hand) -> Vec<Rank> {
-        Vec::<Card>::from(*hand).iter().map(Card::rank).collect()
+    fn ranks(hand: Hand) -> Vec<Rank> {
+        Vec::<Card>::from(hand).iter().map(Card::rank).collect()
     }
 
     /// The hole rank that is not the paired one.

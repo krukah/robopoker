@@ -75,7 +75,7 @@ impl Room {
             }
             *self.idle_mut() = if acted { 0 } else { self.idle() + 1 };
             if self.idle() >= MAX_IDLE_HANDS {
-                tracing::info!(idle = self.idle(), "idle limit reached");
+                tracing::debug!(idle = self.idle(), "idle limit reached");
                 showdown.end_session(showdown.final_stacks(), Reason::Idle);
                 break;
             }
@@ -90,7 +90,7 @@ impl Room {
             match showdown.conclude().await {
                 Ok(next) => dealing = next,
                 Err(finished) => {
-                    tracing::info!("game over");
+                    tracing::debug!("game over");
                     finished.end_session(finished.final_stacks(), Reason::Busted);
                     break;
                 }
@@ -111,8 +111,11 @@ impl Room {
                 Turn::Choice(p) => {
                     let start = std::time::Instant::now();
                     let (action, prompt) = engine.ask(p).await;
-                    self.context_mut()
-                        .record(p, action, Some(start.elapsed().as_millis() as i32));
+                    self.context_mut().record(
+                        p,
+                        action,
+                        Some(i32::try_from(start.elapsed().as_millis()).unwrap_or(i32::MAX)),
+                    );
                     if p == 0 && !prompt.expired() {
                         acted = true;
                     }
@@ -131,7 +134,7 @@ impl Room {
     fn should_stop<T>(&self, engine: &Engine<T>) -> bool {
         (0..self.users().len())
             .filter(|pos| engine.is_disconnected(*pos))
-            .inspect(|pos| tracing::info!(seat = pos, "player disconnected"))
+            .inspect(|pos| tracing::debug!(seat = pos, "player disconnected"))
             .next()
             .is_some()
     }
@@ -200,7 +203,7 @@ impl Room {
                 .inspect_err(|e| tracing::error!(error = %e, "failed to record action"))
                 .ok();
         }
-        tracing::info!(hand = %hand.id(), "recorded hand");
+        tracing::debug!(hand = %hand.id(), "recorded hand");
     }
 }
 

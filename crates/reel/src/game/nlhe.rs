@@ -9,6 +9,7 @@ use kicker::Odds;
 use kicker::Recall;
 use kicker::Turn;
 use kicker::Witness;
+use mccfr::ToFloat;
 use pokerkit::Probability;
 
 /// The demo's chosen line: 3bb open · call, check · c-bet · call,
@@ -160,6 +161,7 @@ impl Atlas for NlheGame {
         format!("{}{}", &RANKS[hi..=hi], &RANKS[lo..=lo])
     }
 
+    #[allow(clippy::cast_possible_truncation, reason = "f64 curve math narrowed to an f32 probability")]
     fn weight(col: usize, row: usize, phase: usize, hero: bool) -> Probability {
         let strong = Nlhe::strength(row, col);
         let bar = if hero { HERO[phase] } else { VILLAIN[phase] };
@@ -250,17 +252,17 @@ impl Nlhe {
     /// ascending, shove — the same order the client tree renders.
     fn arrange(mut edges: Vec<Edge>) -> Vec<Edge> {
         edges.retain(Edge::is_choice);
-        edges.sort_by(|a, b| Nlhe::order(a).partial_cmp(&Nlhe::order(b)).expect("total order"));
+        edges.sort_by(|a, b| Nlhe::order(*a).partial_cmp(&Nlhe::order(*b)).expect("total order"));
         edges
     }
 
-    fn order(edge: &Edge) -> (u8, f32) {
+    fn order(edge: Edge) -> (u8, f32) {
         match edge {
             Edge::Fold => (0, 0.0),
             Edge::Check => (1, 0.0),
             Edge::Call => (2, 0.0),
-            Edge::Open(n) => (3, f32::from(*n)),
-            Edge::Raise(odds) => (4, Probability::from(*odds)),
+            Edge::Open(n) => (3, f32::from(n)),
+            Edge::Raise(odds) => (4, Probability::from(odds)),
             Edge::Shove => (5, 0.0),
             Edge::Draw => (6, 0.0),
         }
@@ -268,7 +270,7 @@ impl Nlhe {
 
     fn bump(center: f64, spread: f64, height: f64) -> Vec<f64> {
         (0..crate::BUCKETS)
-            .map(|k| height * (-((k as f64 / 31.0 - center).powi(2)) / (2.0 * spread * spread)).exp())
+            .map(|k| height * (-((k.to_f64() / 31.0 - center).powi(2)) / (2.0 * spread * spread)).exp())
             .collect()
     }
 
@@ -281,9 +283,9 @@ impl Nlhe {
         let hi = 14 - row.min(col);
         let lo = 14 - row.max(col);
         if row == col {
-            return 0.52 + (hi as f64 - 2.0) / 12.0 * 0.48;
+            return 0.52 + (hi.to_f64() - 2.0) / 12.0 * 0.48;
         }
-        let mut strong = (hi as f64 * 0.9 + lo as f64 * 0.55) / (14.0 * 0.9 + 13.0 * 0.55) * 0.74;
+        let mut strong = (hi.to_f64() * 0.9 + lo.to_f64() * 0.55) / (14.0 * 0.9 + 13.0 * 0.55) * 0.74;
         if col > row {
             strong += 0.06;
         }

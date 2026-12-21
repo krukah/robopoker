@@ -42,7 +42,7 @@ impl Client {
         &self.pulse
     }
 
-    fn send(&self, msg: ServerMessage) {
+    fn send(&self, msg: &ServerMessage) {
         let _ = self.tx().send(msg.to_json());
     }
 }
@@ -63,10 +63,10 @@ impl Player for Client {
                 }
                 Some(s) => match Action::try_from(s.as_str()) {
                     Err(reason) => {
-                        self.send(ServerMessage::rejected(reason, legal.clone()));
+                        self.send(&ServerMessage::rejected(&reason.to_string(), legal.clone()));
                     }
                     Ok(a) if !recall.head().is_allowed(&a) => {
-                        self.send(ServerMessage::rejected("illegal action", legal.clone()));
+                        self.send(&ServerMessage::rejected("illegal action", legal.clone()));
                     }
                     Ok(a) => return a,
                 },

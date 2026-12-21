@@ -37,7 +37,7 @@ where
     fn default_policy(&self) -> Probability {
         match self {
             Self::Game(e) => e.default_policy(),
-            Self::Pick(_) => 1.0 / D as Probability,
+            Self::Pick(_) => 1.0 / D.to_f32(),
         }
     }
 

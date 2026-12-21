@@ -35,7 +35,7 @@ impl Metric {
         } else {
             match (x.street(), y.street()) {
                 (Street::Pref, Street::Pref) | (Street::Flop, Street::Flop) | (Street::Turn, Street::Turn) => {
-                    self.lookup(x, y)
+                    self.lookup(*x, *y)
                 }
                 (Street::Rive, Street::Rive) => (Probability::from(*x) - Probability::from(*y)).abs(),
                 _ => unreachable!("mismatched streets"),
@@ -53,6 +53,10 @@ impl Measure for Metric {
     }
 }
 
+#[allow(
+    clippy::match_same_arms,
+    reason = "Flop and Turn share a table type only while their cluster counts coincide"
+)]
 impl Metric {
     /// Creates a new metric for the given street with zero distances.
     pub const fn new(street: Street) -> Self {
@@ -73,8 +77,8 @@ impl Metric {
         }
     }
     /// Looks up precomputed distance between two abstractions.
-    fn lookup(&self, x: &Abstraction, y: &Abstraction) -> Energy {
-        let pair = Pair::from((x, y));
+    fn lookup(&self, x: Abstraction, y: Abstraction) -> Energy {
+        let pair = Pair::from((&x, &y));
         match self {
             Metric::Pref(d) => d.get(pair),
             Metric::Flop(d) => d.get(pair),
@@ -128,6 +132,10 @@ impl From<std::collections::BTreeMap<Pair, Energy>> for Metric {
     }
 }
 
+#[allow(
+    clippy::match_same_arms,
+    reason = "Flop and Turn share a table type only while their cluster counts coincide"
+)]
 impl IntoIterator for Metric {
     type Item = (i32, Energy);
     type IntoIter = Box<dyn Iterator<Item = Self::Item> + Send>;

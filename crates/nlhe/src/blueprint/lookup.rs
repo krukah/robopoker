@@ -62,7 +62,7 @@ impl Lookup {
                         Decision::new(
                             NlheEdge::from(row.get::<_, Edge>("edge")),
                             Probability::from(row.get::<_, f32>("weight")),
-                            row.get::<_, i32>("visits") as u32,
+                            row.get::<_, i32>("visits").cast_unsigned(),
                             row.get::<_, f32>("payoff"),
                         )
                     })

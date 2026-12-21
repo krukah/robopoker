@@ -46,6 +46,7 @@ impl Wager {
     /// Absolute, so it carries the chips committed before the decision — which
     /// are identical in both branches of a [`crate::Duel`] and cancel out of
     /// [`crate::Duel::delta`]. Only the difference is interpretable.
+    #[allow(clippy::cast_possible_truncation, reason = "accumulated wide, reported in Utility's f32")]
     pub fn value(&self) -> Utility {
         match self.weight() {
             weight if weight > 0.0 => (self.total() / weight) as Utility,

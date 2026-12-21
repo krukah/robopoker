@@ -69,6 +69,20 @@ impl From<u8> for SPR {
     }
 }
 
+impl TryFrom<&str> for SPR {
+    type Error = crate::NotationError;
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        match s.to_ascii_lowercase().as_str() {
+            "committed" => Ok(Self::Committed),
+            "low" => Ok(Self::Low),
+            "mid" => Ok(Self::Mid),
+            "deep" => Ok(Self::Deep),
+            _ => Err(crate::NotationError::format(crate::Notation::Spr, s)),
+        }
+    }
+}
+
 impl std::fmt::Display for SPR {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

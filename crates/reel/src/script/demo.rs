@@ -29,6 +29,7 @@ where
     /// Attach the settlement. A demo whose line reaches a terminal can say
     /// how it ended; one that stops mid-hand simply doesn't, and the scene
     /// renders without a terminal column.
+    #[must_use]
     pub fn settled(self, tally: Tally) -> Self {
         Self {
             tally: Some(tally),

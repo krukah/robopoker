@@ -67,7 +67,7 @@ impl Lexicon for Client {
             .map(|row| {
                 Census::from((
                     row.get::<_, Abstraction>(0),
-                    row.get::<_, i32>(1) as usize,
+                    usize::try_from(row.get::<_, i32>(1)).expect("a census count is non-negative"),
                     row.get::<_, Probability>(2),
                     row.get::<_, Probability>(3),
                     row.get::<_, Probability>(4),

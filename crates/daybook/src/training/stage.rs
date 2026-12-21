@@ -48,7 +48,7 @@ impl Stage for Client {
 
     async fn stamp(&self, n: usize) {
         let sql = format!("UPDATE {t} SET value = $1 WHERE key = 'current'", t = epoch());
-        Measure::measure("stage.stamp", self.execute(&sql, &[&(n as i64)]))
+        Measure::measure("stage.stamp", self.execute(&sql, &[&i64::try_from(n).expect("epoch fits i64")]))
             .await
             .expect("update epoch");
     }

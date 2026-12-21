@@ -17,7 +17,7 @@ pub enum Face {
 }
 
 impl Face {
-    pub(crate) fn svg(&self) -> String {
+    pub(crate) fn svg(self) -> String {
         match self {
             Self::Text | Self::Pip => format!(r#"font-family="{TEXT}""#),
             Self::Caps => format!(r#"font-family="{TEXT}" letter-spacing="{TRACK}""#),

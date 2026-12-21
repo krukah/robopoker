@@ -13,7 +13,8 @@ pub trait Check: Send + Sync {
     async fn clustered(&self, street: Street) -> bool;
     async fn latest_snapshot(&self) -> Option<(i64, i64, i64, Option<f32>, i64, i64)>;
     async fn status(&self) {
-        fn commas(n: usize) -> String {
+        use std::fmt::Write;
+        fn commas(n: impl std::fmt::Display) -> String {
             n.to_string()
                 .as_bytes()
                 .rchunks(3)
@@ -30,36 +31,39 @@ pub trait Check: Send + Sync {
         for street in Street::all().iter().rev().copied() {
             let done = self.clustered(street).await;
             let mark = if done { "✓" } else { " " };
-            out.push_str(&format!(
+            let _ = write!(
+                out,
                 "\n│ {:?}{} │       {}       │",
                 street,
                 " ".repeat(10 - format!("{street:?}").len()),
                 mark
-            ));
+            );
         }
         out.push_str("\n├────────────┼───────────────┤");
-        out.push_str(&format!("\n│ Epoch      │ {:>13} │", commas(self.epochs().await)));
-        out.push_str(&format!("\n│ Blueprint  │ {:>13} │", commas(self.blueprint().await)));
+        let _ = write!(out, "\n│ Epoch      │ {:>13} │", commas(self.epochs().await));
+        let _ = write!(out, "\n│ Blueprint  │ {:>13} │", commas(self.blueprint().await));
         out.push_str("\n├────────────┼───────────────┤");
         let (hands, players, actions) = self.histories().await;
-        out.push_str(&format!("\n│ Hands      │ {:>13} │", commas(hands)));
-        out.push_str(&format!("\n│ Players    │ {:>13} │", commas(players)));
-        out.push_str(&format!("\n│ Actions    │ {:>13} │", commas(actions)));
+        let _ = write!(out, "\n│ Hands      │ {:>13} │", commas(hands));
+        let _ = write!(out, "\n│ Players    │ {:>13} │", commas(players));
+        let _ = write!(out, "\n│ Actions    │ {:>13} │", commas(actions));
         out.push_str("\n└────────────┴───────────────┘");
         if let Some((epoch, infos, nodes, exploit, elapsed, _stamped)) = self.latest_snapshot().await {
             out.push_str("\n┌────────────────────────────────┐");
             out.push_str("\n│ Latest Snapshot                │");
             out.push_str("\n├────────────┬───────────────────┤");
-            out.push_str(&format!("\n│ Epoch      │ {:>17} │", commas(epoch as usize)));
-            out.push_str(&format!("\n│ Infos      │ {:>17} │", commas(infos as usize)));
-            out.push_str(&format!("\n│ Nodes      │ {:>17} │", commas(nodes as usize)));
-            out.push_str(&format!(
+            let _ = write!(out, "\n│ Epoch      │ {:>17} │", commas(epoch));
+            let _ = write!(out, "\n│ Infos      │ {:>17} │", commas(infos));
+            let _ = write!(out, "\n│ Nodes      │ {:>17} │", commas(nodes));
+            let _ = write!(
+                out,
                 "\n│ Exploit    │ {:>17} │",
                 exploit.map_or_else(|| "N/A".to_string(), |e| format!("{e:.6}"))
-            ));
-            out.push_str(&format!("\n│ Elapsed    │ {:>15}s │", commas(elapsed as usize)));
+            );
+            let _ = write!(out, "\n│ Elapsed    │ {:>15}s │", commas(elapsed));
             out.push_str("\n└────────────┴───────────────────┘");
         }
+        // lint:allow(happy-path-log) the status table is this command's output
         tracing::info!("{out}");
     }
 }
@@ -72,7 +76,8 @@ impl Check for Client {
             .await
             .ok()
             .flatten()
-            .map_or(0, |r| r.get::<_, i64>(0) as usize)
+            .and_then(|r| usize::try_from(r.get::<_, i64>(0)).ok())
+            .unwrap_or(0)
     }
 
     async fn blueprint(&self) -> usize {

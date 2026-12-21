@@ -4,6 +4,7 @@ use ::kuhn::KuhnGame;
 use ::kuhn::KuhnTurn;
 use ::kuhn::Rank;
 use mccfr::CfrGame;
+use mccfr::ToFloat;
 
 /// The genericity proof: a Kuhn reel from one rigged deal and three real
 /// decisions — check · bet · call — with zero Kuhn-specific drawing code
@@ -82,7 +83,7 @@ impl Atlas for KuhnGame {
         if hero {
             f32::from(u8::from(col == 2))
         } else {
-            [1.0, 0.75, 0.75][col.min(2)] - 0.2 * phase.min(2) as pokerkit::Probability * [1.0, 0.0, -0.5][col]
+            [1.0, 0.75, 0.75][col.min(2)] - 0.2 * phase.min(2).to_f32() * [1.0, 0.0, -0.5][col]
         }
     }
 
@@ -92,10 +93,10 @@ impl Atlas for KuhnGame {
 
     /// Kuhn's one-phase story: a broad prior sharpening toward the king.
     fn curves(phase: usize) -> (Vec<f64>, Vec<f64>) {
-        let sharpen = 0.5 + 0.5 * phase.min(1) as f64;
+        let sharpen = 0.5 + 0.5 * phase.min(1).to_f64();
         let series = (0..crate::BUCKETS)
             .map(|k| {
-                let x = k as f64 / 31.0;
+                let x = k.to_f64() / 31.0;
                 (-((x - 0.5 - 0.35 * sharpen).powi(2)) / (2.0 * (0.2 - 0.1 * sharpen).powi(2))).exp()
             })
             .collect::<Vec<f64>>();

@@ -38,7 +38,7 @@ impl Cli {
         self.sessions
     }
 
-    pub(crate) fn universe(&self) -> &Universe {
-        &self.universe
+    pub(crate) fn universe(&self) -> Universe {
+        self.universe
     }
 }

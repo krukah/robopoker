@@ -40,15 +40,15 @@ impl HandIterator {
     ///
     /// See: <https://graphics.stanford.edu>/~seander/bithacks.html#NextBitPermutation
     fn permute(&self) -> u64 {
-        let  x = /* 000_100                       */ self.bits();
-        let  a = /* 000_111 <- 000_100 || 000_110 */ x | (x - 1);
-        let  b = /* 001_000 <-                    */ a + 1;
-        let  c = /* 111_000 <-                    */ !   a;
-        let  d = /* 001_000 <- 111_000 && 001_000 */ c & b;
-        let  e = /* 000_111 <-                    */ d - 1;
-        let  f = /*         << xxx                */ 1 + x.trailing_zeros();
-        let  g = /* 000_000 <-                    */ e >> f;
-        b | g
+        let bits   = /* 000_100                       */ self.bits();
+        let filled = /* 000_111 <- 000_100 || 000_110 */ bits | (bits - 1);
+        let carry  = /* 001_000 <-                    */ filled + 1;
+        let holes  = /* 111_000 <-                    */ !filled;
+        let lowest = /* 001_000 <- 111_000 && 001_000 */ holes & carry;
+        let tail   = /* 000_111 <-                    */ lowest - 1;
+        let shift  = /*         << xxx                */ 1 + bits.trailing_zeros();
+        let spill  = /* 000_000 <-                    */ tail >> shift;
+        carry | spill
     }
 
     fn look(&self) -> Hand {
@@ -155,18 +155,18 @@ mod tests {
     }
     #[test]
     fn choose_3_from_5() {
-        let mask = Hand::from(0b_________________1111_00_1).complement();
+        let mask = Hand::from(0b111_1001).complement();
         let mut iter = HandIterator::from((3, mask));
-        assert_eq!(iter.next(), Some(Hand::from(0b0011_00_1)));
-        assert_eq!(iter.next(), Some(Hand::from(0b0101_00_1)));
-        assert_eq!(iter.next(), Some(Hand::from(0b0110_00_1)));
-        assert_eq!(iter.next(), Some(Hand::from(0b0111_00_0)));
-        assert_eq!(iter.next(), Some(Hand::from(0b1001_00_1)));
-        assert_eq!(iter.next(), Some(Hand::from(0b1010_00_1)));
-        assert_eq!(iter.next(), Some(Hand::from(0b1011_00_0)));
-        assert_eq!(iter.next(), Some(Hand::from(0b1100_00_1)));
-        assert_eq!(iter.next(), Some(Hand::from(0b1101_00_0)));
-        assert_eq!(iter.next(), Some(Hand::from(0b1110_00_0)));
+        assert_eq!(iter.next(), Some(Hand::from(0b1_1001)));
+        assert_eq!(iter.next(), Some(Hand::from(0b10_1001)));
+        assert_eq!(iter.next(), Some(Hand::from(0b11_0001)));
+        assert_eq!(iter.next(), Some(Hand::from(0b11_1000)));
+        assert_eq!(iter.next(), Some(Hand::from(0b100_1001)));
+        assert_eq!(iter.next(), Some(Hand::from(0b101_0001)));
+        assert_eq!(iter.next(), Some(Hand::from(0b101_1000)));
+        assert_eq!(iter.next(), Some(Hand::from(0b110_0001)));
+        assert_eq!(iter.next(), Some(Hand::from(0b110_1000)));
+        assert_eq!(iter.next(), Some(Hand::from(0b111_0000)));
         assert!(iter.next().is_none());
     }
 }
@@ -179,6 +179,6 @@ mod tests_shortdeck {
     #[test]
     fn choose_2_shortdeck() {
         let mut iter = HandIterator::from((2, Hand::from(0)));
-        assert_eq!(iter.next(), Some(Hand::from(0b110000000000000000)));
+        assert_eq!(iter.next(), Some(Hand::from(0b11_0000_0000_0000_0000)));
     }
 }

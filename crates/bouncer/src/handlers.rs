@@ -92,6 +92,11 @@ impl Handlers {
         }
     }
 
+    #[allow(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "actix-web route handlers must return a future"
+    )]
     pub async fn me(auth: Auth) -> impl Responder {
         HttpResponse::Ok().json(UserInfo {
             id: auth.user().to_string(),

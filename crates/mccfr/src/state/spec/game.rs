@@ -13,6 +13,7 @@ pub trait CfrGame: Clone + Copy + Send + Sync {
 
     fn root() -> Self;
     fn turn(&self) -> Self::T;
+    #[must_use]
     fn apply(&self, edge: Self::E) -> Self;
     fn payoff(&self, turn: Self::T) -> Utility;
 

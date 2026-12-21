@@ -14,11 +14,11 @@ impl Replay {
         participants: &[Participant],
         plays: &[Play],
         seat: Position,
-    ) -> anyhow::Result<Recap> {
+    ) -> Result<Recap, ArenaError> {
         let participant = participants
             .iter()
             .find(|p| p.seat() == seat)
-            .ok_or_else(|| anyhow::anyhow!("seat {seat} not found"))?;
+            .ok_or(ArenaError::SeatMissing(seat))?;
         let reveals = Replay::plays_arrangement(participant.hole(), hand.board(), plays);
         let witness = plays
             .iter()
@@ -34,7 +34,6 @@ impl Replay {
             .filter(|&(pos, _, _)| pos == seat)
             .map(|(_, a, s)| (s, a))
             .collect::<Vec<(Street, Action)>>();
-        let folded = actions.iter().any(|(_, a)| matches!(a, Action::Fold));
         Ok(Recap::new(
             hand.id(),
             witness.clone(),
@@ -44,23 +43,14 @@ impl Replay {
             participant.pnl(),
             hand.pot(),
             witness.head().street(),
-            folded,
-            witness.head().is_showdown(),
-            actions
-                .iter()
-                .any(|(s, a)| *s == Street::Pref && matches!(a, Action::Call(_) | Action::Raise(_) | Action::Shove(_))),
-            actions
-                .iter()
-                .any(|(s, a)| *s == Street::Pref && matches!(a, Action::Raise(_) | Action::Shove(_))),
             actions,
         ))
     }
 
     /// Build the stacks array from participants.
-    pub fn stacks(participants: &[Participant]) -> anyhow::Result<[Chips; N]> {
+    pub fn stacks(participants: &[Participant]) -> Result<[Chips; N], ArenaError> {
         participants.iter().try_fold([0i16; N], |mut acc, p| {
-            anyhow::ensure!(p.seat() < N, "seat {} out of bounds for N={}", p.seat(), N);
-            acc[p.seat()] = p.stack();
+            *acc.get_mut(p.seat()).ok_or(ArenaError::SeatOutOfBounds(p.seat()))? = p.stack();
             Ok(acc)
         })
     }

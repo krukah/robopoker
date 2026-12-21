@@ -26,7 +26,7 @@ where
     }
 
     /// Run the full catalog: expand families, evaluate every concrete case.
-    pub async fn run(&self, scenarios: &Scenarios) -> anyhow::Result<Vec<Outcome>> {
+    pub async fn run(&self, scenarios: &Scenarios) -> Result<Vec<Outcome>, LitmusError> {
         let catalog = Catalog::new(scenarios);
         let cases = Compose::resolve(scenarios)?;
         let mut outcomes = Vec::with_capacity(cases.len());
@@ -37,18 +37,18 @@ where
     }
 
     /// Run the catalog and produce a markdown report.
-    pub async fn report(&self, scenarios: &Scenarios, api_label: &str) -> anyhow::Result<String> {
+    pub async fn report(&self, scenarios: &Scenarios, api_label: &str) -> Result<String, LitmusError> {
         let outcomes = self.run(scenarios).await?;
         let status = self.ops().status().await.ok();
         let grid_usage = self.ops().grid_usage().await.ok();
         Ok(Render::render(api_label, status.as_ref(), scenarios, &outcomes, grid_usage.as_deref()))
     }
 
-    pub async fn status(&self) -> anyhow::Result<ApiStatus> {
+    pub async fn status(&self) -> Result<ApiStatus, O::Error> {
         self.ops().status().await
     }
 
-    pub async fn grid_usage(&self) -> anyhow::Result<Vec<ApiGridUsage>> {
+    pub async fn grid_usage(&self) -> Result<Vec<ApiGridUsage>, O::Error> {
         self.ops().grid_usage().await
     }
 }

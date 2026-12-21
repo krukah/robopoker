@@ -55,6 +55,7 @@ where
         &self.raw().1
     }
     /// Creates a node handle at a different index in the same tree.
+    #[must_use]
     pub fn at(&self, index: NodeIndex) -> Node<'tree, F> {
         Self {
             index,
@@ -66,8 +67,7 @@ where
         match (self.parent(), self.incoming()) {
             (None, None) => None,
             (Some(parent), Some(incoming)) => Some((parent, incoming)),
-            (Some(_), _) => unreachable!("tree property violation"),
-            (_, Some(_)) => unreachable!("tree property violation"),
+            (Some(_), None) | (None, Some(_)) => unreachable!("tree property violation"),
         }
     }
     /// Parent node (None if this is the root).
@@ -163,6 +163,7 @@ where
 /// Leaf-to-root direction is encoded in the item type, so consumers wanting a
 /// root-to-leaf [`Descent`] sequence must collect + reverse rather than
 /// silently flipping pairs in place.
+#[allow(clippy::copy_iterator, reason = "Node is a Copy handle; walking up advances only the copy iterated")]
 impl<F> Iterator for Node<'_, F>
 where
     F: CfrInfo,

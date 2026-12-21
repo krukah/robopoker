@@ -129,7 +129,7 @@ impl Solved {
             variant = tag.label(),
             street = %street,
             iterations = self.iterations(),
-            elapsed_ms = self.elapsed().as_millis() as u64,
+            elapsed_ms = u64::try_from(self.elapsed().as_millis()).unwrap_or(u64::MAX),
             regret = f64::from(self.regret()),
             pot = i64::from(pot),
             relative = f64::from(relative),
@@ -149,8 +149,8 @@ impl Solved {
         let total = self.visits().values().map(|&v| u64::from(v)).sum::<u64>();
         tracing::info_span!("subgame.extract", variant = tag.label(), total_visits = total).in_scope(|| {
             let blend = self.blend(policy);
-            self.emit_verify(tag, policy, &blend);
-            self.emit_extraction_stats(tag, street, policy, &blend, total);
+            Self::emit_verify(tag, policy, &blend);
+            Self::emit_extraction_stats(tag, street, policy, &blend, total);
             blend
         })
     }
@@ -171,8 +171,8 @@ impl Solved {
             .map(|(e, p)| (*e, p / total))
             .collect::<BTreeMap<Edge, Probability>>();
         tracing::info_span!("subgame.extract", variant = tag.label()).in_scope(|| {
-            self.emit_verify(tag, prior, &refined);
-            self.emit_extraction_stats(
+            Self::emit_verify(tag, prior, &refined);
+            Self::emit_extraction_stats(
                 tag,
                 street,
                 prior,
@@ -185,6 +185,7 @@ impl Solved {
 
     /// Per-edge visits-weighted convex mix of `self.refined` and `blueprint`: `w(a) = v(a) /
     /// (v(a) + threshold)`, `π(a) = w·refined + (1-w)·blueprint`, then renormalised.
+    #[allow(clippy::cast_precision_loss, reason = "visit counts stay far below 2^24")]
     fn blend(&self, policy: &BTreeMap<Edge, Probability>) -> BTreeMap<Edge, Probability> {
         let threshold = SubgameHyperParams::get().visit_threshold() as Probability;
         let edges = policy
@@ -210,7 +211,7 @@ impl Solved {
     /// for a single postflop decision. Emitted at `trace!` — workspace
     /// default filter is `info,rbp=debug`, so this stays off in production
     /// until enabled with `RUST_LOG=parlor=trace`.
-    fn emit_verify(&self, tag: Tag, blueprint: &BTreeMap<Edge, Probability>, refined: &BTreeMap<Edge, Probability>) {
+    fn emit_verify(tag: Tag, blueprint: &BTreeMap<Edge, Probability>, refined: &BTreeMap<Edge, Probability>) {
         let fmt = |m: &BTreeMap<Edge, Probability>| -> String {
             m.iter()
                 .map(|(e, p)| format!("{e}={p:.3}"))
@@ -227,7 +228,6 @@ impl Solved {
 
     /// Emit `subgame_policy_deviation` (L1 distance refined↔blueprint).
     fn emit_extraction_stats(
-        &self,
         tag: Tag,
         street: Street,
         blueprint: &BTreeMap<Edge, Probability>,

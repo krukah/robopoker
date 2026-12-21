@@ -3,8 +3,14 @@
 //! ([`gameplay`]), WebSocket game hosting ([`hosting`]), and MCCFR training
 //! observability ([`training`]).
 
+mod blueprint_use;
 mod metrics_middleware;
+mod portal_error;
+mod portal_query;
+pub use blueprint_use::*;
 pub use metrics_middleware::*;
+pub use portal_error::*;
+pub use portal_query::*;
 mod server;
 pub use server::*;
 

@@ -1,6 +1,5 @@
 use crate::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// Both Deep CFR networks as [`Architecture`]s on a [`Backend`], over an [`Embedder`]: one advantage net per player, refit
 /// from scratch on its memory every time that player walks, and one strategy net fit at the end.
@@ -63,7 +62,7 @@ where
         if let Some(net) = self.strategies.as_ref() {
             self.trainer.predict(net, info).expect("strategy forward pass")
         } else {
-            let n = info.public().count() as Probability;
+            let n = info.public().count().to_f32();
             info.menu().map(|e| (e, 1. / n)).collect()
         }
     }
@@ -205,7 +204,6 @@ mod tests {
         let net = CfrNet::<RpsEmbedder>::default();
         let solver = DeepCfr::<RpsEncoder, _, ExternalSampling>::new(RpsEncoder, net).solve(1 << 12);
         let gap = RpsNash::gap(|turn, edge| solver.profile().averaged_policy(&turn, &edge));
-        println!("candle deep cfr on rps: gap = {gap:.4}");
         assert!(gap < 0.005, "off the (0.4, 0.4, 0.2) equilibrium by {gap:.4}");
     }
 
@@ -217,7 +215,6 @@ mod tests {
         let net = KuhnNet::default();
         let solver = DeepCfr::<KuhnEncoder, _, ExternalSampling>::new(KuhnEncoder, net).solve(1 << 12);
         let e = solver.exploitability();
-        println!("candle deep cfr on kuhn: exploitability = {e:.4}");
         let strays = KuhnNash::strays(|info, edge| solver.profile().averaged_policy(info, edge), 0.03);
         assert!(strays.is_empty(), "{strays:#?}");
         assert!(e < 0.015, "exploitability {e:.4} >= 0.015");

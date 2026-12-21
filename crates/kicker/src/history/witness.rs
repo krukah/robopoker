@@ -1,4 +1,5 @@
 use super::*;
+use crate::RuleError;
 use deuce::*;
 use pokerkit::*;
 use std::ops::Not;
@@ -61,6 +62,7 @@ impl Witness {
         }
     }
     /// Returns a new recall with the given perspective.
+    #[must_use]
     pub fn with_pov(&self, pov: Turn) -> Self {
         Self { pov, ..self.clone() }
     }
@@ -144,7 +146,7 @@ impl Witness {
     /// iteration order, and the original deal order is not recoverable from an
     /// [`Observation`] alone. Prefer [`try_arrange`](Self::try_arrange) when the
     /// caller has an [`Arrangement`] that preserves it.
-    pub fn try_build(pov: Turn, seen: Observation, actions: Vec<Action>) -> anyhow::Result<Self> {
+    pub fn try_build(pov: Turn, seen: Observation, actions: Vec<Action>) -> Result<Self, RuleError> {
         Self::try_arrange(pov, Arrangement::from(seen), actions)
     }
     /// [`try_build`](Self::try_build) with explicit starting stacks.
@@ -158,14 +160,14 @@ impl Witness {
         seen: Observation,
         stacks: [Chips; N],
         actions: Vec<Action>,
-    ) -> anyhow::Result<Self> {
+    ) -> Result<Self, RuleError> {
         Self::try_arrange_with(pov, Arrangement::from(seen), stacks, actions)
     }
     /// Fallible constructor from (POV, arrangement, actions).
     ///
     /// `actions` must exclude blinds and draws — `sprout` auto-inserts the
     /// [`Draw`](Action::Draw)s at street boundaries from the arrangement.
-    pub fn try_arrange(pov: Turn, reveals: Arrangement, actions: Vec<Action>) -> anyhow::Result<Self> {
+    pub fn try_arrange(pov: Turn, reveals: Arrangement, actions: Vec<Action>) -> Result<Self, RuleError> {
         Self::try_arrange_with(pov, reveals, [STACK; N], actions)
     }
     /// [`try_arrange`](Self::try_arrange) with explicit starting stacks.
@@ -174,7 +176,7 @@ impl Witness {
         reveals: Arrangement,
         stacks: [Chips; N],
         actions: Vec<Action>,
-    ) -> anyhow::Result<Self> {
+    ) -> Result<Self, RuleError> {
         actions.into_iter().try_fold(
             Self {
                 pov,
@@ -230,7 +232,9 @@ impl Witness {
     }
     /// The street based on Draw actions in the action sequence.
     pub fn drawn(&self) -> Street {
-        Street::from(self.actions().iter().copied().filter(Action::is_chance).count() as isize)
+        Street::from(
+            isize::try_from(self.actions().iter().copied().filter(Action::is_chance).count()).expect("at most 3 draws"),
+        )
     }
     /// The player perspective for this recall.
     pub fn turn(&self) -> Turn {
@@ -245,6 +249,7 @@ impl Witness {
         self.arr().observation()
     }
     /// Resets to initial state (no decisions), preserving POV and cards.
+    #[must_use]
     pub fn reset(&self) -> Self {
         Self {
             pov: self.turn(),
@@ -276,6 +281,7 @@ impl Witness {
             .next_back()
     }
     /// Truncates actions to a specific street.
+    #[must_use]
     pub fn truncate(&self, street: Street) -> Self {
         let pov = self.turn();
         let reveals = self.arr();
@@ -301,6 +307,7 @@ impl Witness {
     }
 
     /// Swaps the card arrangement, updating draw actions to match.
+    #[must_use]
     pub fn replace(&self, reveals: Arrangement) -> Self {
         let mut draws = reveals.draws();
         let actions = self
@@ -428,6 +435,7 @@ impl Witness {
 /// Action modification methods.
 impl Witness {
     /// Removes the most recent action and any trailing draws.
+    #[must_use]
     pub fn undo(&self) -> Self {
         debug_assert!(self.can_undo());
         let mut copy = self.clone();
@@ -435,13 +443,17 @@ impl Witness {
         copy.recoil()
     }
     /// Adds an action, auto-inserting draw actions when needed.
+    #[must_use]
     pub fn push(&self, action: Action) -> Self {
         self.try_push(action).expect("valid action")
     }
     /// Fallible version of [`push`](Self::push).
-    pub fn try_push(&self, action: Action) -> anyhow::Result<Self> {
+    pub fn try_push(&self, action: Action) -> Result<Self, RuleError> {
         if !self.can_push(&action) {
-            return Err(anyhow::anyhow!("illegal action {:?} at {:?}", action, self.head().turn()));
+            return Err(RuleError::Illegal {
+                action,
+                turn: self.head().turn(),
+            });
         }
         let mut copy = self.clone();
         copy.actions_mut().push(action);
@@ -452,26 +464,26 @@ impl Witness {
 /// Validation.
 impl Witness {
     /// Validates alignment and playability, returning error if invalid.
-    pub fn validate(self) -> anyhow::Result<Self> {
+    pub fn validate(self) -> Result<Self, RuleError> {
         let recall = self.sprout();
         if !recall.aligned() {
-            return Err(anyhow::anyhow!("recall is not aligned {self}"));
+            return Err(RuleError::Misaligned(Box::new(self)));
         }
         if !recall.can_play() {
-            return Err(anyhow::anyhow!("recall is not playable {self}"));
+            return Err(RuleError::Unplayable(Box::new(self)));
         }
         Ok(recall)
     }
 
     /// Validates alignment for observation-only use (e.g. the opponent
     /// range), without requiring it to be the POV's turn. See `can_observe`.
-    pub fn validate_observation(self) -> anyhow::Result<Self> {
+    pub fn validate_observation(self) -> Result<Self, RuleError> {
         let recall = self.sprout();
         if !recall.aligned() {
-            return Err(anyhow::anyhow!("recall is not aligned {self}"));
+            return Err(RuleError::Misaligned(Box::new(self)));
         }
         if !recall.can_observe() {
-            return Err(anyhow::anyhow!("recall observation is not street-consistent {self}"));
+            return Err(RuleError::Inconsistent(Box::new(self)));
         }
         Ok(recall)
     }
@@ -900,12 +912,12 @@ mod tests {
     /// Draw actions inserted by sprout match the arrangement's revealed cards
     #[test]
     fn from_street_stops_at_the_first_decision_there() {
-        Street::all().into_iter().for_each(|street| {
+        for street in Street::all() {
             let witness = Witness::from(street);
             assert_eq!(witness.head().street(), street);
             assert_eq!(witness.head().turn(), witness.turn());
             assert!(witness.actions().iter().all(|action| !matches!(action, Action::Fold)));
-        });
+        }
     }
     #[test]
     fn sprout_draws_match_arrangement() {

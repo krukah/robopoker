@@ -133,8 +133,8 @@ where
             .map(|i| self.neighbor(i).1)
             .map(|d| d * d)
             .sum::<Energy>()
-            / N as Energy)
-            .sqrt()
+            / pokerkit::Numeric::count(N))
+        .sqrt()
     }
 }
 

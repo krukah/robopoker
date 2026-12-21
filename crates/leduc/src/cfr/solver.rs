@@ -3,6 +3,7 @@
 mod tests {
     use crate::*;
     use mccfr::*;
+    use std::io::Write;
     use subgame::*;
 
     const N16: usize = 1 << 16;
@@ -85,25 +86,29 @@ mod tests {
     fn converged_solution() {
         let solver = Tabular::<LeducEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(N16);
         let profile = solver.profile();
-        println!("\n=== Opening Ranges ===");
+        let mut out = std::io::stdout().lock();
+        writeln!(out, "\n=== Opening Ranges ===").expect("stdout");
         for (info, edges) in solver.profile().encounters() {
             let s = format!("{info}");
             if s == "J|" || s == "Q|" || s == "K|" {
                 for edge in edges.keys() {
-                    println!("  {} {:>5}  avg={:.3}", s, edge, profile.averaged_policy(info, edge));
+                    writeln!(out, "  {} {:>5}  avg={:.3}", s, edge, profile.averaged_policy(info, edge))
+                        .expect("stdout");
                 }
             }
         }
-        println!("\n=== Full Solution ===");
+        writeln!(out, "\n=== Full Solution ===").expect("stdout");
         for (info, edges) in solver.profile().encounters() {
             for edge in edges.keys() {
-                println!(
+                writeln!(
+                    out,
                     "{:>22} {:>5}  avg={:.3}  inst={:.3}",
                     format!("{info}"),
                     format!("{edge}"),
                     profile.averaged_policy(info, edge),
                     profile.instant_policy(info, edge),
-                );
+                )
+                .expect("stdout");
             }
         }
     }

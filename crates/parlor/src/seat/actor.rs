@@ -62,7 +62,7 @@ impl Actor {
                     self.player_mut().notify(event).await;
                     self.act(recall).await;
                     if !self.player().alive() {
-                        tracing::info!("player disconnected");
+                        tracing::debug!("player disconnected");
                         let _ = self.sender().send((self.id(), Event::Disconnect(self.id())));
                         break;
                     }

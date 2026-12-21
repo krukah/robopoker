@@ -6,6 +6,7 @@
 //! compressed edge sequence. Concrete [`Action`]s abstract into [`Edge`]s for strategy lookup.
 mod betting;
 pub mod dto;
+mod error;
 mod history;
 mod info;
 mod rollout;
@@ -14,6 +15,7 @@ mod settle;
 mod table;
 pub use betting::*;
 pub use dto::*;
+pub use error::*;
 pub use history::*;
 pub use info::*;
 pub use rollout::*;

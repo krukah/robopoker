@@ -1,4 +1,5 @@
 use super::*;
+use mccfr::ToFloat;
 use pokerkit::Utility;
 
 /// Time steps a phase occupies at most — equal length when probes suffice.
@@ -298,7 +299,7 @@ where
             Mark::block(tile, self.paint().action(G::deed(edge)))
                 .rim(self.paint().border(), HAIR)
                 .fade(fade),
-            self.glyph(tile, &G::glyph(edge), self.paint().inverse()).fade(fade),
+            Self::glyph(tile, &G::glyph(edge), self.paint().inverse()).fade(fade),
         ]
     }
 
@@ -329,7 +330,7 @@ where
                     let across = match token.runes().len() {
                         1 => 0.5,
                         2 => [RUNE.1, RUNE.2][r],
-                        n => (r as f64 + 0.5) / n as f64,
+                        n => (r.to_f64() + 0.5) / n.to_f64(),
                     };
                     let (size, heft) = match rune.face() {
                         Face::Pip => (SUIT, 400),
@@ -351,7 +352,7 @@ where
     }
 
     /// A centered tile glyph, sized down for multi-character symbols.
-    fn glyph(&self, tile: Rect, text: &str, fill: String) -> Mark {
+    fn glyph(tile: Rect, text: &str, fill: String) -> Mark {
         let size = if text.chars().count() <= 1 { SYM.0 } else { SYM.1 };
         Mark::label(Point::new(tile.x() + CELL / 2.0, tile.y() + CELL / 2.0), text, size, fill).heft(BOLD)
     }

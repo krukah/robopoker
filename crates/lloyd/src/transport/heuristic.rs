@@ -41,7 +41,7 @@ impl Coupling for Heuristic<'_> {
         let ref mut pile = Potential::derive(self.source());
         let ref mut sink = Potential::derive(self.target());
         'cost: while pile.values().any(|v| v > 0.) {
-            'pile: for x in Potential::support(pile)
+            for x in Potential::support(pile)
                 .filter(|x| Potential::density(pile, x) > 0.)
                 .collect::<Vec<_>>()
             {
@@ -59,7 +59,6 @@ impl Coupling for Heuristic<'_> {
                         Potential::increment(pile, &x, -mass);
                         Potential::increment(sink, &y, -mass);
                         *self.plan_mut().entry(pair).or_default() += mass * distance;
-                        continue 'pile;
                     }
                 }
             }

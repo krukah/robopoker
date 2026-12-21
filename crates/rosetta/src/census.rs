@@ -44,7 +44,7 @@ impl Census {
     pub fn positions(&self, size: usize) -> Vec<i32> {
         let mut positions = rand::seq::index::sample(&mut self.rng(), self.population(), size.min(self.population()))
             .into_iter()
-            .map(|i| i as i32)
+            .map(|i| i32::try_from(i).expect("a sample index is below the i32 population it came from"))
             .collect::<Vec<i32>>();
         positions.sort_unstable();
         positions

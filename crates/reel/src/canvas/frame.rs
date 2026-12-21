@@ -1,4 +1,5 @@
 use crate::*;
+use mccfr::ToFloat;
 
 /// One rendered instant of the reel: an ordered set of pure marks. Frame
 /// equality is structural, which is what powers the no-jitter dedup (a
@@ -16,6 +17,7 @@ impl Frame {
     }
 
     /// This frame translated by (dx, dy) — for composing films on one canvas.
+    #[must_use]
     pub fn shift(self, dx: f64, dy: f64) -> Self {
         Self(self.0.into_iter().map(|mark| mark.shift(dx, dy)).collect())
     }
@@ -52,8 +54,8 @@ impl Frame {
     /// One frame's SMIL group: visible only during its slice of the loop,
     /// flipped discretely so playback never fades.
     fn blink(i: usize, n: usize, frame: &Frame) -> String {
-        let dur = n as f64 / crate::FPS as f64;
-        let (t0, t1) = (i as f64 / n as f64, (i + 1) as f64 / n as f64);
+        let dur = n.to_f64() / crate::FPS.to_f64();
+        let (t0, t1) = (i.to_f64() / n.to_f64(), (i + 1).to_f64() / n.to_f64());
         let (first, wave) = match i {
             0 => ("1", format!("values=\"1;0;0\" keyTimes=\"0;{t1:.4};1\"")),
             _ => ("0", format!("values=\"0;1;0;0\" keyTimes=\"0;{t0:.4};{t1:.4};1\"")),

@@ -5,7 +5,6 @@
 //! fit.
 
 use crate::*;
-use anyhow::bail;
 use deuce::*;
 use kicker::*;
 use pokerkit::*;
@@ -90,11 +89,14 @@ impl Trace {
     /// Ratios are what matter and they already agree — Pluribus's 50/100 blinds on
     /// 10,000 stacks and our 1/2 on 200 are both 100bb with a half-blind small —
     /// so this is a pure unit change, at a 50× loss of granularity.
-    pub fn scale(record: &Record) -> anyhow::Result<Amount> {
+    pub fn scale(record: &Record) -> Result<Amount, PhhError> {
         let big = record.blinds().iter().copied().max().unwrap_or(0);
         match big.checked_div(Amount::from(pokerkit::B_BLIND)) {
             Some(scale) if scale > 0 && scale * Amount::from(pokerkit::B_BLIND) == big => Ok(scale),
-            _ => bail!("blind {big} is not a whole multiple of the engine's {}", pokerkit::B_BLIND),
+            _ => Err(PhhError::Scale {
+                big,
+                engine: pokerkit::B_BLIND,
+            }),
         }
     }
 
@@ -102,9 +104,12 @@ impl Trace {
     ///
     /// Seat `i` in the log is position `i` in the engine, and the button is the last seat — which
     /// puts the log's small blind at `dealer + 1`, matching the engine's posting order.
-    pub fn walk<const P: usize>(record: &Record, outcome: &Outcome) -> anyhow::Result<Trace> {
+    pub fn walk<const P: usize>(record: &Record, outcome: &Outcome) -> Result<Trace, PhhError> {
         if record.n() != P {
-            bail!("record seats {} does not match engine seats {P}", record.n());
+            return Err(PhhError::Seats {
+                record: record.n(),
+                engine: P,
+            });
         }
         let scale = Trace::scale(record)?;
         let stacks = record

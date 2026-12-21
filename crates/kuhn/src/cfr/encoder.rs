@@ -34,7 +34,7 @@ impl Encoding for KuhnEncoder {
         match node.game().turn() {
             KuhnTurn::Terminal => Branches::new(node.index(), *node.game(), std::iter::empty()),
             KuhnTurn::Chance => Branches::new(node.index(), *node.game(), node.game().deals().map(KuhnEdge::Deal)),
-            _ => node.branches(),
+            KuhnTurn::Player(_) => node.branches(),
         }
     }
 }

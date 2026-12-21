@@ -1,4 +1,5 @@
 use super::*;
+use mccfr::ToFloat;
 
 /// Wedge radius.
 pub const RADIUS: f64 = 96.0;
@@ -77,9 +78,9 @@ where
     fn policy(&self, s: usize) -> Vec<f64> {
         let (layer, pick) = self.helm(s);
         let n = self.scene().menu(layer).len();
-        let lead = (LEAD.0 + LEAD.1 * s as f64).min(0.92);
+        let lead = (LEAD.0 + LEAD.1 * s.to_f64()).min(0.92);
         (0..n)
-            .map(|k| if k == pick { lead } else { (1.0 - lead) / (n - 1).max(1) as f64 })
+            .map(|k| if k == pick { lead } else { (1.0 - lead) / (n - 1).max(1).to_f64() })
             .collect()
     }
 
@@ -93,7 +94,7 @@ where
         let mut marks = Vec::new();
         let mut angle = -90.0;
         for (k, edge) in menu.iter().enumerate() {
-            let was = last.get(k).copied().unwrap_or(1.0 / menu.len() as f64);
+            let was = last.get(k).copied().unwrap_or(1.0 / menu.len().to_f64());
             let sweep = 360.0 * (was + (next[k] - was) * ramp);
             marks.push(
                 Mark::slice(pin, RADIUS, angle, (angle + sweep).min(angle + 359.9), self.paint().action(G::deed(edge)))

@@ -28,12 +28,15 @@ pub trait Rival: Send + Sized {
     /// 200 BB, which is `B_BLIND * 200` for us.
     const STACK: Chips;
 
+    /// Why a hand failed. The harness logs it and reconnects.
+    type Error: std::error::Error + Send + Sync + 'static;
+
     /// Open a transport. Also the reconnect path — the harness discards a
     /// [`Rival`] and builds another after any failed hand.
     fn fresh(auth: &Self::Auth, throttle: Throttle) -> Self;
 
     /// Play exactly one hand to completion, recording it as it goes.
-    async fn play(&mut self, player: &mut dyn Player, recorder: &mut Recorder) -> anyhow::Result<Outcome>;
+    async fn play(&mut self, player: &mut dyn Player, recorder: &mut Recorder) -> Result<Outcome, Self::Error>;
 
     /// The service's own account of how we did, as a line to log at the end of a run.
     ///

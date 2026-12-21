@@ -1,4 +1,5 @@
 use super::*;
+use crate::RuleError;
 use deuce::*;
 use pokerkit::Translated;
 use pokerkit::*;
@@ -63,11 +64,13 @@ impl<const P: usize> GameN<P> {
         game
     }
     /// Sets a specific seat's hole cards.
+    #[must_use]
     pub fn deal(mut self, position: Position, hole: Hole) -> Self {
         self.seats_mut()[position].reset_cards(hole);
         self
     }
     /// Replaces all players' hole cards with the given hand.
+    #[must_use]
     pub fn wipe(mut self, hole: Hole) -> Self {
         for seat in self.seats_mut() {
             seat.reset_cards(hole);
@@ -78,6 +81,7 @@ impl<const P: usize> GameN<P> {
     ///
     /// Seat identity is position-indexed (`Turn::Choice(i)` matches seat `i`),
     /// independent of dealer button rotation.
+    #[must_use]
     pub fn fix(mut self, hero: Turn, hole: Hole) -> Self {
         self.seats_mut()
             .iter_mut()
@@ -90,6 +94,7 @@ impl<const P: usize> GameN<P> {
     ///
     /// Used to construct subgame roots at arbitrary streets. Panics if the
     /// target has passed, or if the hand goes terminal/all-in en route.
+    #[must_use]
     pub fn ffwd(mut self, target: Street) -> Self {
         let ref mut rng = rand::rng();
         while self.street() < target {
@@ -219,18 +224,23 @@ impl<const P: usize> GameN<P> {
 /// Action validation and application.
 impl<const P: usize> GameN<P> {
     /// Applies an action mutably and returns a clone of the new state.
+    #[must_use]
     pub fn consume(&mut self, action: Action) -> Self {
         self.act(action);
         *self
     }
     /// Returns a new game state with the action applied. Panics if illegal.
+    #[must_use]
     pub fn apply(&self, action: Action) -> Self {
         self.try_apply(action).expect("valid action")
     }
     /// Fallible version of [`apply`](Self::apply).
-    pub fn try_apply(&self, action: Action) -> anyhow::Result<Self> {
+    pub fn try_apply(&self, action: Action) -> Result<Self, RuleError> {
         if !self.is_allowed(&action) {
-            return Err(anyhow::anyhow!("illegal action {:?} in state {:?}", action, self.turn()));
+            return Err(RuleError::Illegal {
+                action,
+                turn: self.turn(),
+            });
         }
         let mut child = *self;
         child.act(action);
@@ -266,6 +276,7 @@ impl<const P: usize> GameN<P> {
     /// Bypasses `is_allowed()` for server-authoritative actions where
     /// the local game state may have placeholder cards (e.g., client
     /// receives a `Draw` but its random seat cards collide with board).
+    #[must_use]
     pub fn force_apply(&self, action: Action) -> Self {
         let mut next = *self;
         next.force_act(action);
@@ -424,8 +435,7 @@ impl<const P: usize> GameN<P> {
                 *self.ticker_mut() += 1;
                 match self.actor_ref().state() {
                     State::Betting => break,
-                    State::Folding => continue,
-                    State::Shoving => continue,
+                    State::Folding | State::Shoving => {}
                 }
             }
         }
@@ -751,8 +761,7 @@ impl<const P: usize> GameN<P> {
             Action::Fold => Edge::Fold,
             Action::Check => Edge::Check,
             Action::Draw(_) => Edge::Draw,
-            Action::Call(_) => Edge::Call,
-            Action::Blind(_) => Edge::Call,
+            Action::Call(_) | Action::Blind(_) => Edge::Call,
             Action::Shove(_) => Edge::Shove,
             Action::Raise(chips) => self.snap_to_edge(chips, depth),
         }
@@ -776,8 +785,7 @@ impl<const P: usize> GameN<P> {
             Action::Fold => Translated::Snap(Edge::Fold),
             Action::Check => Translated::Snap(Edge::Check),
             Action::Draw(_) => Translated::Snap(Edge::Draw),
-            Action::Call(_) => Translated::Snap(Edge::Call),
-            Action::Blind(_) => Translated::Snap(Edge::Call),
+            Action::Call(_) | Action::Blind(_) => Translated::Snap(Edge::Call),
             Action::Shove(_) => Translated::Snap(Edge::Shove),
             Action::Raise(chips) => {
                 // depth > MAX_RAISE_REPEATS carries an empty abstract raise grid, so there is
@@ -905,9 +913,9 @@ mod tests {
     #[test]
     fn preflop_masks_match_the_trained_blueprint() {
         let open = Game::root().apply(Action::Raise(8));
-        assert_eq!(i64::from(open.choices(1)), 71487055, "facing an open: [1:1, 2:1, 3:1, !, *, F]");
+        assert_eq!(i64::from(open.choices(1)), 71_487_055, "facing an open: [1:1, 2:1, 3:1, !, *, F]");
         let bet3 = open.apply(Action::Raise(14));
-        assert_eq!(i64::from(bet3.choices(2)), 2233935, "facing a 3-bet: [1:1, 2:1, !, *, F]");
+        assert_eq!(i64::from(bet3.choices(2)), 2_233_935, "facing a 3-bet: [1:1, 2:1, !, *, F]");
     }
 
     /// dealer posts SB, non-dealer posts BB, dealer acts first after blinds
@@ -948,6 +956,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines, reason = "a scripted hand reads best as one step-by-step sequence")]
     fn history_of_checks() {
         // Blinds
         let game = Game::root();
@@ -1806,7 +1815,7 @@ mod tests {
         use rand::SeedableRng;
         use rand::rngs::SmallRng;
         let game = Game::root();
-        let ref mut rng = SmallRng::seed_from_u64(0xCAFEF00D);
+        let ref mut rng = SmallRng::seed_from_u64(0xCAFE_F00D);
         let lo = Translated::Snap(Edge::Open(3));
         let hi = Translated::Snap(Edge::Open(4));
         for trial in 0..100 {
@@ -2216,7 +2225,7 @@ mod tests {
                 .snapped();
             edges.push(edge);
             past = Subgame::saturated(Vec::<Edge>::from(past).into_iter().chain(std::iter::once(edge)));
-            game.consume(action);
+            game.act(action);
             if !game.turn().is_choice() {
                 break;
             }

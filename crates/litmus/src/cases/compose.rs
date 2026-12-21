@@ -5,7 +5,7 @@
 //! `Vec<String>`, fills `case.edge` `hand_pair` — `Vec<[String; 2]>`, fills `case.hands`
 //! (length-2)
 
-use crate::{Case, Family, Scenarios, TestKind};
+use crate::{Case, Family, LitmusError, MatrixField, Scenarios, TestKind};
 use std::collections::HashMap;
 
 /// Namespace for the compose routines.
@@ -13,7 +13,7 @@ pub struct Compose;
 
 impl Compose {
     /// Combine inline `tests` with expanded `families` into a flat list.
-    pub fn resolve(scenarios: &Scenarios) -> anyhow::Result<Vec<Case>> {
+    pub fn resolve(scenarios: &Scenarios) -> Result<Vec<Case>, LitmusError> {
         Ok(scenarios
             .tests()
             .iter()
@@ -23,14 +23,14 @@ impl Compose {
                     .families()
                     .iter()
                     .map(Compose::expand)
-                    .collect::<anyhow::Result<Vec<_>>>()?
+                    .collect::<Result<Vec<_>, LitmusError>>()?
                     .into_iter()
                     .flatten(),
             )
             .collect())
     }
 
-    fn expand(family: &Family) -> anyhow::Result<Vec<Case>> {
+    fn expand(family: &Family) -> Result<Vec<Case>, LitmusError> {
         let matrix = family.matrix();
         if matrix.is_empty() {
             // No matrix → produce a single case.
@@ -74,9 +74,9 @@ impl Compose {
         out
     }
 
-    fn instantiate(family: &Family, assignments: &HashMap<&str, &serde_json::Value>) -> anyhow::Result<Case> {
+    fn instantiate(family: &Family, assignments: &HashMap<&str, &serde_json::Value>) -> Result<Case, LitmusError> {
         if family.hands_seq().is_some() && family.histories_seq().is_some() {
-            anyhow::bail!("family `{}`: `hands_seq` and `histories_seq` are mutually exclusive", family.name_template())
+            return Err(LitmusError::Exclusive(Box::new(family.clone())));
         }
         let case = assignments.iter().try_fold(
             Case {
@@ -104,50 +104,60 @@ impl Compose {
         })
     }
 
-    fn substitute(family: &Family, case: Case, key: &str, value: &serde_json::Value) -> anyhow::Result<Case> {
-        match key {
-            "hand" => Ok(Case {
-                hand: Some(Compose::as_str(value, "hand")?),
+    fn substitute(family: &Family, case: Case, key: &str, value: &serde_json::Value) -> Result<Case, LitmusError> {
+        let field = MatrixField::parse(key).ok_or_else(|| LitmusError::MatrixKey {
+            key: key.to_string(),
+            family: Box::new(family.clone()),
+        })?;
+        match field {
+            MatrixField::Hand => Ok(Case {
+                hand: Some(Compose::as_str(value, field)?),
                 ..case
             }),
-            "hand_pair" => Ok(Case {
-                hands: Some(Compose::as_pair(value, "hand_pair")?),
+            MatrixField::HandPair => Ok(Case {
+                hands: Some(Compose::as_pair(value, field)?),
                 kind: match case.kind() {
                     TestKind::Single => TestKind::PairDiff,
                     kind => kind,
                 },
                 ..case
             }),
-            "history" => Ok(Case {
-                history: Compose::as_str(value, "history")?,
+            MatrixField::History => Ok(Case {
+                history: Compose::as_str(value, field)?,
                 ..case
             }),
-            "edge" => Ok(Case {
-                edge: Compose::as_str(value, "edge")?,
+            MatrixField::Edge => Ok(Case {
+                edge: Compose::as_str(value, field)?,
                 ..case
             }),
-            other => anyhow::bail!("unknown matrix key `{other}` in family `{}`", family.name_template()),
         }
     }
 
-    fn as_str(v: &serde_json::Value, key: &str) -> anyhow::Result<String> {
+    fn as_str(v: &serde_json::Value, field: MatrixField) -> Result<String, LitmusError> {
         v.as_str()
             .map(std::string::ToString::to_string)
-            .ok_or_else(|| anyhow::anyhow!("matrix `{key}` value must be string, got {v}"))
+            .ok_or_else(|| LitmusError::MatrixString {
+                field,
+                value: v.clone(),
+            })
     }
 
-    fn as_pair(v: &serde_json::Value, key: &str) -> anyhow::Result<Vec<String>> {
-        let arr = v
-            .as_array()
-            .ok_or_else(|| anyhow::anyhow!("matrix `{key}` value must be array of 2 strings"))?;
+    fn as_pair(v: &serde_json::Value, field: MatrixField) -> Result<Vec<String>, LitmusError> {
+        let arr = v.as_array().ok_or_else(|| LitmusError::MatrixPair {
+            field,
+            value: v.clone(),
+        })?;
         if arr.len() != 2 {
-            anyhow::bail!("matrix `{key}` value must be length 2, got {}", arr.len());
+            return Err(LitmusError::MatrixLength { field, len: arr.len() });
         }
         arr.iter()
             .map(|e| {
                 e.as_str()
                     .map(std::string::ToString::to_string)
-                    .ok_or_else(|| anyhow::anyhow!("matrix `{key}` element must be string"))
+                    .ok_or_else(|| LitmusError::MatrixElement {
+                        field,
+                        value: e.clone(),
+                    })
             })
             .collect()
     }

@@ -20,15 +20,16 @@ impl PreTraining {
     pub async fn run(client: &Arc<Client>) {
         let streets = Self::pending(client).await;
         for street in streets.iter().copied() {
+            // lint:allow(happy-path-log) per-street progress of an hours-long clustering job
             tracing::info!(%street, "beginning clustering");
-            Self::cluster(street, client).await.stream(client).await;
+            Box::pin(Box::pin(Self::cluster(street, client)).await.stream(client)).await;
         }
         if !streets.is_empty() {
             Self::index(client).await;
         }
         Self::derive::<Abstraction>(client).await;
         Self::derive::<Street>(client).await;
-        tracing::info!("vacuum analyze all tables");
+        tracing::debug!("vacuum analyze all tables");
         client.batch_execute("VACUUM ANALYZE;").await.expect("vacuum analyze");
     }
 
@@ -37,9 +38,9 @@ impl PreTraining {
     async fn cluster(street: Street, client: &Arc<Client>) -> Artifacts {
         match street {
             Street::Rive => Artifacts::from(Lookup::grow(street)),
-            Street::Turn => TurnLayer::cluster(street, client).await,
-            Street::Flop => FlopLayer::cluster(street, client).await,
-            Street::Pref => PrefLayer::cluster(street, client).await,
+            Street::Turn => Box::pin(TurnLayer::cluster(street, client)).await,
+            Street::Flop => Box::pin(FlopLayer::cluster(street, client)).await,
+            Street::Pref => Box::pin(PrefLayer::cluster(street, client)).await,
         }
     }
 
@@ -48,7 +49,7 @@ impl PreTraining {
         let mut pending = Vec::new();
         for street in Street::all().iter().rev().copied() {
             if client.clustered(street).await {
-                tracing::info!(%street, "skipping clustering");
+                tracing::debug!(%street, "skipping clustering");
             } else {
                 pending.push(street);
             }
@@ -92,14 +93,14 @@ impl PreTraining {
             .as_ref()
             .map_or(true, Vec::is_empty)
         {
-            tracing::info!(table = D::name(), "deriving table");
+            tracing::debug!(table = D::name(), "deriving table");
             client.batch_execute(&D::derives()).await.expect("derives");
-            tracing::info!(table = D::name(), "indexing table");
+            tracing::debug!(table = D::name(), "indexing table");
             client.batch_execute(D::indices()).await.expect("indices");
-            tracing::info!(table = D::name(), "freezing table");
+            tracing::debug!(table = D::name(), "freezing table");
             client.batch_execute(D::freeze()).await.expect("freeze");
         } else {
-            tracing::info!(table = D::name(), "table already derived");
+            tracing::debug!(table = D::name(), "table already derived");
         }
     }
 }

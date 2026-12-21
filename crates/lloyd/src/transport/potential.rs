@@ -22,6 +22,10 @@ pub enum Potential {
     Rive(PhiRive),
 }
 
+#[allow(
+    clippy::match_same_arms,
+    reason = "Pref and Flop share a Phi type only while their cluster counts coincide"
+)]
 impl Potential {
     /// Creates a potential with zero values on the histogram's support.
     pub fn zeroes(h: &Histogram) -> Self {

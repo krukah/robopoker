@@ -71,7 +71,7 @@ impl FullPublic {
         let pot = f32::from(self.ledger.pot());
         let call = f32::from(self.ledger.call());
         let spr = f32::from(self.ledger.effective()) / pot;
-        std::iter::once(pot / f32::from(STACK) / N as f32)
+        std::iter::once(pot / f32::from(STACK) / N.to_f32())
             .chain((0..N).map(move |offset| self.stack(offset) / f32::from(STACK)))
             .chain(std::iter::once(call / (pot + call)))
             .chain(std::iter::once(spr / (1. + spr)))

@@ -92,7 +92,7 @@ impl daybook::Row for Wire {
                 &self.weight(),
                 &self.regret(),
                 &self.payoff(),
-                &(self.visits() as i32),
+                &self.visits().cast_signed(),
             ])
             .await
             .expect("write");

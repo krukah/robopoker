@@ -43,7 +43,9 @@ impl Calibrate {
                     false => cell.observed_mut().push(node.pot_fraction()),
                 }
             });
-        cells.iter_mut().for_each(|c| c.observed_mut().sort_by(f64::total_cmp));
+        for cell in &mut cells {
+            cell.observed_mut().sort_by(f64::total_cmp);
+        }
         Calibration::new(cells)
     }
 

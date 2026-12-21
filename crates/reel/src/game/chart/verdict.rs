@@ -51,6 +51,7 @@ where
     }
 
     /// The Dirac collapse: all mass onto the highest-mass edge.
+    #[must_use]
     pub fn argmax(self) -> Self {
         let best = self
             .decisions()

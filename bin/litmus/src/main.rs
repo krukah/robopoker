@@ -4,17 +4,20 @@
 //! writes a markdown report.
 
 mod cli;
+mod cli_error;
 mod universe;
 use cli::*;
+use cli_error::*;
 use universe::*;
 
 use clap::Parser;
 use daybook::Ensure;
 use daybook::Scoreboard;
+use std::io::Write;
 use std::path::PathBuf;
 
 #[tokio::main(flavor = "multi_thread")]
-async fn main() -> anyhow::Result<()> {
+async fn main() -> Result<(), CliError> {
     let cli = Cli::parse();
     cli.universe().boot();
 
@@ -28,6 +31,7 @@ async fn main() -> anyhow::Result<()> {
 
     let outcomes = litmus.run(&scenarios).await?;
 
+    let mut err = std::io::stderr();
     let (mut pass, mut fail, mut skip, mut error) = (0, 0, 0, 0);
     for o in &outcomes {
         match o.status() {
@@ -37,7 +41,7 @@ async fn main() -> anyhow::Result<()> {
             litmus::Status::Error => error += 1,
         }
         if !matches!(o.status(), litmus::Status::Pass) {
-            eprintln!("  [{}] {}: {}", o.status().label(), o.case().name(), o.detail());
+            writeln!(err, "  [{}] {}: {}", o.status().label(), o.case().name(), o.detail())?;
         }
     }
 
@@ -51,22 +55,25 @@ async fn main() -> anyhow::Result<()> {
             std::fs::create_dir_all(parent)?;
         }
         std::fs::write(path, &report)?;
-        eprintln!("wrote {}", path.display());
+        writeln!(err, "wrote {}", path.display())?;
     } else {
-        print!("{report}");
+        write!(std::io::stdout().lock(), "{report}")?;
     }
 
-    let stamped = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("time")
-        .as_secs() as i64;
+    let stamped = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time")
+            .as_secs(),
+    )
+    .expect("seconds since the epoch fit in i64");
     let epoch = status.as_ref().map_or(0, kicker::ApiStatus::epoch);
     client.ensure::<daybook::Litmus>().await;
     client
         .record_litmus(epoch, i64::from(pass), i64::from(fail), i64::from(skip), i64::from(error), stamped)
         .await;
 
-    eprintln!("summary: {pass} pass, {fail} fail, {skip} skip, {error} error");
+    writeln!(err, "summary: {pass} pass, {fail} fail, {skip} skip, {error} error")?;
     if fail + error > 0 {
         std::process::exit(1);
     }

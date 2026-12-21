@@ -17,12 +17,12 @@ pub struct Permutation([Suit; 4]);
 impl From<&Observation> for Permutation {
     fn from(observation: &Observation) -> Self {
         let mut permutation = Suit::all();
-        let mut colex = Suit::all().map(|suit| Self::colex(observation, &suit));
+        let mut colex = Suit::all().map(|suit| Self::colex(observation, suit));
         colex.sort_by(Self::order);
         colex
             .into_iter()
             .enumerate()
-            .map(|(i, (suit, _, _))| (suit as usize, Suit::from(i as u8)))
+            .map(|(i, (suit, _, _))| (suit as usize, Suit::all()[i]))
             .for_each(|(index, value)| permutation[index] = value);
         Self(permutation)
     }
@@ -37,13 +37,16 @@ impl Permutation {
     pub fn image(&self, hand: &Hand) -> Hand {
         Suit::all()
             .iter()
-            .map(|suit| self.shift(suit, hand))
+            .map(|&suit| self.shift(suit, *hand))
             .fold(Hand::empty(), Hand::add)
     }
     /// The inverse: if `self.map(s) = t`, then `self.inverse().map(t) = s`.
+    #[must_use]
     pub fn inverse(&self) -> Self {
         let mut inv = [Suit::C; 4];
-        Suit::all().iter().for_each(|s| inv[self.map(s) as usize] = *s);
+        for s in Suit::all() {
+            inv[self.map(&s) as usize] = s;
+        }
         Self(inv)
     }
     /// Co-lexicographic ordering on suits: pocket count, board count, min
@@ -62,20 +65,20 @@ impl Permutation {
     /// Co-lexicographic order is a total ordering over subsets of cards — here
     /// Observations — applied at several scopes to break the symmetries
     /// between strategically identical Observations.
-    fn colex(observation: &Observation, suit: &Suit) -> (Suit, Hand, Hand) {
-        let pocket = observation.pocket().of(suit);
-        let public = observation.public().of(suit);
-        (*suit, pocket, public)
+    fn colex(observation: &Observation, suit: Suit) -> (Suit, Hand, Hand) {
+        let pocket = observation.pocket().of(&suit);
+        let public = observation.public().of(&suit);
+        (suit, pocket, public)
     }
     /// Filter the hand to the "old" suit, then bitshift it into the "new"
     /// suit, e.g. Full Hand -> Hearts Hand -> Spades Hand.
-    fn shift(&self, suit: &Suit, hand: &Hand) -> Hand {
-        let old = *suit;
-        let new = self.map(suit);
+    fn shift(self, suit: Suit, hand: Hand) -> Hand {
+        let old = suit;
+        let new = self.map(&suit);
         let shift = new as i8 - old as i8;
-        let cards = u64::from(*suit) & u64::from(*hand);
+        let cards = u64::from(suit) & u64::from(hand);
         if shift >= 0 {
-            Hand::from(cards << shift as u64)
+            Hand::from(cards << u64::from(shift.unsigned_abs()))
         } else {
             Hand::from(cards >> u64::from(shift.unsigned_abs()))
         }
@@ -182,8 +185,8 @@ mod tests {
     #[test]
     fn permute_complex() {
         let permutation = Permutation([Suit::D, Suit::H, Suit::C, Suit::S]);
-        let original = Hand::from(0b_1010_1010_1010_1010__0100_0100_0100_0100_u64);
-        let permuted = Hand::from(0b_1100_1100_1100_1100__0001_0001_0001_0001_u64);
+        let original = Hand::from(0b1010_1010_1010_1010_0100_0100_0100_0100_u64);
+        let permuted = Hand::from(0b1100_1100_1100_1100_0001_0001_0001_0001_u64);
         assert_eq!(permutation.image(&original), permuted);
     }
 

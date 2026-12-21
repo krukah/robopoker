@@ -76,6 +76,12 @@ impl Cell {
     }
 
     /// Quantile of the observed sizes, `q` in `[0, 1]`.
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "q in [0, 1] keeps the rank a small non-negative index"
+    )]
     pub fn quantile(&self, q: f64) -> Option<f64> {
         self.observed()
             .get(
@@ -122,7 +128,7 @@ impl Cell {
         let lo = self.anchors().iter().map(|(a, _)| *a).fold(f64::INFINITY, f64::min);
         match self.observed().len() {
             0 => 0.0,
-            n => self.observed().iter().filter(|x| test(**x, hi, lo)).count() as f64 / n as f64,
+            n => Cell::fraction(self.observed().iter().filter(|x| test(**x, hi, lo)).count(), n),
         }
     }
 
@@ -130,7 +136,7 @@ impl Cell {
     pub fn on_grid(&self) -> f64 {
         match self.observed().len() {
             0 => 0.0,
-            n => self.errors().iter().filter(|e| **e <= NEAR).count() as f64 / n as f64,
+            n => Cell::fraction(self.errors().iter().filter(|e| **e <= NEAR).count(), n),
         }
     }
 
@@ -161,10 +167,14 @@ impl Cell {
             .zip(counts)
             .map(|((_, label), count)| match self.observed().len() {
                 0 => (label.as_str(), 0.0),
-                n => (label.as_str(), count as f64 / n as f64),
+                n => (label.as_str(), Cell::fraction(count, n)),
             })
             .collect()
     }
-}
 
-impl Cell {}
+    /// `count` out of `n` as a share.
+    #[allow(clippy::cast_precision_loss, reason = "raise counts stay far below 2^52")]
+    fn fraction(count: usize, n: usize) -> f64 {
+        count as f64 / n as f64
+    }
+}

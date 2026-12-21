@@ -7,14 +7,16 @@
 //! at engine chip scale. Chip amounts round, so only whose-turn-it-is, action legality, and
 //! street boundaries are asserted.
 
+use crate::cli_error::CliError;
 use crate::render::Table;
 use phh::Record;
+use std::io::Write;
 
 /// Namespace for the conform routines.
 pub(crate) struct Conform;
 
 impl Conform {
-    pub fn run(records: &[Record]) -> anyhow::Result<()> {
+    pub fn run(records: &[Record]) -> Result<(), CliError> {
         let mut settled = 0usize;
         let mut ordered = 0usize;
         let mut walked = 0usize;
@@ -69,7 +71,51 @@ impl Conform {
             }
         }
         let n = records.len();
-        println!("## Conformance\n");
+        let mut out = std::io::stdout().lock();
+        Conform::summary(&mut out, n, settled, ordered, walked)?;
+        writeln!(
+            out,
+            "\n{} decision nodes walked through GameN<6>; {} raises rounded to engine chip scale ({}).",
+            Table::commas(decisions),
+            Table::commas(coerced),
+            Table::pct(coerced, decisions)
+        )?;
+        writeln!(out, "{} hands settled a pot that split onto a half chip.", Table::commas(split))?;
+        for line in failures.iter().take(5) {
+            writeln!(out, "  settlement: {line}")?;
+        }
+        if failures.len() > 5 {
+            writeln!(out, "  ... and {} more settlement failures", failures.len() - 5)?;
+        }
+        for line in &structural {
+            writeln!(out, "  structure: {line}")?;
+        }
+        writeln!(out, "\n## Census — how much of this corpus our heads-up tree can reach\n")?;
+        let mut table = Table::new(&["shape", "hands", "share"], &[16, 8, 8]);
+        for (label, count) in &census {
+            table.push(vec![(*label).to_string(), Table::commas(*count), Table::pct(*count, n)]);
+        }
+        write!(out, "{table}")?;
+        let reducible = census.get("heads-up").copied().unwrap_or(0);
+        writeln!(out, "\n## Dead money in the {} reducible pots\n", Table::commas(reducible))?;
+        let mut table = Table::new(&["dead chips", "hands", "share"], &[12, 8, 8]);
+        for (chips, count) in dead.iter().filter(|(_, c)| **c >= reducible / 100) {
+            table.push(vec![chips.to_string(), Table::commas(*count), Table::pct(*count, reducible)]);
+        }
+        write!(out, "{table}")?;
+        writeln!(out, "\n(rows under 1% of reducible pots elided; these are folded blinds and folded raises)")?;
+        match (settled, ordered) {
+            (s, o) if s == n && o == n => Ok(()),
+            _ => Err(CliError::Conformance {
+                settlement: n - settled,
+                order: n - ordered,
+            }),
+        }
+    }
+
+    /// The pass-rate table for the three checks.
+    fn summary(out: &mut impl Write, n: usize, settled: usize, ordered: usize, walked: usize) -> std::io::Result<()> {
+        writeln!(out, "## Conformance\n")?;
         let mut table = Table::new(&["check", "pass", "of", "rate"], &[24, 8, 8, 8]);
         table.push(vec![
             "settlement".into(),
@@ -89,40 +135,6 @@ impl Conform {
             Table::commas(n),
             Table::pct(walked, n),
         ]);
-        print!("{table}");
-        println!(
-            "\n{} decision nodes walked through GameN<6>; {} raises rounded to engine chip scale ({}).",
-            Table::commas(decisions),
-            Table::commas(coerced),
-            Table::pct(coerced, decisions)
-        );
-        println!("{} hands settled a pot that split onto a half chip.", Table::commas(split));
-        for line in failures.iter().take(5) {
-            println!("  settlement: {line}");
-        }
-        if failures.len() > 5 {
-            println!("  ... and {} more settlement failures", failures.len() - 5);
-        }
-        for line in &structural {
-            println!("  structure: {line}");
-        }
-        println!("\n## Census — how much of this corpus our heads-up tree can reach\n");
-        let mut table = Table::new(&["shape", "hands", "share"], &[16, 8, 8]);
-        for (label, count) in &census {
-            table.push(vec![(*label).to_string(), Table::commas(*count), Table::pct(*count, n)]);
-        }
-        print!("{table}");
-        let reducible = census.get("heads-up").copied().unwrap_or(0);
-        println!("\n## Dead money in the {} reducible pots\n", Table::commas(reducible));
-        let mut table = Table::new(&["dead chips", "hands", "share"], &[12, 8, 8]);
-        for (chips, count) in dead.iter().filter(|(_, c)| **c >= reducible / 100) {
-            table.push(vec![chips.to_string(), Table::commas(*count), Table::pct(*count, reducible)]);
-        }
-        print!("{table}");
-        println!("\n(rows under 1% of reducible pots elided; these are folded blinds and folded raises)");
-        match (settled, ordered) {
-            (s, o) if s == n && o == n => Ok(()),
-            _ => anyhow::bail!("{} settlement and {} turn-order failures", n - settled, n - ordered),
-        }
+        write!(out, "{table}")
     }
 }

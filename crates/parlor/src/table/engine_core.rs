@@ -84,17 +84,17 @@ impl EngineCore {
 
     pub(crate) fn push_snapshots(&self) {
         for pos in 0..self.wires().len() {
-            self.send_wire(pos, ServerMessage::Snapshot(self.snapshot(pos)));
+            self.send_wire(pos, &ServerMessage::Snapshot(self.snapshot(pos)));
         }
     }
 
     pub(crate) fn push_session_end(&self, stacks: [Chips; N], reason: Reason) {
         for pos in 0..self.wires().len() {
-            self.send_wire(pos, ServerMessage::session_end(stacks, reason));
+            self.send_wire(pos, &ServerMessage::session_end(stacks, reason));
         }
     }
 
-    fn send_wire(&self, pos: Position, msg: ServerMessage) {
+    fn send_wire(&self, pos: Position, msg: &ServerMessage) {
         if let Some(tx) = self.wires().get(pos).and_then(Option::as_ref)
             && let Err(e) = tx.send(msg.to_json())
         {

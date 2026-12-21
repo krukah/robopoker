@@ -30,6 +30,7 @@ where
     P: CfrSecret,
 {
     /// Adds probability mass, returning self for chaining.
+    #[must_use]
     pub fn add(mut self, private: P, prob: Probability) -> Self {
         *self.0.entry(private).or_insert(0.0) += prob;
         self
@@ -43,6 +44,7 @@ where
         self.0.values().sum()
     }
     /// Normalizes to sum to 1.
+    #[must_use]
     pub fn normalize(mut self) -> Self {
         match self.total() {
             0f32 => self,

@@ -35,11 +35,11 @@ pub trait Streamable: Schema + Sized + Send {
     /// implementation folds in) and optimizes the table for read-heavy
     /// access. Call once after all data has been uploaded.
     async fn finalize(client: &Client) {
-        tracing::info!(table = Self::name(), "indexing table");
+        tracing::debug!(table = Self::name(), "indexing table");
         Measure::measure("index", client.batch_execute(Self::indices()))
             .await
             .expect("indices");
-        tracing::info!(table = Self::name(), "freezing table");
+        tracing::debug!(table = Self::name(), "freezing table");
         Measure::measure("freeze", client.batch_execute(Self::freeze()))
             .await
             .expect("freeze");

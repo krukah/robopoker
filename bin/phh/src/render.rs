@@ -71,7 +71,13 @@ impl Table {
     pub fn pct(part: usize, whole: usize) -> String {
         match whole {
             0 => "—".to_string(),
-            w => format!("{:.1}%", 100.0 * part as f64 / w as f64),
+            w => format!("{:.1}%", Table::percent(part, w)),
         }
+    }
+
+    /// `part` of `whole`, in percent.
+    #[allow(clippy::cast_precision_loss, reason = "hand and spot counts stay far below 2^52")]
+    pub fn percent(part: usize, whole: usize) -> f64 {
+        100.0 * part as f64 / whole as f64
     }
 }

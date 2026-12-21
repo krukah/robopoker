@@ -12,7 +12,7 @@ pub(crate) struct Universe {
 
 impl Universe {
     /// Must run inside a tokio runtime: the signal handlers spawn onto it.
-    pub(crate) fn boot(&self) {
+    pub(crate) fn boot(self) {
         tracing_subscriber::fmt::init();
         if let Some(regime) = self.regime {
             Regime::init_regime(regime);

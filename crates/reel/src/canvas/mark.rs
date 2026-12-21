@@ -74,6 +74,7 @@ impl Mark {
 
     /// Translates this mark by (dx, dy) — the composition primitive that
     /// lets several films share one canvas.
+    #[must_use]
     pub fn shift(self, dx: f64, dy: f64) -> Self {
         match self {
             Self::Block {
@@ -172,6 +173,7 @@ impl Mark {
     }
 
     /// Sets opacity on blocks and labels.
+    #[must_use]
     pub fn fade(mut self, level: f64) -> Self {
         match &mut self {
             Self::Block { fade, .. } | Self::Label { fade, .. } => *fade = level,
@@ -181,6 +183,7 @@ impl Mark {
     }
 
     /// Sets a stroke outline on a block, slice, or disc.
+    #[must_use]
     pub fn rim(mut self, stroke: impl Into<String>, width: f64) -> Self {
         match &mut self {
             Self::Block { rim, .. } | Self::Slice { rim, .. } | Self::Disc { rim, .. } => {
@@ -192,6 +195,7 @@ impl Mark {
     }
 
     /// Sets corner radius on a block.
+    #[must_use]
     pub fn bend(mut self, radius: f64) -> Self {
         if let Self::Block { bend, .. } = &mut self {
             *bend = radius;
@@ -200,6 +204,7 @@ impl Mark {
     }
 
     /// Sets text anchoring on a label.
+    #[must_use]
     pub fn anchor(mut self, at: Anchor) -> Self {
         if let Self::Label { anchor, .. } = &mut self {
             *anchor = at;
@@ -208,6 +213,7 @@ impl Mark {
     }
 
     /// Sets the font role on a label.
+    #[must_use]
     pub fn face(mut self, role: Face) -> Self {
         if let Self::Label { face, .. } = &mut self {
             *face = role;
@@ -216,6 +222,7 @@ impl Mark {
     }
 
     /// Sets font weight on a label.
+    #[must_use]
     pub fn heft(mut self, weight: u32) -> Self {
         if let Self::Label { heft, .. } = &mut self {
             *heft = weight;

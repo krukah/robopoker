@@ -51,6 +51,7 @@ where
             .expect("two-player game")
     }
     /// Transition from Delegate to Frontier with computed payoffs.
+    #[must_use]
     pub fn to_frontier(self, payoffs: Payoffs<D>) -> Self {
         Self {
             phase: DepthPhase::Frontier(payoffs),

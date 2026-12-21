@@ -5,9 +5,9 @@
 //! - Database queries (equity, distance, population, similarity, etc.)
 
 #[tokio::main]
-async fn main() {
+async fn main() -> std::io::Result<()> {
     let _telemetry = vitals::TelemetryGuard::init();
     pokerkit::Signals::kys();
     pokerkit::Signals::brb();
-    portal::CLI::run().await;
+    Box::pin(portal::CLI::run()).await
 }

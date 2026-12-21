@@ -45,6 +45,10 @@ impl<X> Reservoir<X> {
         self.items().len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.items().is_empty()
+    }
+
     pub fn capacity(&self) -> usize {
         self.capacity
     }
@@ -105,7 +109,7 @@ mod tests {
     fn residents_are_uniform_over_arrivals() {
         let mut memory = Reservoir::new(1 << 10);
         (0..1 << 16).for_each(|x| memory.insert(x));
-        let late = memory.iter().filter(|&&x| x >= 1 << 15).count() as f32 / memory.len() as f32;
+        let late = memory.iter().filter(|&&x| x >= 1 << 15).count().to_f32() / memory.len().to_f32();
         assert!((late - 0.5).abs() < 0.1, "late arrivals hold {late:.3} of the reservoir, not ~0.5");
     }
 }

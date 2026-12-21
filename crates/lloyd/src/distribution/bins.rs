@@ -66,7 +66,7 @@ impl<const N: usize> Bins<N> {
     }
     /// Probability mass at a specific abstraction.
     pub fn density(&self, x: &Abstraction) -> Probability {
-        self.tally()[x.index()] as f32 / self.weight() as f32
+        Numeric::count(self.tally()[x.index()]) / Numeric::count(self.weight())
     }
     /// Iterates over (index, count) pairs.
     pub fn counts(&self) -> impl Iterator<Item = (usize, &usize)> + '_ {
@@ -113,8 +113,8 @@ impl<const N: usize> Bins<N> {
         debug_assert!(matches!(self.peek().street(), Street::Rive));
         self.counts()
             .filter(|(_, c)| c > &&0)
-            .map(|(i, &count)| (Abstraction::from((self.street(), i)), count as f32))
-            .map(|(a, b)| (a, b / self.weight() as f32))
+            .map(|(i, &count)| (Abstraction::from((self.street(), i)), Numeric::count(count)))
+            .map(|(a, b)| (a, b / Numeric::count(self.weight())))
             .map(|(k, v)| (Probability::from(k), Probability::from(v)))
             .collect()
     }

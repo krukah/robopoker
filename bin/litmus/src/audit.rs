@@ -8,6 +8,7 @@
 
 #[path = "audit/cli.rs"]
 mod cli;
+mod cli_error;
 #[path = "audit/row.rs"]
 mod row;
 mod universe;
@@ -15,15 +16,17 @@ mod universe;
 mod verdict;
 use clap::Parser;
 use cli::*;
+use cli_error::*;
 use kicker::*;
 use litmus::*;
 use row::*;
 use std::collections::BTreeMap;
+use std::io::Write;
 use universe::*;
 use verdict::*;
 
 #[tokio::main(flavor = "current_thread")]
-async fn main() -> anyhow::Result<()> {
+async fn main() -> Result<(), CliError> {
     let cli = Cli::parse();
     cli.universe().boot();
     let scenarios = Schema::load(cli.scenarios())?;
@@ -59,36 +62,38 @@ async fn main() -> anyhow::Result<()> {
         *by_verdict.entry(key).or_default() += 1;
     }
 
-    println!("# Litmus scenario audit (action grid)\n");
-    println!("**API**: `rbp-{} {}`\n", pokerkit::Regime::current(), pokerkit::Version::current());
-    println!("## Summary\n");
+    let mut out = std::io::stdout().lock();
+    writeln!(out, "# Litmus scenario audit (action grid)\n")?;
+    writeln!(out, "**API**: `rbp-{} {}`\n", pokerkit::Regime::current(), pokerkit::Version::current())?;
+    writeln!(out, "## Summary\n")?;
     for (k, n) in &by_verdict {
-        println!("- **{k}**: {n}");
+        writeln!(out, "- **{k}**: {n}")?;
     }
-    println!("- **total queries**: {}\n", rows.len());
+    writeln!(out, "- **total queries**: {}\n", rows.len())?;
 
     for verdict_label in ["off-tree", "off-grid", "on-grid"] {
         let filtered = rows
             .iter()
-            .filter(|r| match (&r.verdict(), verdict_label) {
-                (Verdict::OffTree(_), "off-tree") => true,
-                (Verdict::OffGrid, "off-grid") => true,
-                (Verdict::OnGrid, "on-grid") => true,
-                _ => false,
+            .filter(|r| {
+                matches!(
+                    (&r.verdict(), verdict_label),
+                    (Verdict::OffTree(_), "off-tree") | (Verdict::OffGrid, "off-grid") | (Verdict::OnGrid, "on-grid")
+                )
             })
             .collect::<Vec<_>>();
         if filtered.is_empty() {
             continue;
         }
-        println!("## {verdict_label} ({})\n", filtered.len());
-        println!("| case | hand | history | spr | queried | legal | detail |");
-        println!("|---|---|---|---|---|---|---|");
+        writeln!(out, "## {verdict_label} ({})\n", filtered.len())?;
+        writeln!(out, "| case | hand | history | spr | queried | legal | detail |")?;
+        writeln!(out, "|---|---|---|---|---|---|---|")?;
         for r in filtered {
             let detail = match &r.verdict() {
                 Verdict::OffTree(e) => e.replace('|', "/"),
                 _ => String::new(),
             };
-            println!(
+            writeln!(
+                out,
                 "| {} | {} | {} | {} | `{}` | {} | {} |",
                 r.case(),
                 r.hand(),
@@ -97,9 +102,9 @@ async fn main() -> anyhow::Result<()> {
                 r.queried(),
                 r.legal(),
                 detail
-            );
+            )?;
         }
-        println!();
+        writeln!(out)?;
     }
 
     Ok(())
@@ -131,7 +136,7 @@ impl Audit {
                         Verdict::OnGrid
                     }
                     Ok(target) => {
-                        if choices.iter().any(|c| Audit::edge_matches(c, &target)) {
+                        if choices.iter().any(|c| Audit::edge_matches(*c, target)) {
                             Verdict::OnGrid
                         } else {
                             Verdict::OffGrid
@@ -145,14 +150,7 @@ impl Audit {
 
     /// Litmus edges are coarse labels (`O` = any raise, `!` = shove, `F` = fold, etc.).
     /// `parse_edge` returns a canonical Edge; we want any choice whose category matches.
-    fn edge_matches(legal: &Edge, queried: &Edge) -> bool {
-        if legal == queried {
-            return true;
-        }
-        match (queried, legal) {
-            (Edge::Raise(_), Edge::Raise(_)) => true,
-            (Edge::Shove, Edge::Shove) => true,
-            _ => false,
-        }
+    fn edge_matches(legal: Edge, queried: Edge) -> bool {
+        legal == queried || matches!((queried, legal), (Edge::Raise(_), Edge::Raise(_)) | (Edge::Shove, Edge::Shove))
     }
 }

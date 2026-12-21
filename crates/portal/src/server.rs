@@ -29,32 +29,47 @@ impl Server {
         }
     }
 
-    #[rustfmt::skip]
+    /// Seeds one member row per bot variant and adversary.
+    async fn seed_bots(client: &Arc<Client>) {
+        use parlor::AdversaryExt;
+        use parlor::VariantExt;
+        let seedables = pokerkit::Variant::all()
+            .iter()
+            .copied()
+            .map(pokerkit::Variant::member)
+            .chain(
+                pokerkit::Adversary::all()
+                    .iter()
+                    .copied()
+                    .map(pokerkit::Adversary::member),
+            )
+            .collect::<Vec<bouncer::Member>>();
+        for member in &seedables {
+            bouncer::AuthRepository::seed(client, member)
+                .await
+                .unwrap_or_else(|e| tracing::warn!("failed to seed {}: {}", member.username(), e));
+            tracing::debug!("seeded bot user {}", member.username());
+        }
+    }
+
+    /// Hydrates the blueprint into leaked memory unless `SKIP_BLUEPRINT=1`.
+    async fn hydrate(client: &Arc<Client>) -> Option<&'static nlhe::Flagship> {
+        if std::env::var("SKIP_BLUEPRINT").ok().as_deref() == Some("1") {
+            tracing::warn!("SKIP_BLUEPRINT=1: skipping blueprint hydration (only Fish opponents will work)");
+            None
+        } else {
+            // lint:allow(happy-path-log) hydration takes minutes; operators need to see it started
+            tracing::info!("loading blueprint into memory");
+            Some(Box::leak(Box::new(nlhe::NlheBlueprint::solver(client.clone()).await)))
+        }
+    }
+
     pub async fn run() -> Result<(), std::io::Error> {
         let client = daybook::Pool::db().await;
         Server::ensure_all(&client).await;
         daybook::Fingerprint::report(&client).await;
-        use parlor::AdversaryExt;
-        use parlor::VariantExt;
-        let mut seedables = pokerkit::Variant::all()
-            .iter()
-            .copied()
-            .map(pokerkit::Variant::member)
-            .collect::<Vec<bouncer::Member>>();
-        seedables.extend(pokerkit::Adversary::all().iter().copied().map(pokerkit::Adversary::member));
-        for member in &seedables {
-            bouncer::AuthRepository::seed(&client, member)
-                .await
-                .unwrap_or_else(|e| tracing::warn!("failed to seed {}: {}", member.username(), e));
-            tracing::info!("seeded bot user {}", member.username());
-        }
-        let blueprint: Option<&'static nlhe::Flagship> = if std::env::var("SKIP_BLUEPRINT").ok().as_deref() == Some("1") {
-            tracing::warn!("SKIP_BLUEPRINT=1: skipping blueprint hydration (only Fish opponents will work)");
-            None
-        } else {
-            tracing::info!("loading blueprint into memory");
-            Some(Box::leak(Box::new(nlhe::NlheBlueprint::solver(client.clone()).await)))
-        };
+        Server::seed_bots(&client).await;
+        let blueprint = Server::hydrate(&client).await;
         let topology = web::Data::new(topology::TopologyAPI::new(client.clone()));
         let strategy = web::Data::new(strategy::StrategyAPI::new(client.clone()).with_blueprint(blueprint));
         let gameplay = web::Data::new(gameplay::GameplayAPI::new(client.clone()));
@@ -67,17 +82,12 @@ impl Server {
         );
         let litmus = web::Data::new(Arc::new(::litmus::Litmus::new(litmus_backend)));
         let client = web::Data::new(client);
-        tracing::info!("starting unified server");
+        tracing::debug!("starting unified server");
         HttpServer::new(move || {
             App::new()
                 .wrap(metrics::Metrics)
                 .wrap(Logger::new("%r %s %Ts").exclude("/health"))
-                .wrap(
-                    Cors::default()
-                        .allow_any_origin()
-                        .allow_any_method()
-                        .allow_any_header(),
-                )
+                .wrap(Cors::default().allow_any_origin().allow_any_method().allow_any_header())
                 .app_data(topology.clone())
                 .app_data(strategy.clone())
                 .app_data(gameplay.clone())
@@ -86,6 +96,18 @@ impl Server {
                 .app_data(crypto.clone())
                 .app_data(litmus.clone())
                 .app_data(client.clone())
+                .configure(Server::routes)
+        })
+        .workers(6)
+        .bind(std::env::var("BIND_ADDR").expect("BIND_ADDR must be set"))?
+        .run()
+        .await
+    }
+
+    /// Every route the unified server answers.
+    #[rustfmt::skip]
+    fn routes(cfg: &mut web::ServiceConfig) {
+        cfg
                 .route("/health", web::get().to(Server::health))
                 .service(
                     web::scope("/auth")
@@ -150,11 +172,6 @@ impl Server {
                     web::scope("/litmus")
                         .route("/run", web::post().to(litmus::handlers::Handlers::run))
                         .route("/run/markdown", web::post().to(litmus::handlers::Handlers::report)),
-                )
-        })
-        .workers(6)
-        .bind(std::env::var("BIND_ADDR").expect("BIND_ADDR must be set"))?
-        .run()
-        .await
+                );
     }
 }

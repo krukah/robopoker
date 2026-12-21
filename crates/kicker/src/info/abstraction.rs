@@ -1,3 +1,5 @@
+use crate::Notation;
+use crate::NotationError;
 use deuce::*;
 use pokerkit::*;
 use std::hash::Hash;
@@ -50,19 +52,20 @@ impl Abstraction {
         }
     }
 
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "p in [0, 1] rounds into 0..=N")]
     fn quantize(p: Probability) -> usize {
-        (p * Self::N as Probability).round() as usize
+        (p * Numeric::count(Self::N)).round() as usize
     }
 
     fn floatize(q: usize) -> Probability {
-        q as Probability / Self::N as Probability
+        Numeric::count(q) / Numeric::count(Self::N)
     }
 }
 
 impl From<(Street, usize)> for Abstraction {
     fn from((street, index): (Street, usize)) -> Self {
         let hi_bits = (street as u16) << STREET_BITS;
-        let lo_bits = index as u16 & INDEX_MASK;
+        let lo_bits = u16::from(index.to_le_bytes()[0]) & INDEX_MASK;
         Self(hi_bits | lo_bits)
     }
 }
@@ -115,26 +118,33 @@ impl From<u16> for Abstraction {
 /// conversion to i16 for SQL storage (SMALLINT).
 impl From<Abstraction> for i16 {
     fn from(abstraction: Abstraction) -> Self {
-        abstraction.0 as i16
+        abstraction.0.cast_signed()
     }
 }
 
 impl From<i16> for Abstraction {
     fn from(n: i16) -> Self {
-        Self(n as u16)
+        Self(n.cast_unsigned())
     }
 }
 
 /// string isomorphism
 impl TryFrom<&str> for Abstraction {
-    type Error = anyhow::Error;
+    type Error = NotationError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
+        let input = s;
         let s = s.trim().split(Self::DELIM).collect::<Vec<_>>();
-        let a = s.first().copied().ok_or_else(|| anyhow::anyhow!("broken delimiter"))?;
-        let b = s.get(1).copied().ok_or_else(|| anyhow::anyhow!("broken delimiter"))?;
-        let street = Street::try_from(a).map_err(|e| anyhow::anyhow!(e))?;
-        let index = usize::from_str_radix(b, 16).map_err(|e| anyhow::anyhow!(e))?;
+        let a = s
+            .first()
+            .copied()
+            .ok_or_else(|| NotationError::format(Notation::Abstraction, input))?;
+        let b = s
+            .get(1)
+            .copied()
+            .ok_or_else(|| NotationError::format(Notation::Abstraction, input))?;
+        let street = Street::try_from(a).map_err(|_| NotationError::format(Notation::Street, a))?;
+        let index = usize::from_str_radix(b, 16).map_err(NotationError::number(Notation::AbstractionIndex))?;
         Ok(Abstraction::from((street, index)))
     }
 }
@@ -182,10 +192,10 @@ mod tests {
     use pokerkit::Arbitrary;
     #[test]
     fn is_quantize_inverse_floatize() {
-        for p in (0..=100).map(|x| x as Probability / 100.) {
+        for p in (0..=100u8).map(|x| Probability::from(x) / 100.) {
             let q = Abstraction::quantize(p);
             let f = Abstraction::floatize(q);
-            assert!((p - f).abs() < 1. / Abstraction::N as Probability);
+            assert!((p - f).abs() < 1. / Numeric::count(Abstraction::N));
         }
     }
     #[test]

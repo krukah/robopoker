@@ -12,7 +12,7 @@ pub(crate) struct Universe {
 
 impl Universe {
     /// Must run inside a tokio runtime: the signal handlers spawn onto it.
-    pub(crate) fn boot(&self) -> vitals::TelemetryGuard {
+    pub(crate) fn boot(self) -> vitals::TelemetryGuard {
         let guard = vitals::TelemetryGuard::init();
         if let Some(regime) = self.regime {
             Regime::init_regime(regime);

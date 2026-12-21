@@ -19,7 +19,6 @@ deuce   = { workspace = true }
 vitals  = { workspace = true }
 clap    = { workspace = true }
 tokio   = { version = "1", features = ["rt-multi-thread", "macros"] }
-anyhow  = "1"
 
 [lints]
 workspace = true

@@ -20,6 +20,10 @@ impl Glossary {
         self.0.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub fn get(&self, abs: Abstraction) -> Option<&Gloss> {
         self.0.iter().find(|gloss| gloss.abs() == abs)
     }

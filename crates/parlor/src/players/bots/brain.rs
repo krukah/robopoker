@@ -51,6 +51,7 @@ pub trait Brain: Send {
     ///
     /// blueprint by visit counts via [`Solved::extract`] (the only extraction strategy — pure-
     /// blueprint = use [`Blueprint`](super::Blueprint) directly).
+    #[allow(clippy::cast_precision_loss, reason = "visit counts stay far below 2^24")]
     fn distrib(&self, recall: &Witness) -> BTreeMap<Edge, Probability> {
         let model = self.model();
         let game = recall.head();

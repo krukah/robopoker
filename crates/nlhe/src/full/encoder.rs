@@ -91,7 +91,7 @@ mod tests {
     fn deep_cfr_walks_full_infosets() {
         let solver = DeepCfr::<FullEncoder, MockNet<FullInfo>, ExternalSampling>::default().solve(2);
         let tree = solver.tree(0);
-        println!("one traversal: {} nodes", tree.n());
-        assert!(tree.partition().len() > 1);
+        let n = tree.n();
+        assert!(tree.partition().len() > 1, "one traversal: {n} nodes");
     }
 }

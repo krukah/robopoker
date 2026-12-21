@@ -1,6 +1,8 @@
 use crate::*;
 use mccfr::*;
-use pokerkit::*;
+
+/// Per-walker advantage tables, keyed by infoset.
+type Advantages<F> = FxHashMap<TurnOf<F>, FxHashMap<F, Over<EdgeOf<F>, Regret>>>;
 
 /// Both Deep CFR networks as tables. Each fit is the exact minimizer of the paper's `t`-weighted
 /// MSE over its memory — the `t`-weighted mean target per infoset — so with unbounded memory it
@@ -10,7 +12,7 @@ where
     F: CfrInfo,
 {
     memories: Memories<F>,
-    advantages: FxHashMap<TurnOf<F>, FxHashMap<F, Over<EdgeOf<F>, Regret>>>,
+    advantages: Advantages<F>,
     strategies: FxHashMap<F, Over<EdgeOf<F>, Policy>>,
 }
 
@@ -53,7 +55,7 @@ where
 {
     fn est_strategy(&self, info: &F) -> Over<EdgeOf<F>, Policy> {
         self.strategies().get(info).cloned().unwrap_or_else(|| {
-            let n = info.public().count() as Probability;
+            let n = info.public().count().to_f32();
             info.menu().map(|e| (e, 1. / n)).collect()
         })
     }
@@ -97,11 +99,11 @@ where
         &mut self.memories
     }
 
-    fn advantages(&self) -> &FxHashMap<TurnOf<F>, FxHashMap<F, Over<EdgeOf<F>, Regret>>> {
+    fn advantages(&self) -> &Advantages<F> {
         &self.advantages
     }
 
-    fn advantages_mut(&mut self) -> &mut FxHashMap<TurnOf<F>, FxHashMap<F, Over<EdgeOf<F>, Regret>>> {
+    fn advantages_mut(&mut self) -> &mut Advantages<F> {
         &mut self.advantages
     }
 
@@ -119,6 +121,7 @@ mod tests {
     use super::*;
     use kuhn::*;
     use monge::Density;
+    use pokerkit::Utility;
 
     type KuhnNet = MockNet<KuhnInfo>;
 

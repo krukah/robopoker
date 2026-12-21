@@ -279,7 +279,7 @@ impl Engine<Showdown> {
             self.core_mut().commence().await;
             Ok(self.shift())
         } else {
-            tracing::info!("game over - a player is busted");
+            tracing::debug!("game over - a player is busted");
             Err(self.shift())
         }
     }

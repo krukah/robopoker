@@ -17,7 +17,7 @@ impl KuhnPublic {
         Self { acting, node }
     }
 
-    fn node(&self) -> History {
+    fn node(self) -> History {
         self.node
     }
 }

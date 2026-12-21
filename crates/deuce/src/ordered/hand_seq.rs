@@ -35,6 +35,10 @@ impl HandSeq {
     pub fn cards(&self) -> CardSeq {
         self.perm().arrange(*self.hand())
     }
+    /// Cards in deal order; what `&HandSeq` iterates.
+    pub fn iter(&self) -> CardSeq {
+        self.cards()
+    }
     /// Appends cards in canonical (ascending) order.
     pub fn add(&mut self, hand: Hand) {
         let mut buf = [Card::from(0u8); 5];

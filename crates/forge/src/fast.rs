@@ -22,7 +22,7 @@ pub struct FastSession {
 
 impl FastSession {
     pub async fn new(client: Arc<Client>) -> Self {
-        PreTraining::run(&client).await;
+        Box::pin(PreTraining::run(&client)).await;
         crate::Tables::ensure_all(&client).await;
         Fingerprint::check(&client).await;
         Self {
@@ -37,14 +37,22 @@ impl FastSession {
     async fn snapshot(&self) {
         let profile = self.solver().profile();
         let epochs = profile.t();
-        let infos = profile.encounters_ref().len() as i64;
-        let nodes = profile.encounters_ref().values().map(|e| e.len() as i64).sum::<i64>();
+        let infos = i64::try_from(profile.encounters_ref().len()).expect("info count fits in i64");
+        let nodes = i64::try_from(
+            profile
+                .encounters_ref()
+                .values()
+                .map(std::collections::HashMap::len)
+                .sum::<usize>(),
+        )
+        .expect("node count fits in i64");
         let exploit = *self.exploit().lock().expect("poison");
-        let elapsed = self.started().elapsed().as_secs() as i64;
+        let elapsed = i64::try_from(self.started().elapsed().as_secs()).expect("elapsed seconds fit in i64");
         let stamped = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .expect("time")
-            .as_secs() as i64;
+            .as_secs();
+        let stamped = i64::try_from(stamped).expect("unix seconds fit in i64");
         self.client().stage().await;
         let copy = format!(
             "COPY {t} (past, present, choices, context, edge, weight, regret, payoff, visits) FROM STDIN BINARY",
@@ -60,9 +68,9 @@ impl FastSession {
         self.client().merge().await;
         self.client().stamp(epochs).await;
         self.client()
-            .snapshot(epochs as i64, infos, nodes, exploit, elapsed, stamped)
+            .snapshot(i64::try_from(epochs).expect("epoch count fits in i64"), infos, nodes, exploit, elapsed, stamped)
             .await;
-        tracing::info!(epoch = epochs, "profile sync complete");
+        tracing::debug!(epoch = epochs, "profile sync complete");
     }
 }
 
@@ -128,8 +136,8 @@ impl Trainer for FastSession {
         *self.flushed().lock().expect("poison") = Instant::now();
         let e = self.solver().profile().sum_regret();
         *self.exploit().lock().expect("poison") = e;
-        tracing::info!(exploit = e, "exploitability");
-        tracing::info!("periodic flush starting...");
+        tracing::debug!(exploit = e, "exploitability");
+        tracing::debug!("periodic flush starting...");
         let labels = [
             vitals::KeyValue::new("session_type", self.session_type()),
             vitals::KeyValue::new("regime", format!("{}", pokerkit::Regime::current())),

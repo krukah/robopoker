@@ -34,11 +34,10 @@ impl Deck {
         R: rand::Rng + ?Sized,
     {
         debug_assert!(self.0.size() > 0);
-        let card = Card::from(
-            (0..rng.random_range(0..self.0.size()))
-                .fold(u64::from(self.0), |deck, _| deck & (deck - 1))
-                .trailing_zeros() as u8,
-        );
+        let bit = (0..rng.random_range(0..self.0.size()))
+            .fold(u64::from(self.0), |deck, _| deck & (deck - 1))
+            .trailing_zeros();
+        let card = Card::from(u8::try_from(bit).expect("bit index < 64"));
         self.0.remove(card);
         card
     }
@@ -74,6 +73,7 @@ impl From<Hand> for Deck {
     }
 }
 
+#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl Iterator for Deck {
     type Item = Card;
 
@@ -99,8 +99,10 @@ mod tests {
             hist[usize::from(u8::from(Deck::new().draw(rng)))] += 1;
         }
         for (i, &count) in hist.iter().enumerate() {
-            let ratio = count as f64 / (TRIALS as f64 / 52.0);
-            assert!(0.85 < ratio && ratio < 1.15, "{} drawn {count} times (ratio {ratio:.3})", Card::from(i as u8));
+            let ratio = f64::from(u32::try_from(count).expect("count < 2^32"))
+                / (f64::from(u32::try_from(TRIALS).expect("trials < 2^32")) / 52.0);
+            let card = Card::from(u8::try_from(i).expect("52 cards"));
+            assert!(0.85 < ratio && ratio < 1.15, "{card} drawn {count} times (ratio {ratio:.3})");
         }
     }
 
