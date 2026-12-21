@@ -15,7 +15,6 @@ use tokio_postgres::Client;
 pub struct Aivat(Arc<Client>);
 
 impl Aivat {
-    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }

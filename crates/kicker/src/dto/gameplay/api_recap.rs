@@ -26,32 +26,26 @@ pub struct ApiRecap {
 }
 
 impl ApiRecap {
-    #[must_use]
     pub fn id(&self) -> uuid::Uuid {
         self.id
     }
 
-    #[must_use]
     pub fn pot(&self) -> i16 {
         self.pot
     }
 
-    #[must_use]
     pub fn dealer(&self) -> usize {
         self.dealer
     }
 
-    #[must_use]
     pub fn recall(&self) -> &Witness {
         &self.recall
     }
 
-    #[must_use]
     pub fn reveals(&self) -> &[Option<Hole>] {
         &self.reveals
     }
 
-    #[must_use]
     pub fn players(&self) -> &[ApiPlayer] {
         &self.players
     }

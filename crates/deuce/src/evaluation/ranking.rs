@@ -47,7 +47,6 @@ impl Ranking {
     /// A flush needs four: it is compared over all five of its cards, and only
     /// its highest is carried in the variant. A straight and a straight flush
     /// need none — their top card determines the other four.
-    #[must_use]
     pub fn n_kickers(&self) -> usize {
         match self {
             Ranking::HighCard(_) | Ranking::Flush(_) => 4,
@@ -63,7 +62,6 @@ impl Ranking {
     /// Used to extract deuce cards from the remaining ranks. A flush masks off
     /// only its high card; which *suit* the rest may come from is the caller's
     /// job — see `Evaluator::eligible`.
-    #[must_use]
     pub fn mask(&self) -> u16 {
         match *self {
             Ranking::TwoPair(hi, lo) => !(u16::from(hi) | u16::from(lo)),
@@ -81,7 +79,6 @@ impl Ranking {
     /// The tile-sized abbreviation — at most three characters, for surfaces
     /// that get one cell and no more (the tree's settlement column). Pairs
     /// with [`Self::label`], which is the same fact with room to breathe.
-    #[must_use]
     pub fn glyph(&self) -> &'static str {
         match self {
             Self::HighCard(_) => "HI",
@@ -97,7 +94,6 @@ impl Ranking {
         }
     }
 
-    #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
             Self::HighCard(_) => "High Card",

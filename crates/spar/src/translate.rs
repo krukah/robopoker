@@ -170,7 +170,6 @@ impl ParseState {
         cards.iter().map(|s| ParseState::parse_card(s)).collect()
     }
 
-    #[must_use]
     pub fn arrangement(hole: (Card, Card), board: &[Card]) -> Arrangement {
         [hole.0, hole.1]
             .into_iter()
@@ -263,7 +262,6 @@ impl ParseState {
 
     /// Map Slumbot's `client_pos` to our Turn.
     /// `client_pos=0` means BB (P1); `client_pos=1` means SB/BTN (P0).
-    #[must_use]
     pub fn pov(position: usize) -> Turn {
         match position {
             0 => Turn::Choice(1),
@@ -273,13 +271,11 @@ impl ParseState {
     }
 
     /// Convert Slumbot winnings (their chips) to bb units.
-    #[must_use]
     pub fn to_bb(chips: i64) -> f64 {
         Self::real(chips) / Self::real(BBLIND)
     }
 
     /// Convert Slumbot winnings (their chips) to our Chips scale.
-    #[must_use]
     pub fn to_chips(chips: i64) -> Chips {
         (chips / SCALE) as Chips
     }

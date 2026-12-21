@@ -9,12 +9,10 @@ pub struct CategoryDef {
 }
 
 impl CategoryDef {
-    #[must_use]
     pub fn description(&self) -> &str {
         &self.description
     }
 
-    #[must_use]
     pub fn default_expect(&self) -> Option<&Expect> {
         self.default_expect.as_ref()
     }

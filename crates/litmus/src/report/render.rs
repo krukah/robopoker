@@ -11,7 +11,6 @@ use std::fmt::Write;
 pub struct Render;
 
 impl Render {
-    #[must_use]
     pub fn render(
         api_label: &str,
         status: Option<&ApiStatus>,

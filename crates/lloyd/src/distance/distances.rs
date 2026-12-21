@@ -27,7 +27,6 @@ pub type DistTurn = Distances<TRI_TURN>;
 
 impl<const T: usize> Distances<T> {
     /// Creates empty distance storage for the given street.
-    #[must_use]
     pub const fn new(street: Street) -> Self {
         Self {
             street,
@@ -35,7 +34,6 @@ impl<const T: usize> Distances<T> {
         }
     }
     /// The street these distances are for.
-    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
@@ -49,7 +47,6 @@ impl<const T: usize> Distances<T> {
 
     /// Gets distance for an abstraction pair.
     #[allow(unsafe_code)]
-    #[must_use]
     pub fn get(&self, pair: Pair) -> Energy {
         // SAFETY: a Pair of two of the street's K centroids has triangular index < K(K-1)/2 = T.
         unsafe { *self.values().get_unchecked(pair.triangular()) }

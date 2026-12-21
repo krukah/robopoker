@@ -18,12 +18,10 @@ pub enum Suit {
 
 impl Suit {
     /// All four suits in canonical order.
-    #[must_use]
     pub const fn all() -> [Suit; 4] {
         [Suit::C, Suit::D, Suit::H, Suit::S]
     }
     /// Unicode suit symbol for display.
-    #[must_use]
     pub fn ascii(&self) -> char {
         match self {
             Suit::C => '♣',

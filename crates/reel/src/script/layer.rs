@@ -22,7 +22,6 @@ where
     E: CfrEdge,
 {
     /// Number of tiles this layer spreads along the slot axis.
-    #[must_use]
     pub fn count(&self) -> usize {
         match self {
             Self::Board { tokens, .. } => tokens.len(),
@@ -33,7 +32,6 @@ where
 
     /// The actor-band label: `?` for chance, the seat badge for choices,
     /// the winning seat for a settlement.
-    #[must_use]
     pub fn tag(&self) -> String {
         match self {
             Self::Board { .. } => "?".into(),
@@ -44,7 +42,6 @@ where
 
     /// The drawable faces of a major layer — board reveals or settlement
     /// results. Decision layers have none.
-    #[must_use]
     pub fn faces(&self) -> &[Token] {
         match self {
             Self::Board { tokens, .. } => tokens,
@@ -55,7 +52,6 @@ where
 
     /// The phase-band caption: the street for a board, the verdict for a
     /// settlement, nothing for a decision.
-    #[must_use]
     pub fn caption(&self) -> &str {
         match self {
             Self::Board { phase, .. } => phase,

@@ -22,12 +22,10 @@ where
     F: CfrInfo,
 {
     /// Creates a node handle from an index and its owning tree.
-    #[must_use]
     pub fn from(index: NodeIndex, tree: &'tree Tree<F>) -> Self {
         Self { index, tree }
     }
     /// The petgraph index of this node.
-    #[must_use]
     pub fn index(&self) -> NodeIndex {
         self.index
     }
@@ -35,14 +33,12 @@ where
         self.tree
     }
     /// Reference to the underlying graph.
-    #[must_use]
     pub fn graph(&self) -> &'tree DiGraph<(GameOf<F>, F), EdgeOf<F>> {
         self.tree.graph()
     }
     /// Stable identity for the tree this node belongs to, assigned at
     /// construction (see [`Tree::new`]). `Solver::batch` passes the `par_iter`
     /// index so trees within one batch sample independently.
-    #[must_use]
     pub fn seed(&self) -> usize {
         self.tree.id()
     }
@@ -56,12 +52,10 @@ where
         weight
     }
     /// The game state at this node.
-    #[must_use]
     pub fn game(&self) -> &'tree GameOf<F> {
         &self.raw().0
     }
     /// The information set identifier at this node.
-    #[must_use]
     pub fn info(&self) -> &'tree F {
         &self.raw().1
     }
@@ -74,7 +68,6 @@ where
         }
     }
     /// Returns parent node and incoming edge, if not at root.
-    #[must_use]
     pub fn up(&self) -> Option<(Node<'tree, F>, &'tree EdgeOf<F>)> {
         match (self.parent(), self.incoming()) {
             (None, None) => None,
@@ -83,7 +76,6 @@ where
         }
     }
     /// Parent node (None if this is the root).
-    #[must_use]
     pub fn parent(&self) -> Option<Node<'tree, F>> {
         self.graph()
             .neighbors_directed(self.index(), petgraph::Direction::Incoming)
@@ -129,7 +121,6 @@ where
         edge.weight()
     }
     /// All direct child nodes.
-    #[must_use]
     pub fn children(&self) -> Vec<Node<'tree, F>> {
         self.graph()
             .neighbors_directed(self.index(), petgraph::Direction::Outgoing)
@@ -144,19 +135,16 @@ where
         }
     }
     /// This node's children, unbuilt: its info's menu, applied to its game on demand.
-    #[must_use]
     pub fn branches(&self) -> Branches<GameOf<F>> {
         Branches::new(self.index(), *self.game(), self.info().menu())
     }
     /// Count of direct child nodes (no allocation).
-    #[must_use]
     pub fn width(&self) -> usize {
         self.graph()
             .neighbors_directed(self.index(), petgraph::Direction::Outgoing)
             .count()
     }
     /// Actions on current street: count edges up to (but not including) last chance node.
-    #[must_use]
     pub fn depth(&self) -> usize {
         self.into_iter()
             .take_while(|a| a.node().game().turn().is_chance().not())

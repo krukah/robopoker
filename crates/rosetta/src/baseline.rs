@@ -15,13 +15,11 @@ pub struct Baseline(BTreeMap<Feature, Probability>);
 impl Baseline {
     /// How much more often a bucket carries a feature than its street does,
     /// in frequency points.
-    #[must_use]
     pub fn lift(&self, feature: Feature, frequency: Probability) -> Probability {
         frequency - self.frequency(feature)
     }
 
     /// The street's own rate for a feature.
-    #[must_use]
     pub fn frequency(&self, feature: Feature) -> Probability {
         self.0.get(&feature).copied().unwrap_or_default()
     }
@@ -30,7 +28,6 @@ impl Baseline {
     /// frequency most exceeds the street's, among those common enough inside
     /// the bucket to be worth saying at all. Ties go to the earlier feature,
     /// which is the more salient one by declaration order.
-    #[must_use]
     pub fn distinguishes(
         &self,
         profile: &Profile,
@@ -51,7 +48,6 @@ impl Baseline {
 
     /// Everything a bucket does unusually often, most surprising first —
     /// the description's one-line answer to "what is this bucket *for*".
-    #[must_use]
     pub fn distinctions(
         &self,
         profile: &Profile,

@@ -18,12 +18,10 @@ impl FromIterator<Verdict> for Agreement {
     }
 }
 impl Agreement {
-    #[must_use]
     pub fn verdicts(&self) -> &[Verdict] {
         &self.verdicts
     }
 
-    #[must_use]
     pub fn n(&self) -> usize {
         self.verdicts.len()
     }
@@ -55,7 +53,6 @@ impl Agreement {
     }
 
     /// Mean number of edges the blueprint was choosing between.
-    #[must_use]
     pub fn spread(&self) -> f64 {
         self.mean(|v| v.choices() as f64)
     }
@@ -64,20 +61,17 @@ impl Agreement {
     /// actions our blueprint was spreading over. Lower is sharper. Compare
     /// against [`spread`](Self::spread) — matching it means we predicted no
     /// better than a coin over the legal actions.
-    #[must_use]
     pub fn perplexity(&self) -> f64 {
         self.mean(|v| -f64::from(v.likelihood().max(FLOOR)).ln()).exp()
     }
 
     /// Spots where we put no mass at all on what was played.
-    #[must_use]
     pub fn impossible(&self) -> usize {
         self.verdicts().iter().filter(|v| v.likelihood() <= 0.0).count()
     }
 
     /// Played-versus-chosen counts, heaviest first. Where the disagreements
     /// actually live.
-    #[must_use]
     pub fn confusion(&self) -> Vec<(Edge, Edge, usize)> {
         let mut counts = std::collections::BTreeMap::<(Edge, Edge), usize>::new();
         self.verdicts()
@@ -91,7 +85,6 @@ impl Agreement {
     /// How often each edge was played, and how often we chose it. A blueprint
     /// that systematically under- or over-uses a size shows up here even when
     /// per-spot agreement looks reasonable.
-    #[must_use]
     pub fn bias(&self) -> Vec<(Edge, f64, f64)> {
         let mut edges = self
             .verdicts()

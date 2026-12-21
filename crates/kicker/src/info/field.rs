@@ -19,23 +19,19 @@ const _: () = assert!(N > 2 || std::mem::size_of::<Field>() == 0, "heads-up Fiel
 impl Field {
     /// Constructs a field. Multiway asserts the acting player is live; at
     /// heads-up the payload is discarded (zero slots).
-    #[must_use]
     pub const fn new(live: Live, hero: Position) -> Self {
         debug_assert!(SLOTS == 0 || live.contains(hero), "hero must be live to act");
         Self([(live, hero); SLOTS])
     }
     /// The button-anchored live set (all players heads-up).
-    #[must_use]
     pub fn live(&self) -> Live {
         self.0.first().map_or_else(|| (0..N).collect(), |&(live, _)| live)
     }
     /// The acting player's offset from the button (0 heads-up).
-    #[must_use]
     pub fn hero(&self) -> Position {
         self.0.first().map_or(0, |&(_, hero)| hero)
     }
     /// Number of players still live.
-    #[must_use]
     pub fn count(&self) -> usize {
         self.0.first().map_or(N, |&(live, _)| live.count())
     }
@@ -67,7 +63,6 @@ impl<const P: usize> GameN<P> {
     /// chance/terminal node (no actor) `hero` falls back to the lowest live seat, so the
     /// invariant `hero ∈ live` holds and callers on a degenerate node never panic; such fields
     /// are never used for lookup.
-    #[must_use]
     pub fn field(&self) -> Field {
         if SLOTS == 0 {
             return Field::default();

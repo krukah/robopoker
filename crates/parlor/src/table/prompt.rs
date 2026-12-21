@@ -5,7 +5,6 @@ pub enum Prompt {
     Expired,
 }
 impl Prompt {
-    #[must_use]
     pub fn expired(self) -> bool {
         self == Self::Expired
     }

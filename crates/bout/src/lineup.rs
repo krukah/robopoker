@@ -39,7 +39,6 @@ impl Lineup {
 
     /// Whether any variant needs the blueprint hydrated into memory — `fish`
     /// alone doesn't, and hydration is minutes of startup.
-    #[must_use]
     pub fn hydrates(&self) -> bool {
         self.0.iter().any(|(v, _)| v.requires_blueprint())
     }

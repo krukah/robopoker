@@ -16,7 +16,6 @@ pub struct FullPublic {
 }
 
 impl FullPublic {
-    #[must_use]
     pub fn new(history: History, choices: Path, ledger: Ledger, turn: Turn, button: Position) -> Self {
         Self {
             history,
@@ -27,22 +26,18 @@ impl FullPublic {
         }
     }
 
-    #[must_use]
     pub fn history(&self) -> History {
         self.history
     }
 
-    #[must_use]
     pub fn ledger(&self) -> Ledger {
         self.ledger
     }
 
-    #[must_use]
     pub fn turn(&self) -> Turn {
         self.turn
     }
 
-    #[must_use]
     pub fn button(&self) -> Position {
         self.button
     }
@@ -89,7 +84,7 @@ impl FullPublic {
     fn spot(self) -> impl Iterator<Item = f32> {
         let street = self.history().street() as usize;
         let seat = (self.turn().position() + N - self.button()) % N;
-        let legal = self.menu().map(|edge| edge.index()).collect::<Vec<_>>();
+        let legal = self.menu().map(NlheEdge::index).collect::<Vec<_>>();
         (0..4)
             .map(move |i| f32::from(i == street))
             .chain((0..N).map(move |i| f32::from(i == seat)))

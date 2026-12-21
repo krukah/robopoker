@@ -6,12 +6,10 @@ use crate::*;
 pub struct Token(Vec<Rune>);
 
 impl Token {
-    #[must_use]
     pub fn new(runes: Vec<Rune>) -> Self {
         Self(runes)
     }
 
-    #[must_use]
     pub fn runes(&self) -> &[Rune] {
         &self.0
     }

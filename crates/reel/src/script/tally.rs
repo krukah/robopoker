@@ -22,17 +22,14 @@ impl Tally {
         }
     }
 
-    #[must_use]
     pub fn badge(&self) -> &str {
         &self.badge
     }
 
-    #[must_use]
     pub fn verdict(&self) -> &str {
         &self.verdict
     }
 
-    #[must_use]
     pub fn tokens(&self) -> &[Token] {
         &self.tokens
     }

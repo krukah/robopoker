@@ -21,32 +21,26 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    #[must_use]
     pub fn hand(&self) -> u64 {
         self.hand
     }
 
-    #[must_use]
     pub fn phase(&self) -> Phase {
         self.phase
     }
 
-    #[must_use]
     pub fn witness(&self) -> &Witness {
         &self.witness
     }
 
-    #[must_use]
     pub fn reveals(&self) -> &[Option<Hole>] {
         &self.reveals
     }
 
-    #[must_use]
     pub fn settlements(&self) -> &[Settlement] {
         &self.settlements
     }
 
-    #[must_use]
     pub fn history(&self) -> &[CompletedHand] {
         &self.history
     }

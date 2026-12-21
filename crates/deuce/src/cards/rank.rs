@@ -27,13 +27,11 @@ impl Rank {
         0b1111111111111
     }
     /// Extracts the lowest rank from a Hand's u64 representation.
-    #[must_use]
     pub fn lo(bits: u64) -> Self {
         let rank = bits.trailing_zeros() as u8 / 4;
         Rank::from(rank)
     }
     /// Extracts the highest rank from a Hand's u64 representation.
-    #[must_use]
     pub fn hi(bits: u64) -> Self {
         let rank = (64 - 1 - bits.leading_zeros()) as u8 / 4;
         Rank::from(rank)

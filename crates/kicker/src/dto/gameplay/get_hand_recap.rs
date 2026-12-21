@@ -6,7 +6,6 @@ pub struct GetHandRecap {
 }
 
 impl GetHandRecap {
-    #[must_use]
     pub fn id(&self) -> uuid::Uuid {
         self.id
     }

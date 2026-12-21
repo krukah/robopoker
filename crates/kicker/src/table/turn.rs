@@ -11,7 +11,6 @@ pub enum Turn {
 
 impl Turn {
     /// Extracts the player index. Panics if not a Choice.
-    #[must_use]
     pub fn position(&self) -> usize {
         match self {
             Self::Choice(c) => *c,
@@ -19,22 +18,18 @@ impl Turn {
         }
     }
     /// True if this is a player decision node.
-    #[must_use]
     pub fn is_choice(&self) -> bool {
         matches!(self, Self::Choice(_))
     }
     /// True if this is a card deal node.
-    #[must_use]
     pub fn is_chance(&self) -> bool {
         matches!(self, Self::Chance)
     }
     /// True if the hand is complete.
-    #[must_use]
     pub fn is_terminal(&self) -> bool {
         matches!(self, Self::Terminal)
     }
     /// 1-indexed player number for display.
-    #[must_use]
     pub fn display(&self) -> usize {
         match self {
             Self::Choice(c) => *c + 1,
@@ -42,7 +37,6 @@ impl Turn {
         }
     }
     /// Display label (e.g., "P1", "P2").
-    #[must_use]
     pub fn label(&self) -> String {
         format!("P{}", self.display())
     }

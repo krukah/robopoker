@@ -7,7 +7,6 @@ pub struct RowWrtObs {
 }
 
 impl RowWrtObs {
-    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }

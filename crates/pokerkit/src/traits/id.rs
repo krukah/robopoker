@@ -14,12 +14,10 @@ pub struct ID<T> {
 }
 
 impl<T> ID<T> {
-    #[must_use]
     pub fn inner(&self) -> uuid::Uuid {
         self.inner
     }
     /// Cast `ID<T>` to `ID<U>` while preserving the underlying UUID.
-    #[must_use]
     pub fn cast<U>(self) -> ID<U> {
         ID::from(self.inner())
     }

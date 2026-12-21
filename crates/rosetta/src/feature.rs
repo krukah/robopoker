@@ -106,7 +106,6 @@ impl Feature {
 
     /// Every feature in the vocabulary, group by group. The order is the
     /// declaration order, which is also display order and tie-break order.
-    #[must_use]
     pub fn all() -> Vec<Self> {
         std::iter::empty::<Self>()
             .chain(Self::MADE)
@@ -118,7 +117,6 @@ impl Feature {
     }
 
     /// Every predicate that holds for one observation.
-    #[must_use]
     pub fn of(obs: &Observation) -> Vec<Self> {
         std::iter::empty::<Self>()
             .chain(Self::made(obs))
@@ -129,7 +127,6 @@ impl Feature {
     }
 
     /// Human-readable label, lowercase so it composes into a sentence.
-    #[must_use]
     pub const fn label(&self) -> &'static str {
         match self {
             Self::Monster => "quads or better",
@@ -265,7 +262,9 @@ impl Feature {
             .map(|suit| (Hand::from(*obs).of(suit), obs.pocket().of(suit)))
             .filter(|(_, mine)| mine.size() > 0)
             .flat_map(|(all, mine)| match all.size() {
-                4 if mine.max_rank() == Some(Rank::Ace) => vec![Self::FlushDraw, Self::NutFlushDraw],
+                4 if mine.max_rank() == Some(Rank::Ace) => {
+                    vec![Self::FlushDraw, Self::NutFlushDraw]
+                }
                 4 => vec![Self::FlushDraw],
                 3 if obs.street() == Street::Flop => vec![Self::BackdoorFlush],
                 _ => Vec::new(),

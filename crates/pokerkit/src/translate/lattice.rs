@@ -89,14 +89,12 @@ where
     }
 
     /// Anchor count. Always `>= 1`.
-    #[must_use]
     pub fn len(&self) -> usize {
         self.pairs().len()
     }
 
     /// True iff the lattice has no anchors. Always `false` in practice
     /// (constructor guarantees `len >= 1`), exposed to satisfy clippy.
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.pairs().is_empty()
     }
@@ -107,7 +105,6 @@ where
     }
 
     /// Payload at the given anchor.
-    #[must_use]
     pub fn payload(&self, anchor: Anchor) -> &P {
         &self.pairs()[anchor.idx()].1
     }
@@ -116,7 +113,6 @@ where
     /// `Bracket(a, a)` when clamped at an extreme, `Bracket(lo, hi)`
     /// with distinct indices when `observed` is strictly between two
     /// anchors.
-    #[must_use]
     pub fn bracket(&self, observed: Scalar<A>) -> Bracket {
         let x = observed.value();
         let i = self.pairs().len() - 1;
@@ -137,7 +133,6 @@ impl<A, P> Lattice<A, P>
 where
     A: Axis,
 {
-    #[must_use]
     pub fn snap(&self, observed: Scalar<A>) -> Anchor {
         let x = observed.value();
         let i = self
@@ -155,7 +150,6 @@ where
     ///
     /// The `(1+x)` term assumes the axis is non-negative — see [`Axis`]. The `lo != hi`
     /// precondition is asserted; callers must check `Bracket::is_clamped` first.
-    #[must_use]
     pub fn pharmonic(&self, bracket: Bracket, observed: Scalar<A>) -> f64 {
         assert!(!bracket.is_clamped(), "pharmonic requires distinct bracketing anchors");
         let a = self.pairs()[bracket.lo().idx()].0;
@@ -176,7 +170,6 @@ where
         }
     }
 
-    #[must_use]
     pub fn phargmax(&self, observed: Scalar<A>) -> Anchor {
         let bracket = self.bracket(observed);
         if bracket.is_clamped() || self.pharmonic(bracket, observed) >= 0.5 {

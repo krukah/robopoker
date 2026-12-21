@@ -30,7 +30,6 @@ impl SPR {
     pub const BOUNDARIES: [f32; 3] = [1.5, 4.0, 10.0];
 
     /// Bucket from a continuous SPR value.
-    #[must_use]
     pub fn from_spr(spr: f32) -> Self {
         if spr <= Self::BOUNDARIES[0] {
             Self::Committed
@@ -44,7 +43,6 @@ impl SPR {
     }
 
     /// Wire-encoding tag — round-trips through `From<u8>` / `Into<u8>`.
-    #[must_use]
     pub fn tag(self) -> u8 {
         self as u8
     }
@@ -54,7 +52,6 @@ impl<const P: usize> GameN<P> {
     /// SPR bucket at this game state. Pot is clamped to ≥1 chip to avoid
     /// division by zero in pre-blind edge cases (in practice all decision
     /// points have pot ≥ blinds).
-    #[must_use]
     pub fn geometry(&self) -> SPR {
         let pot = self.pot().max(1);
         SPR::from_spr(f32::from(self.effective()) / f32::from(pot))

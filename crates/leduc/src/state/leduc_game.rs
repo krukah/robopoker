@@ -40,12 +40,10 @@ impl LeducGame {
         self
     }
 
-    #[must_use]
     pub fn hole_card(&self, actor: usize) -> Card {
         self.hole()[actor]
     }
 
-    #[must_use]
     pub fn board(&self) -> Option<Card> {
         match &self.node() {
             Node::R2(c, _, _) | Node::Over(Outcome::FoldR2(c, _, _) | Outcome::Showdown(c, _, _)) => Some(*c),
@@ -57,7 +55,6 @@ impl LeducGame {
         self.board().map(crate::Card::rank)
     }
 
-    #[must_use]
     pub fn hole_rank(&self, actor: usize) -> Rank {
         self.hole()[actor].rank()
     }

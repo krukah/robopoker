@@ -12,22 +12,18 @@ use std::collections::HashMap;
 pub struct Glossary(Vec<Gloss>);
 
 impl Glossary {
-    #[must_use]
     pub fn glosses(&self) -> &[Gloss] {
         &self.0
     }
 
-    #[must_use]
     pub fn len(&self) -> usize {
         self.0.len()
     }
 
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
-    #[must_use]
     pub fn get(&self, abs: Abstraction) -> Option<&Gloss> {
         self.0.iter().find(|gloss| gloss.abs() == abs)
     }

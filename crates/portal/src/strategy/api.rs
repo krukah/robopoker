@@ -30,7 +30,6 @@ pub struct StrategyAPI {
 }
 
 impl StrategyAPI {
-    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self {
             client,
@@ -252,7 +251,9 @@ impl StrategyAPI {
             Kind::Depth => Solved::run(blueprint.adapt_leaf(recall), info, deadline),
             Kind::World => Solved::run(blueprint.adapt_safe(recall), info, deadline),
             Kind::Full => Solved::run(blueprint.adapt_full(recall), info, deadline),
-            Kind::Blueprint => unreachable!("Kind::Blueprint goes through the lookup path, not solve"),
+            Kind::Blueprint => {
+                unreachable!("Kind::Blueprint goes through the lookup path, not solve")
+            }
         };
         let policy = ApiStrategy {
             history: info.subgame(),

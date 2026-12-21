@@ -7,13 +7,11 @@
 pub struct Anchor(usize);
 
 impl Anchor {
-    #[must_use]
     pub const fn new(idx: usize) -> Self {
         Self(idx)
     }
 
     /// Index into the originating lattice.
-    #[must_use]
     pub const fn idx(&self) -> usize {
         self.0
     }

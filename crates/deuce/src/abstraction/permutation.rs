@@ -30,7 +30,6 @@ impl From<&Observation> for Permutation {
 
 impl Permutation {
     /// Relabels both hole and board cards through the suit mapping.
-    #[must_use]
     pub fn permute(&self, observation: Observation) -> Observation {
         Observation::from((self.image(observation.pocket()), self.image(observation.public())))
     }
@@ -83,17 +82,14 @@ impl Permutation {
         }
     }
     /// Maps a suit through the permutation.
-    #[must_use]
     pub fn map(&self, suit: &Suit) -> Suit {
         self.0[*suit as usize]
     }
     /// The identity permutation (no change).
-    #[must_use]
     pub const fn identity() -> Self {
         Self(Suit::all())
     }
     /// All 24 permutations of the symmetric group S₄.
-    #[must_use]
     pub const fn exhaust() -> [Self; 24] {
         [
             Self([Suit::C, Suit::D, Suit::H, Suit::S]),

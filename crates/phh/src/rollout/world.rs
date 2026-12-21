@@ -10,7 +10,6 @@ use kicker::*;
 pub struct World(pub(crate) Vec<Card>);
 impl World {
     /// The five cards, in deal order.
-    #[must_use]
     pub fn board(&self) -> &[Card] {
         &self.0
     }

@@ -15,12 +15,10 @@ use tokio_postgres::Client;
 pub struct Auth(pub Claims);
 
 impl Auth {
-    #[must_use]
     pub fn claims(&self) -> &Claims {
         &self.0
     }
 
-    #[must_use]
     pub fn user(&self) -> ID<Member> {
         self.0.user()
     }

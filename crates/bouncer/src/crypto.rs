@@ -8,7 +8,6 @@ pub struct Crypto {
 }
 
 impl Crypto {
-    #[must_use]
     pub fn new(secret: &[u8]) -> Self {
         Self {
             encoding: jsonwebtoken::EncodingKey::from_secret(secret),
@@ -16,7 +15,6 @@ impl Crypto {
         }
     }
 
-    #[must_use]
     pub fn from_env() -> Self {
         Self::new(
             std::env::var("JWT_SECRET")
@@ -42,13 +40,11 @@ impl Crypto {
         &self.decoding
     }
 
-    #[must_use]
     pub fn hash(token: &str) -> Vec<u8> {
         use sha2::Digest;
         sha2::Sha256::digest(token.as_bytes()).to_vec()
     }
 
-    #[must_use]
     pub const fn duration() -> std::time::Duration {
         ACCESS_TOKEN_DURATION
     }

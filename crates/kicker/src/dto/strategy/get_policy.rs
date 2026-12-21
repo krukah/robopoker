@@ -18,22 +18,18 @@ pub struct GetPolicy {
 }
 
 impl GetPolicy {
-    #[must_use]
     pub fn turn(&self) -> Turn {
         self.turn
     }
 
-    #[must_use]
     pub fn seen(&self) -> Observation {
         self.seen
     }
 
-    #[must_use]
     pub fn past(&self) -> &[Action] {
         &self.past
     }
 
-    #[must_use]
     pub fn stacks(&self) -> [Chips; N] {
         self.stacks
     }

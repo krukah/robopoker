@@ -38,17 +38,14 @@ impl Gloss {
     /// Features listed per description section.
     const LISTED: usize = 4;
 
-    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.abs
     }
 
-    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
-    #[must_use]
     pub fn description(&self) -> &str {
         &self.description
     }

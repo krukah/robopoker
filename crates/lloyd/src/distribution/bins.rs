@@ -32,7 +32,6 @@ pub struct Bins<const N: usize> {
 
 impl<const N: usize> Bins<N> {
     /// Creates an empty bin array for the given street.
-    #[must_use]
     pub const fn new(street: Street) -> Self {
         Self {
             street,
@@ -64,13 +63,11 @@ impl<const N: usize> Bins<N> {
         *self.weight_mut() += count;
     }
     /// Number of non-zero bins (support size).
-    #[must_use]
     pub fn n(&self) -> usize {
         self.tally().iter().filter(|&&c| c > 0).count()
     }
     /// Probability mass at a specific abstraction.
     #[allow(unsafe_code)]
-    #[must_use]
     pub fn density(&self, x: &Abstraction) -> Probability {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
         Numeric::count(unsafe { *self.tally().get_unchecked(x.index()) }) / Numeric::count(self.weight())
@@ -80,7 +77,6 @@ impl<const N: usize> Bins<N> {
         self.tally().iter().enumerate()
     }
     /// The street these bins represent.
-    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
@@ -107,12 +103,10 @@ impl<const N: usize> Bins<N> {
             .map(|(i, _)| Abstraction::from((self.street(), i)))
     }
     /// First abstraction in the support (for type inference).
-    #[must_use]
     pub fn peek(&self) -> Abstraction {
         self.support().next().expect("non empty histogram")
     }
     /// Expected equity. Only valid on River, over Equity abstractions.
-    #[must_use]
     pub fn equity(&self) -> Probability {
         debug_assert!(matches!(self.street(), Street::Rive));
         debug_assert!(matches!(self.peek().street(), Street::Rive));
@@ -120,7 +114,6 @@ impl<const N: usize> Bins<N> {
     }
     /// (equity, probability) pairs, the equity abstraction converted to its
     /// `[0,1]` value.
-    #[must_use]
     pub fn pdf(&self) -> Vec<(Probability, Probability)> {
         debug_assert!(matches!(self.street(), Street::Rive));
         debug_assert!(matches!(self.peek().street(), Street::Rive));
@@ -132,7 +125,6 @@ impl<const N: usize> Bins<N> {
             .collect()
     }
     /// (abstraction, density) pairs, densest first.
-    #[must_use]
     pub fn distribution(&self) -> Vec<(Abstraction, Probability)> {
         let mut distribution = self.support().map(|abs| (abs, self.density(&abs))).collect::<Vec<_>>();
         distribution.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());

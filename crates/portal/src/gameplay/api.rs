@@ -10,7 +10,6 @@ use tokio_postgres::Client;
 pub struct GameplayAPI(Arc<Client>);
 
 impl GameplayAPI {
-    #[must_use]
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }

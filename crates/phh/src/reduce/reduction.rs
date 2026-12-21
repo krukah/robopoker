@@ -16,7 +16,6 @@ pub struct Reduction {
     effective: Amount,
 }
 impl Reduction {
-    #[must_use]
     pub fn new(
         seats: Seats,
         pot: Amount,
@@ -35,51 +34,42 @@ impl Reduction {
         }
     }
 
-    #[must_use]
     pub fn seats(&self) -> Seats {
         self.seats
     }
 
-    #[must_use]
     pub fn pot(&self) -> Amount {
         self.pot
     }
 
-    #[must_use]
     pub fn dead(&self) -> Amount {
         self.dead
     }
 
-    #[must_use]
     pub fn depth(&self) -> usize {
         self.depth
     }
 
-    #[must_use]
     pub fn aggressor(&self) -> Option<usize> {
         self.aggressor
     }
 
-    #[must_use]
     pub fn effective(&self) -> Amount {
         self.effective
     }
 
     /// Flop pot in big blinds — the quantity a projected heads-up preflop path
     /// has to match.
-    #[must_use]
     pub fn pot_bb(&self, bblind: Amount) -> f64 {
         f64::from(self.pot()) / f64::from(bblind.max(1))
     }
 
     /// Effective stack in big blinds.
-    #[must_use]
     pub fn effective_bb(&self, bblind: Amount) -> f64 {
         f64::from(self.effective()) / f64::from(bblind.max(1))
     }
 
     /// True when the in-position player took the last preflop aggression.
-    #[must_use]
     pub fn ip_is_aggressor(&self) -> bool {
         self.aggressor() == Some(self.seats().ip())
     }

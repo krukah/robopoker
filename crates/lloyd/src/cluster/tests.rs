@@ -45,7 +45,6 @@ where
     }
 
     /// The same points and centroids, with bounds of another scheme built from scratch.
-    #[must_use]
     pub fn recast<C>(&self) -> TestLayer<C>
     where
         C: Prune<K>,

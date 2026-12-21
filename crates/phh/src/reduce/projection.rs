@@ -22,31 +22,26 @@ pub struct Projection {
 
 impl Projection {
     /// The substituted preflop, ready to prefix a [`Witness`]'s action list.
-    #[must_use]
     pub fn actions(&self) -> &[Action] {
         &self.actions
     }
 
     /// Pot at the flop, in engine chips.
-    #[must_use]
     pub fn pot(&self) -> Chips {
         self.pot
     }
 
     /// Pot we were aiming for, in engine chips.
-    #[must_use]
     pub fn target(&self) -> Chips {
         self.target
     }
 
     /// Raises along this path. Stands in for how contested the pot got.
-    #[must_use]
     pub fn raises(&self) -> usize {
         self.raises
     }
 
     /// Who took the last preflop aggression, if anyone.
-    #[must_use]
     pub fn aggressor(&self) -> Option<Turn> {
         self.aggressor
     }
@@ -58,7 +53,6 @@ impl Projection {
     ///
     /// Part of the residual is dead money, which our pot structurally cannot hold: a folded
     /// blind sits in the real pot, and both our players are live.
-    #[must_use]
     pub fn skew(&self) -> f64 {
         f64::from(self.pot() - self.target()) / f64::from(self.target().max(1))
     }
@@ -70,7 +64,6 @@ impl Projection {
     /// The in-position seat plays the button (`Choice(0)`, which posts the small
     /// blind and acts last postflop) and the out-of-position seat plays the big
     /// blind, matching the ordering [`Project::shape`](crate::Project::shape) established.
-    #[must_use]
     pub fn project(reduction: &Reduction, bblind: Amount) -> Option<Projection> {
         let target =
             Chips::try_from(i64::from(reduction.pot()) * i64::from(B_BLIND) / i64::from(bblind.max(1))).ok()?;
@@ -124,7 +117,9 @@ impl Projection {
                 }
                 for edge in Edge::raises(Street::Pref, raises) {
                     let action = game.snap(game.actionize(edge));
-                    let Ok(next) = game.try_apply(action) else { continue };
+                    let Ok(next) = game.try_apply(action) else {
+                        continue;
+                    };
                     let mut path = actions.clone();
                     path.push(action);
                     Projection::walk(next, path, raises + 1, Some(Turn::Choice(seat)), found);

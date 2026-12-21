@@ -19,7 +19,6 @@ pub struct Raise {
 }
 
 impl Raise {
-    #[must_use]
     pub fn new(chips: Chips, pot: Chips, street: Street, depth: usize) -> Self {
         Self {
             chips,
@@ -29,22 +28,18 @@ impl Raise {
         }
     }
 
-    #[must_use]
     pub fn chips(&self) -> Chips {
         self.chips
     }
 
-    #[must_use]
     pub fn pot(&self) -> Chips {
         self.pot
     }
 
-    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }
 
-    #[must_use]
     pub fn depth(&self) -> usize {
         self.depth
     }

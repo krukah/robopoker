@@ -28,19 +28,16 @@ impl Stats {
     }
 
     /// Observations in the sample.
-    #[must_use]
     pub fn hands(&self) -> usize {
         self.hands
     }
 
     /// Sum over the sample, in bb.
-    #[must_use]
     pub fn total(&self) -> f64 {
         self.total
     }
 
     /// Mean rate in bb per 100 hands.
-    #[must_use]
     pub fn rate(&self) -> f64 {
         match self.hands() {
             0 => 0.0,
@@ -49,13 +46,11 @@ impl Stats {
     }
 
     /// Sample standard deviation, in bb per hand.
-    #[must_use]
     pub fn stddev(&self) -> f64 {
         self.stddev
     }
 
     /// Half-width of the 95% confidence interval on [`rate`](Stats::rate).
-    #[must_use]
     pub fn confidence(&self) -> f64 {
         match self.hands() {
             0 => 0.0,
@@ -65,7 +60,6 @@ impl Stats {
 
     /// Lower bound of that interval — the pessimistic read, and the figure
     /// a leaderboard should rank on.
-    #[must_use]
     pub fn lower(&self) -> f64 {
         self.rate() - self.confidence()
     }

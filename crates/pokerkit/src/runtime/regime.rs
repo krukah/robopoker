@@ -19,7 +19,6 @@ static REGIME: std::sync::OnceLock<Regime> = std::sync::OnceLock::<Regime>::new(
 
 impl Regime {
     /// Database table suffix for this regime.
-    #[must_use]
     pub fn suffix(self) -> &'static str {
         match self {
             Self::Pluribus => "_pluribus",

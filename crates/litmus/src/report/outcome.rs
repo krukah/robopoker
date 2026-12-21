@@ -13,22 +13,18 @@ pub struct Outcome {
 }
 
 impl Outcome {
-    #[must_use]
     pub fn case(&self) -> &Case {
         &self.case
     }
 
-    #[must_use]
     pub fn status(&self) -> Status {
         self.status
     }
 
-    #[must_use]
     pub fn detail(&self) -> &str {
         &self.detail
     }
 
-    #[must_use]
     pub fn observed(&self) -> &[(String, Option<f32>)] {
         &self.observed
     }

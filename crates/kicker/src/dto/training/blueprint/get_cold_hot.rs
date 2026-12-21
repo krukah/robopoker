@@ -8,7 +8,6 @@ pub struct GetColdHot {
 }
 
 impl GetColdHot {
-    #[must_use]
     pub fn limit(&self) -> i64 {
         self.limit
     }

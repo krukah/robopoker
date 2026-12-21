@@ -7,12 +7,10 @@ pub struct Historical {
 }
 
 impl Historical {
-    #[must_use]
     pub fn baseline_value(&self) -> Option<f32> {
         self.baseline_value
     }
 
-    #[must_use]
     pub fn context(&self) -> Option<&String> {
         self.context.as_ref()
     }

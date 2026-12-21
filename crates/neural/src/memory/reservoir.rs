@@ -16,7 +16,6 @@ pub struct Reservoir<X> {
 }
 
 impl<X> Reservoir<X> {
-    #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
             items: Vec::with_capacity(capacity),
@@ -42,22 +41,18 @@ impl<X> Reservoir<X> {
         self.items().iter()
     }
 
-    #[must_use]
     pub fn len(&self) -> usize {
         self.items().len()
     }
 
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.items().is_empty()
     }
 
-    #[must_use]
     pub fn capacity(&self) -> usize {
         self.capacity
     }
 
-    #[must_use]
     pub fn seen(&self) -> usize {
         self.seen
     }
@@ -89,7 +84,6 @@ where
     K: Meaning,
 {
     /// `argmin_f Σ t · Σ_a (y(I,a) − f(I,a))²` over tables `f`: per edge, `Σ t·y / Σ t`.
-    #[must_use]
     pub fn regress(&self) -> FxHashMap<F, Over<EdgeOf<F>, K>> {
         self.iter()
             .fold(FxHashMap::<F, (Utility, BTreeMap<EdgeOf<F>, Utility>)>::default(), |mut acc, sample| {

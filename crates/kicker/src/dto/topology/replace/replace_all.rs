@@ -9,12 +9,10 @@ pub struct ReplaceAll {
 }
 
 impl ReplaceAll {
-    #[must_use]
     pub fn wrt(&self) -> Abstraction {
         self.wrt
     }
 
-    #[must_use]
     pub fn neighbors(&self) -> &[Observation] {
         &self.neighbors
     }

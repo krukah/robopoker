@@ -14,7 +14,6 @@ static VERSION: std::sync::OnceLock<Version> = std::sync::OnceLock::<Version>::n
 
 impl Version {
     /// Database table suffix for this version.
-    #[must_use]
     pub fn suffix(self) -> &'static str {
         match self {
             Self::V1 => "_v1",
@@ -24,7 +23,6 @@ impl Version {
     /// Suffix of the clustering tables this version reads from. These are expensive to
     /// recompute and depend only on K-means / Sinkhorn parameters, not on the bet-sizing grid,
     /// so they outlive regime churn.
-    #[must_use]
     pub fn clustering_suffix(self) -> &'static str {
         match self {
             Self::V1 => "_v1",

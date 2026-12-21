@@ -25,12 +25,10 @@ impl KuhnGame {
         self.node
     }
 
-    #[must_use]
     pub fn hole_card(&self, actor: usize) -> Card {
         self.hole()[actor]
     }
 
-    #[must_use]
     pub fn hole_rank(&self, actor: usize) -> Rank {
         self.hole()[actor].rank()
     }

@@ -14,7 +14,6 @@ pub struct Catalog<'scenarios> {
 }
 
 impl<'scenarios> Catalog<'scenarios> {
-    #[must_use]
     pub fn new(scenarios: &'scenarios Scenarios) -> Self {
         Self { scenarios }
     }

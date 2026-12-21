@@ -16,22 +16,18 @@ pub struct ApiSolved {
 }
 
 impl ApiSolved {
-    #[must_use]
     pub fn kind(&self) -> Kind {
         self.kind
     }
 
-    #[must_use]
     pub fn policy(&self) -> &ApiStrategy {
         &self.policy
     }
 
-    #[must_use]
     pub fn iterations(&self) -> u32 {
         self.iterations
     }
 
-    #[must_use]
     pub fn elapsed_ms(&self) -> u32 {
         self.elapsed_ms
     }
@@ -39,7 +35,6 @@ impl ApiSolved {
 impl ApiSolved {
     /// Constructor for the cheap blueprint path — DB lookup, 1 iter,
     /// `elapsed` from the request handler's timer.
-    #[must_use]
     pub fn blueprint(policy: ApiStrategy, elapsed: Duration) -> Self {
         Self {
             kind: Kind::Blueprint,

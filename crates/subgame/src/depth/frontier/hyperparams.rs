@@ -13,7 +13,6 @@ pub struct FrontierHyperParams {
 
 impl FrontierHyperParams {
     /// Zero `rollouts` is normalized to one to keep the divisor in `payoffs()` non-zero.
-    #[must_use]
     pub fn new(bias: Probability, rollouts: usize) -> Self {
         Self {
             bias,
@@ -22,13 +21,11 @@ impl FrontierHyperParams {
     }
 
     /// Multiplier on target action probability when biasing a continuation strategy.
-    #[must_use]
     pub fn bias(&self) -> Probability {
         self.bias
     }
 
     /// Monte Carlo rollouts per (k, j) continuation pair.
-    #[must_use]
     pub fn rollouts(&self) -> usize {
         self.rollouts
     }

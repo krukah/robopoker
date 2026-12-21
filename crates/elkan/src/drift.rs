@@ -11,7 +11,6 @@ use crate::Energy;
 pub struct Drift<const K: usize>([Energy; K]);
 
 impl<const K: usize> Drift<K> {
-    #[must_use]
     pub fn from_array(drifts: [Energy; K]) -> Self {
         Self(drifts)
     }
@@ -37,7 +36,6 @@ impl<const K: usize> Drift<K> {
     }
 
     /// Average centroid movement across all K clusters.
-    #[must_use]
     pub fn mean(&self) -> Energy {
         self.0.iter().sum::<Energy>() / K as Energy
     }
@@ -45,7 +43,6 @@ impl<const K: usize> Drift<K> {
     /// True when the largest centroid movement is below the freeze threshold. Used as an early-
     /// termination signal: if no centroid has moved more than `threshold` this iteration, the
     /// algorithm is at (or near) a fixed point and further iteration is wasted work.
-    #[must_use]
     pub fn frozen(&self, threshold: Energy) -> bool {
         self.max() < threshold
     }
@@ -56,7 +53,6 @@ impl<const K: usize> Drift<K> {
     }
 
     /// Direct array view — the form `Bounds::update` consumes.
-    #[must_use]
     pub fn as_array(&self) -> &[Energy; K] {
         &self.0
     }

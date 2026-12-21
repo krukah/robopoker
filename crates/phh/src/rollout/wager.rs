@@ -13,7 +13,6 @@ pub struct Wager {
     misses: usize,
 }
 impl Wager {
-    #[must_use]
     pub fn new(total: f64, weight: f64, worlds: usize, misses: usize) -> Self {
         Self {
             total,
@@ -28,7 +27,6 @@ impl Wager {
         &mut self.worlds
     }
 
-    #[must_use]
     pub fn worlds(&self) -> usize {
         self.worlds
     }
@@ -39,7 +37,6 @@ impl Wager {
         &mut self.misses
     }
 
-    #[must_use]
     pub fn misses(&self) -> usize {
         self.misses
     }
@@ -49,7 +46,6 @@ impl Wager {
     /// Absolute, so it carries the chips committed before the decision — which
     /// are identical in both branches of a [`crate::Duel`] and cancel out of
     /// [`crate::Duel::delta`]. Only the difference is interpretable.
-    #[must_use]
     pub fn value(&self) -> Utility {
         match self.weight() {
             weight if weight > 0.0 => (self.total() / weight) as Utility,
@@ -83,7 +79,6 @@ impl Wager {
         &mut self.total
     }
 
-    #[must_use]
     pub fn total(&self) -> f64 {
         self.total
     }
@@ -92,7 +87,6 @@ impl Wager {
         &mut self.weight
     }
 
-    #[must_use]
     pub fn weight(&self) -> f64 {
         self.weight
     }

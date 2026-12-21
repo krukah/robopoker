@@ -24,7 +24,6 @@ impl Standing {
     /// Render the ranked leaderboard as an aligned text table: `(regime, version,
     /// opponent, variant)` ordered by bb/100 descending, with the opponent's
     /// luck-adjusted rate and litmus pass/total alongside.
-    #[must_use]
     pub fn render(standings: &[Standing]) -> String {
         let header = format!(
             "    {:<9} {:<4} {:<9} {:<12} {:>11} {:>7} {:>8} {:>6} {:>8} {:>8}",

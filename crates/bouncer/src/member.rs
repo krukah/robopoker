@@ -10,17 +10,14 @@ pub struct Member {
 }
 
 impl Member {
-    #[must_use]
     pub fn new(id: ID<Self>, username: String, email: String) -> Self {
         Self { id, username, email }
     }
 
-    #[must_use]
     pub fn username(&self) -> &str {
         &self.username
     }
 
-    #[must_use]
     pub fn email(&self) -> &str {
         &self.email
     }

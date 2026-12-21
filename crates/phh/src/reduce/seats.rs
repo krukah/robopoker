@@ -5,25 +5,21 @@ pub struct Seats {
     ip: usize,
 }
 impl Seats {
-    #[must_use]
     pub fn new(oop: usize, ip: usize) -> Self {
         Self { oop, ip }
     }
 
     /// Acts first postflop — the big blind's role in our tree.
-    #[must_use]
     pub fn oop(&self) -> usize {
         self.oop
     }
 
     /// Acts last postflop — the button's role in our tree.
-    #[must_use]
     pub fn ip(&self) -> usize {
         self.ip
     }
 
     /// True if `seat` is one of the two.
-    #[must_use]
     pub fn has(&self, seat: usize) -> bool {
         self.oop() == seat || self.ip() == seat
     }

@@ -11,7 +11,6 @@ pub struct TrainingHyperParams {
 }
 
 impl TrainingHyperParams {
-    #[must_use]
     pub fn new(
         log_interval: Duration,
         flush_interval: Duration,
@@ -27,25 +26,21 @@ impl TrainingHyperParams {
     }
 
     /// Interval between progress log messages during training.
-    #[must_use]
     pub fn log_interval(&self) -> Duration {
         self.log_interval
     }
 
     /// Interval between periodic DB flushes during training.
-    #[must_use]
     pub fn flush_interval(&self) -> Duration {
         self.flush_interval
     }
 
     /// Random deals sampled for Monte Carlo exploitability estimate.
-    #[must_use]
     pub fn mc_exploitability_samples(&self) -> usize {
         self.mc_exploitability_samples
     }
 
     /// Floor for cumulative regret storage.
-    #[must_use]
     pub fn regret_min(&self) -> Utility {
         self.regret_min
     }

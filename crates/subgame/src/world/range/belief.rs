@@ -28,7 +28,6 @@ where
     Y: CfrSecret,
 {
     /// Constructs a belief from a mapping and weight array.
-    #[must_use]
     pub fn new(members: BTreeMap<Y, World>, weights: [Probability; W]) -> Self {
         Self { members, weights }
     }
@@ -44,7 +43,6 @@ where
         self.members().is_empty() || self.world(secret).is_some_and(|w| w == world)
     }
     /// Per-world weight array for `SubProfile` construction.
-    #[must_use]
     pub fn weights(&self) -> [Probability; W] {
         self.weights
     }

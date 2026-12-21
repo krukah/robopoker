@@ -23,32 +23,26 @@ pub enum Edge {
 
 impl Edge {
     /// True if this is an all-in bet.
-    #[must_use]
     pub fn is_shove(&self) -> bool {
         matches!(self, Edge::Shove)
     }
     /// True if this is a raise (including opens).
-    #[must_use]
     pub fn is_raise(&self) -> bool {
         matches!(self, Edge::Raise(_) | Edge::Open(_))
     }
     /// True if this is a fold.
-    #[must_use]
     pub fn is_folded(&self) -> bool {
         matches!(self, Edge::Fold)
     }
     /// True if this is a chance node (card deal).
-    #[must_use]
     pub fn is_chance(&self) -> bool {
         matches!(self, Edge::Draw)
     }
     /// True if this is aggressive (raise, open, or shove).
-    #[must_use]
     pub fn is_aggro(&self) -> bool {
         self.is_raise() || self.is_shove()
     }
     /// True if this is a player decision.
-    #[must_use]
     pub fn is_choice(&self) -> bool {
         !self.is_chance()
     }
@@ -57,7 +51,6 @@ impl Edge {
 impl Edge {
     /// Initial (min, max) regret for CFR warmstart, biasing exploration
     /// toward certain actions. Per-action weights — only ratios matter.
-    #[must_use]
     pub fn regret(&self) -> (Utility, Utility) {
         let b = BiasHyperParams::get();
         match self {
@@ -69,7 +62,6 @@ impl Edge {
         }
     }
     /// Initial policy bounds (currently unused).
-    #[must_use]
     pub fn policy(&self) -> (Probability, Probability) {
         (Probability::default(), Probability::default())
     }
@@ -110,7 +102,6 @@ impl Edge {
         })
     }
     /// Converts edge to chip amount given pot size.
-    #[must_use]
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
             Edge::Open(n) => n * B_BLIND,

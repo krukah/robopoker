@@ -17,7 +17,6 @@ pub struct Outcome {
 
 impl Outcome {
     /// A hand scored only by the chips that moved.
-    #[must_use]
     pub fn new(hero: Turn, chips: f64) -> Self {
         Self {
             hero,
@@ -33,19 +32,16 @@ impl Outcome {
     }
 
     /// Which seat we held.
-    #[must_use]
     pub fn hero(&self) -> Turn {
         self.hero
     }
 
     /// Chips won (negative: lost) this hand, in bb.
-    #[must_use]
     pub fn chips(&self) -> f64 {
         self.chips
     }
 
     /// The opponent's AIVAT estimate for this hand, in bb, if it reports one.
-    #[must_use]
     pub fn aivat(&self) -> Option<f64> {
         self.aivat
     }

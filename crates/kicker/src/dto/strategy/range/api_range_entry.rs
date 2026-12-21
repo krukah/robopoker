@@ -8,12 +8,10 @@ pub struct ApiRangeEntry {
 }
 
 impl ApiRangeEntry {
-    #[must_use]
     pub fn obs(&self) -> Observation {
         self.obs
     }
 
-    #[must_use]
     pub fn weight(&self) -> f32 {
         self.weight
     }

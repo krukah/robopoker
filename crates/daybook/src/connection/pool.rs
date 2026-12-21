@@ -30,7 +30,6 @@ impl Pool {
 
     /// Leaks a formatted string to obtain a `&'static str`.
     /// Used once per table name at process startup.
-    #[must_use]
     pub fn leaked(s: String) -> &'static str {
         Box::leak(s.into_boxed_str())
     }

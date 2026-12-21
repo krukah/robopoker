@@ -13,9 +13,9 @@ impl Metrics {
             won: recaps.iter().map(Recap::won).sum(),
             total_pot: recaps.iter().map(|r| i64::from(r.pot())).sum(),
             series: recaps.iter().map(Recap::won).collect(),
-            vpip: recaps.iter().filter(|r| r.vpip()).count(),
-            pfr: recaps.iter().filter(|r| r.pfr()).count(),
-            showdowns: recaps.iter().filter(|r| r.showdown()).count(),
+            vpip: recaps.iter().map(Recap::vpip).map(usize::from).sum(),
+            pfr: recaps.iter().map(Recap::pfr).map(usize::from).sum(),
+            showdowns: recaps.iter().map(Recap::showdown).map(usize::from).sum(),
             showdown_wins: recaps.iter().filter(|r| r.showdown() && r.won() > 0).count(),
             folds: Self::count(recaps, |a| matches!(a, Action::Fold)),
             checks: Self::count(recaps, |a| matches!(a, Action::Check)),
@@ -26,7 +26,6 @@ impl Metrics {
     }
 
     /// Build a summary from (pnl, pot) pairs without replay.
-    #[must_use]
     pub fn summarize_pnl(rows: &[(Chips, Chips)]) -> Summary {
         Summary {
             hands: rows.len(),

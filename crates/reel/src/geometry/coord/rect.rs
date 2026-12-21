@@ -9,27 +9,22 @@ pub struct Rect {
 }
 
 impl Rect {
-    #[must_use]
     pub fn new(x: f64, y: f64, w: f64, h: f64) -> Self {
         Self { x, y, w, h }
     }
 
-    #[must_use]
     pub fn x(&self) -> f64 {
         self.x
     }
 
-    #[must_use]
     pub fn y(&self) -> f64 {
         self.y
     }
 
-    #[must_use]
     pub fn w(&self) -> f64 {
         self.w
     }
 
-    #[must_use]
     pub fn h(&self) -> f64 {
         self.h
     }

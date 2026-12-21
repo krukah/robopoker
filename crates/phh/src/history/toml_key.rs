@@ -12,7 +12,6 @@ pub enum TomlKey {
 
 impl TomlKey {
     /// The key as spelled in the file.
-    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Self::Variant => "variant",

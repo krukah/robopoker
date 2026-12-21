@@ -7,7 +7,6 @@ use pokerkit::Utility;
 pub struct Payoffs<const D: usize>([[Utility; D]; D]);
 
 impl<const D: usize> Payoffs<D> {
-    #[must_use]
     pub fn uniform(value: Utility) -> Self {
         Self([[value; D]; D])
     }
@@ -18,7 +17,6 @@ impl<const D: usize> Payoffs<D> {
         Self(from_fn(|i| from_fn(|j| f(cs[i], cs[j]))))
     }
 
-    #[must_use]
     pub fn get(&self, row: Continuation, col: Continuation) -> Utility {
         self.0[row.index()][col.index()]
     }

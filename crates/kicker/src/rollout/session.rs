@@ -3,7 +3,6 @@ use super::*;
 /// Iterator over actions across multiple hands, stopping on bust.
 pub struct Session(Game);
 impl Session {
-    #[must_use]
     pub fn new(game: Game) -> Self {
         Self(game)
     }

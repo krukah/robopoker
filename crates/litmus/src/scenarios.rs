@@ -24,32 +24,26 @@ pub struct Scenarios {
 }
 
 impl Scenarios {
-    #[must_use]
     pub fn meta(&self) -> &serde_json::Value {
         &self.meta
     }
 
-    #[must_use]
     pub fn hands(&self) -> &HashMap<String, HandDef> {
         &self.hands
     }
 
-    #[must_use]
     pub fn histories(&self) -> &HashMap<String, HashMap<String, HistoryDef>> {
         &self.histories
     }
 
-    #[must_use]
     pub fn categories(&self) -> &HashMap<String, CategoryDef> {
         &self.categories
     }
 
-    #[must_use]
     pub fn tests(&self) -> &[Case] {
         &self.tests
     }
 
-    #[must_use]
     pub fn families(&self) -> &[Family] {
         &self.families
     }

@@ -5,12 +5,10 @@
 pub struct Slot(usize);
 
 impl Slot {
-    #[must_use]
     pub fn new(at: usize) -> Self {
         Self(at)
     }
 
-    #[must_use]
     pub fn raw(&self) -> usize {
         self.0
     }

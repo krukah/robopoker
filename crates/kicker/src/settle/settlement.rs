@@ -15,12 +15,10 @@ pub struct Settlement {
 
 impl Settlement {
     /// Creates a settlement from profit/loss info and hand strength.
-    #[must_use]
     pub fn new(revealed: PnL, strength: Strength) -> Self {
         Self { revealed, strength }
     }
     /// Public profit/loss information.
-    #[must_use]
     pub fn pnl(&self) -> &PnL {
         &self.revealed
     }
@@ -29,12 +27,10 @@ impl Settlement {
         &mut self.revealed
     }
     /// Hand strength for showdown comparison.
-    #[must_use]
     pub fn strength(&self) -> &Strength {
         &self.strength
     }
     /// Net chips won (reward - risked).
-    #[must_use]
     pub fn won(&self) -> Chips {
         self.pnl().won()
     }

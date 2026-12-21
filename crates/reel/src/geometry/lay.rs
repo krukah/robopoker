@@ -61,7 +61,6 @@ impl Lay {
         }
     }
 
-    #[must_use]
     pub fn orient(&self) -> Orient {
         self.orient
     }
@@ -83,7 +82,6 @@ impl Lay {
     }
 
     /// Canvas size (width, height).
-    #[must_use]
     pub fn size(&self) -> (f64, f64) {
         let reach = self.head() + (self.counts().len() - 1).to_f64() * (CELL + GAP) + CELL + self.orient().pick(TAIL);
         let sweep = self.side() + self.peak() + self.orient().pick(BRIM);
@@ -109,19 +107,16 @@ impl Lay {
     }
 
     /// Slot-axis center of tile `k` in layer `i`.
-    #[must_use]
     pub fn slot(&self, i: usize, k: Slot) -> Cross {
         Cross::new(self.start(i) + k.raw().to_f64() * PIT + CELL / 2.0)
     }
 
     /// Slot-axis center of the whole layer — the anchor of chance layers.
-    #[must_use]
     pub fn center(&self, i: usize) -> Cross {
         Cross::new(self.start(i) + self.extent(i) / 2.0)
     }
 
     /// Screen rect of tile `k` in layer `i`.
-    #[must_use]
     pub fn tile(&self, i: usize, k: Slot) -> Rect {
         self.orient()
             .rect(Axial::new(self.along(i), Cross::new(self.start(i) + k.raw().to_f64() * PIT)), CELL, CELL)
@@ -130,7 +125,6 @@ impl Lay {
     /// The elbow connector from slot-axis position `from` at layer `a` to
     /// `to` at layer `b`: out the far edge, across the midline, in the near
     /// edge — all in abstract space, projected at the end.
-    #[must_use]
     pub fn elbow(&self, a: usize, from: Cross, b: usize, to: Cross) -> Vec<Point> {
         let out = Along::new(self.along(a).raw() + CELL);
         let mid = Along::new(f64::midpoint(out.raw(), self.along(b).raw()));
@@ -143,7 +137,6 @@ impl Lay {
     }
 
     /// The full-slot-axis background band behind a chance layer.
-    #[must_use]
     pub fn band(&self, i: usize) -> Rect {
         self.orient().rect(
             Axial::new(Along::new(self.along(i).raw() - SKIRT), Cross::new(self.side() - FLARE)),
@@ -155,7 +148,6 @@ impl Lay {
     /// A label anchor on one margin of the slot axis, centered on layer `i`.
     /// Position projects like everything else; only the text anchor is
     /// orientation-aware, because anchoring is inherently an x-axis affair.
-    #[must_use]
     pub fn margin(&self, i: usize, brink: Brink) -> (Point, Anchor) {
         let cross = match brink {
             Brink::Near => Cross::new(self.side() - MARGIN),
@@ -183,13 +175,11 @@ impl Lay {
     }
 
     /// Actor-label anchor for layer `i`.
-    #[must_use]
     pub fn actor(&self, i: usize) -> (Point, Anchor) {
         self.margin(i, self.brinks().0)
     }
 
     /// Street-label anchor for a chance layer `i`.
-    #[must_use]
     pub fn street(&self, i: usize) -> (Point, Anchor) {
         self.margin(i, self.brinks().1)
     }

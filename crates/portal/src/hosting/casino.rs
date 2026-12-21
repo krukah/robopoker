@@ -30,7 +30,6 @@ pub struct Casino {
 }
 
 impl Casino {
-    #[must_use]
     pub fn new(db: Arc<Client>) -> Self {
         Self {
             db,

@@ -36,25 +36,21 @@ where
     }
 
     /// The uniform prior over every cell.
-    #[must_use]
     pub fn uniform() -> Self {
         Self::from_raw(vec![1.0 / G::size().to_f32(); G::size()])
     }
 
     /// Flat index of a grid cell.
-    #[must_use]
     pub fn index(row: usize, col: usize) -> usize {
         Range::<G, Probability>::index(row, col)
     }
 
     /// Display-normalized weight in [0, 1] — heatmap opacity.
-    #[must_use]
     pub fn weight(&self, row: usize, col: usize) -> Probability {
         if self.peak() > 0.0 { self.raw_weight(row, col) / self.peak() } else { 0.0 }
     }
 
     /// Raw posterior mass for the cell — hover labels.
-    #[must_use]
     pub fn raw_weight(&self, row: usize, col: usize) -> Probability {
         *self.raw().at(row, col)
     }

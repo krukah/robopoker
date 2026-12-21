@@ -16,19 +16,16 @@ pub struct Phi<const N: usize>([Entropy; N]);
 
 impl<const N: usize> Phi<N> {
     /// Creates an empty potential (all absent).
-    #[must_use]
     pub const fn empty() -> Self {
         Self([ABSENT; N])
     }
     /// Creates a potential with zero values on support.
-    #[must_use]
     pub fn zeroes(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
         bins.support().for_each(|a| phi.set(&a, 0.));
         phi
     }
     /// Creates a uniform potential (log(1/n) at each element).
-    #[must_use]
     pub fn uniform(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
         let v = (1. / Numeric::count(bins.n())).ln();
@@ -36,7 +33,6 @@ impl<const N: usize> Phi<N> {
         phi
     }
     /// Creates a potential from bin densities.
-    #[must_use]
     pub fn derive(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
         bins.support().for_each(|a| phi.set(&a, bins.density(&a)));
@@ -44,7 +40,6 @@ impl<const N: usize> Phi<N> {
     }
     /// Gets potential value at an abstraction.
     #[allow(unsafe_code)]
-    #[must_use]
     pub fn density(&self, x: &Abstraction) -> Entropy {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
         unsafe { *self.0.get_unchecked(x.index()) }

@@ -7,7 +7,6 @@ pub struct SetStreets {
 }
 
 impl SetStreets {
-    #[must_use]
     pub fn street(&self) -> Street {
         self.street
     }

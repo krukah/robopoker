@@ -8,12 +8,10 @@ use mccfr::ToFloat;
 pub struct Frame(Vec<Mark>);
 
 impl Frame {
-    #[must_use]
     pub fn new(marks: Vec<Mark>) -> Self {
         Self(marks)
     }
 
-    #[must_use]
     pub fn marks(&self) -> &[Mark] {
         &self.0
     }
@@ -30,7 +28,6 @@ impl Frame {
     }
 
     /// A complete standalone SVG document of this single frame.
-    #[must_use]
     pub fn document(&self, w: f64, h: f64, bg: &str) -> String {
         format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0} {h:.0}" width="{w:.0}" height="{h:.0}" font-family="{TEXT}"><rect x="0" y="0" width="{w:.0}" height="{h:.0}" fill="{bg}"/>{}</svg>"#,
@@ -43,7 +40,6 @@ impl Frame {
     /// The animated flipbook of a frame sequence: every frame in one SVG,
     /// revealed by discrete SMIL opacity — declarative, so it plays inline on
     /// GitHub. Shared by [`crate::Film::svg`] and the asset emitter.
-    #[must_use]
     pub fn book(frames: &[Frame], w: f64, h: f64, bg: &str) -> String {
         format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0} {h:.0}" width="{w:.0}" height="{h:.0}" font-family="{TEXT}"><rect x="0" y="0" width="{w:.0}" height="{h:.0}" fill="{bg}"/>{}</svg>"#,

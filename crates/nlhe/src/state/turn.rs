@@ -10,22 +10,18 @@ pub struct NlheTurn(Turn);
 
 impl NlheTurn {
     /// True if this is a player decision point.
-    #[must_use]
     pub fn is_choice(&self) -> bool {
         self.0.is_choice()
     }
     /// Returns the terminal turn indicator.
-    #[must_use]
     pub fn terminal() -> Self {
         Self(Turn::Terminal)
     }
     /// The recall's own seat — subject of the *signalled* range.
-    #[must_use]
     pub fn narrator(recall: &Witness) -> Self {
         Self::from(recall.turn())
     }
     /// The seat opposite the recall's — subject of the *opponent* range.
-    #[must_use]
     pub fn opponent(recall: &Witness) -> Self {
         Self::narrator(recall).other()
     }

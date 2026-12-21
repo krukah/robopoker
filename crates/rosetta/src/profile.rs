@@ -22,17 +22,14 @@ impl Profile {
     /// How many exemplars a rendered description carries.
     pub const EXEMPLARS: usize = 3;
 
-    #[must_use]
     pub fn census(&self) -> &Census {
         &self.census
     }
 
-    #[must_use]
     pub fn abs(&self) -> Abstraction {
         self.census.abs()
     }
 
-    #[must_use]
     pub fn sampled(&self) -> usize {
         self.sampled
     }
@@ -41,13 +38,11 @@ impl Profile {
         &self.tally
     }
 
-    #[must_use]
     pub fn exemplars(&self) -> &[Observation] {
         &self.exemplars
     }
 
     /// Fraction of sampled members that carry a feature.
-    #[must_use]
     pub fn frequency(&self, feature: Feature) -> Probability {
         match self.sampled() {
             0 => 0.,
@@ -58,7 +53,6 @@ impl Profile {
     /// The most common feature in a group, with its share of the sample.
     /// Ties go to the earlier feature: declaration order is salience order,
     /// so a board that is equally paired and rainbow reads as paired.
-    #[must_use]
     pub fn dominant(&self, group: &[Feature]) -> Option<(Feature, Probability)> {
         group
             .iter()
@@ -74,7 +68,6 @@ impl Profile {
     /// The most common feature in a group, with its share *of that group* —
     /// the right denominator when a group only applies to some members, as
     /// kicker quality only applies to hands that made a pair.
-    #[must_use]
     pub fn within(&self, group: &[Feature]) -> Option<(Feature, Probability)> {
         let total = group.iter().map(|f| self.frequency(*f)).sum::<Probability>();
         self.dominant(group)
@@ -84,13 +77,11 @@ impl Profile {
 
     /// Total frequency of a group. Above one for groups whose features can
     /// hold at once, exactly one for the exhaustive ones.
-    #[must_use]
     pub fn total(&self, group: &[Feature]) -> Probability {
         group.iter().map(|feature| self.frequency(*feature)).sum()
     }
 
     /// Every feature in a group above a frequency floor, most common first.
-    #[must_use]
     pub fn ranked(&self, group: &[Feature], floor: Probability) -> Vec<(Feature, Probability)> {
         let mut ranked = group
             .iter()
@@ -104,7 +95,6 @@ impl Profile {
 
     /// The same ranking, renormalized so the shares are of the group rather
     /// than of the sample — how kicker quality wants to be read.
-    #[must_use]
     pub fn conditioned(&self, group: &[Feature], floor: Probability) -> Vec<(Feature, Probability)> {
         match self.total(group) {
             0. => Vec::new(),
