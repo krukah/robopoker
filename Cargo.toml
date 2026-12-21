@@ -163,8 +163,9 @@ cast_sign_loss           = "allow"
 float_cmp                = "allow"
 # keep-sorted end
 
-# Alignment: padded and grouped literals line up columns.
+# Alignment: padded and grouped literals, and a `+ 0` or `>> 0`, line up columns.
 # keep-sorted start
+identity_op                 = "allow"
 inconsistent_digit_grouping = "allow"
 unreadable_literal          = "allow"
 unusual_byte_groupings      = "allow"
