@@ -89,7 +89,7 @@ impl DeepHyperParams {
         self.batch
     }
 
-    /// AdamW learning rate.
+    /// `AdamW` learning rate.
     pub fn rate(&self) -> f64 {
         self.rate
     }

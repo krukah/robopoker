@@ -4,7 +4,7 @@ use std::sync::Arc;
 use tokio_postgres::Client;
 
 /// Check defines status queries for training orchestration.
-/// Consolidates existence/count checks used by Trainer and PreTraining.
+/// Consolidates existence/count checks used by Trainer and `PreTraining`.
 #[async_trait::async_trait]
 pub trait Check: Send + Sync {
     async fn epochs(&self) -> usize;

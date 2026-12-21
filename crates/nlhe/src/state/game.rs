@@ -72,7 +72,7 @@ impl CfrGame for NlheGame {
         self.0
             .settlements()
             .get(Turn::from(turn).position())
-            .map(|settlement| settlement.won() as Utility)
+            .map(|settlement| Utility::from(settlement.won()))
             .expect("player index in bounds")
     }
 }

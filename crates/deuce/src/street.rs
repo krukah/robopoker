@@ -203,7 +203,7 @@ impl From<usize> for Street {
     }
 }
 
-/// useful for reference of Postgres Street::from(i64) calculation that is done in analysis.sql
+/// useful for reference of Postgres `Street::from(i64)` calculation that is done in analysis.sql
 impl From<i64> for Street {
     fn from(obs: i64) -> Self {
         Self::from(

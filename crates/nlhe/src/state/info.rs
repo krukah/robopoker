@@ -114,7 +114,7 @@ impl Arbitrary for NlheInfo {
                         .map(|&e| {
                             let a = if e.is_chance() { game.reveal(&mut rand::rng()) } else { game.actionize(e) };
                             game = game.apply(game.snap(a));
-                            depth = e.is_chance().not().then(|| depth + e.is_aggro() as usize).unwrap_or(0);
+                            depth = if e.is_chance().not() { depth + usize::from(e.is_aggro()) } else { 0 };
                             e
                         })
                 })?

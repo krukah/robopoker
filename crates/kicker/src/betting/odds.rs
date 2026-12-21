@@ -52,7 +52,7 @@ impl Odds {
 
 impl From<Odds> for Probability {
     fn from(odds: Odds) -> Self {
-        odds.0 as Probability / odds.1 as Probability
+        Probability::from(odds.0) / Probability::from(odds.1)
     }
 }
 

@@ -62,7 +62,7 @@ where
         self.fresh()?.load(path)
     }
 
-    /// A net fit by AdamW on uniform minibatches of `rows`, or on all of them when they fit in one
+    /// A net fit by `AdamW` on uniform minibatches of `rows`, or on all of them when they fit in one
     /// batch, to minimize [`MiniBatch::loss`]. Starts from `prior` only under [`DeepHyperParams::warm`].
     pub fn fit<A, H>(&self, rows: &Reservoir<Sample<X::F, H>>, prior: Option<Fitted<A, H>>) -> Result<Fitted<A, H>>
     where

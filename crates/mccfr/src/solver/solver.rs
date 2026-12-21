@@ -225,7 +225,7 @@ where
         infosets
     }
 
-    /// Regret + policy + EV vectors at a given [InfoSet].
+    /// Regret + policy + EV vectors at a given [`InfoSet`].
     ///
     /// The fused `dfs` returns regret and value together, avoiding a second traversal.
     fn update_vector(&self, ref infoset: InfoSet<Self::F>) -> Decisions<Self::F> {

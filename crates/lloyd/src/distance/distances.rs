@@ -53,7 +53,7 @@ impl<const T: usize> Distances<T> {
     pub fn set(&mut self, pair: Pair, value: Energy) {
         self.values_mut()[pair.triangular()] = value;
     }
-    /// Iterates over (packed_pair, distance) pairs for database streaming.
+    /// Iterates over (`packed_pair`, distance) pairs for database streaming.
     pub fn iter(&self) -> impl Iterator<Item = (i32, Energy)> + '_ {
         self.values()
             .iter()

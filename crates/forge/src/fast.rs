@@ -135,7 +135,7 @@ impl Trainer for FastSession {
             vitals::KeyValue::new("regime", format!("{}", pokerkit::Regime::current())),
         ];
         let m = vitals::metrics::Handles::get();
-        m.mccfr_sum_regret().record(e as f64, &labels);
+        m.mccfr_sum_regret().record(f64::from(e), &labels);
         let t0 = Instant::now();
         self.snapshot().await;
         m.mccfr_flush_duration_ms()

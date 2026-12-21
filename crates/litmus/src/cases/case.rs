@@ -15,10 +15,10 @@ pub struct Case {
 
     /// Single-state kinds.
     pub hand: Option<String>,
-    /// Multi-state kinds (pair_diff has 2; monotonic has N).
+    /// Multi-state kinds (`pair_diff` has 2; monotonic has N).
     pub hands: Option<Vec<String>>,
 
-    /// History reference, dotted: "preflop.bb_defends_2bb".
+    /// History reference, dotted: "`preflop.bb_defends_2bb`".
     #[serde(default)]
     pub history: String,
     /// Monotonic-over-histories: sweep N histories at a single hand.

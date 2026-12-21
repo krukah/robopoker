@@ -77,7 +77,7 @@ impl Permutation {
         if shift >= 0 {
             Hand::from(cards << shift as u64)
         } else {
-            Hand::from(cards >> shift.unsigned_abs() as u64)
+            Hand::from(cards >> u64::from(shift.unsigned_abs()))
         }
     }
     /// Maps a suit through the permutation.

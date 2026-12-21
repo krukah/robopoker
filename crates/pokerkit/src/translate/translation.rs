@@ -155,7 +155,7 @@ mod tests {
         let lo_hits = (0..trials)
             .filter(|_| l.harmonic(T::obs(0.75), rng) == Anchor::new(0))
             .count();
-        let empirical = lo_hits as f64 / trials as f64;
+        let empirical = lo_hits as f64 / f64::from(trials);
         let bracket = l.bracket(T::obs(0.75));
         let expected = l.pharmonic(bracket, T::obs(0.75));
         assert!((empirical - expected).abs() < 0.005, "empirical {empirical} vs expected {expected}");

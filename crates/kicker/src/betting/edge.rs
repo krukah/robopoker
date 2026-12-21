@@ -89,7 +89,7 @@ impl From<Odds> for Edge {
 
 impl Edge {
     /// Returns available raise/open edges for a given street and depth.
-    /// Derives from Size::raises() which dispatches on the active regime.
+    /// Derives from `Size::raises()` which dispatches on the active regime.
     pub fn raises(street: Street, depth: usize) -> impl Iterator<Item = Self> {
         Self::sized(Size::grid(street, depth))
     }
@@ -105,7 +105,7 @@ impl Edge {
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
             Edge::Open(n) => n * B_BLIND,
-            Edge::Raise(odds) => (pot as Utility * Probability::from(odds)) as Chips,
+            Edge::Raise(odds) => (Utility::from(pot) * Probability::from(odds)) as Chips,
             _ => 0,
         }
     }

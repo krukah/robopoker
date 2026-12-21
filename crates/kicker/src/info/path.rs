@@ -228,7 +228,7 @@ impl<const W: usize> std::iter::FromIterator<Edge> for Path<W> {
     {
         iter.into_iter()
             .map(u8::from)
-            .map(|byte| byte as u64)
+            .map(u64::from)
             .enumerate()
             .inspect(|(i, _)| assert!(*i < Self::CAPACITY))
             .fold([0u64; W], Self::stow)

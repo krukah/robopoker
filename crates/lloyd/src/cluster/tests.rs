@@ -159,7 +159,7 @@ mod verify {
 
     #[test]
     #[ignore = "flaky: stochastic kmeans"]
-    /// RMS should be roughly converged after t() iterations.
+    /// RMS should be roughly converged after `t()` iterations.
     fn elkan_rms_converges() {
         let mut km = TestLayer::new();
         for _ in 0..km.t() {

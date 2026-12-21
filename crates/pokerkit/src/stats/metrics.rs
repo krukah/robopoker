@@ -76,7 +76,7 @@ impl Summary {
 
 impl Summary {
     pub fn bb_per_hand(&self) -> Utility {
-        Numeric::ratio(self.won() as f32, self.hands() as f32) / B_BLIND as f32
+        Numeric::ratio(f32::from(self.won()), self.hands() as f32) / f32::from(B_BLIND)
     }
 
     pub fn mbb_per_hand(&self) -> Utility {
@@ -118,10 +118,10 @@ impl Summary {
     }
 
     pub fn stddev(&self) -> f32 {
-        let mean = Numeric::ratio(self.won() as f32, self.hands() as f32);
+        let mean = Numeric::ratio(f32::from(self.won()), self.hands() as f32);
         self.series()
             .iter()
-            .map(|&x| (x as f32 - mean) * (x as f32 - mean))
+            .map(|&x| (f32::from(x) - mean) * (f32::from(x) - mean))
             .sum::<f32>()
             .then(|ss| Numeric::ratio(ss, self.hands() as f32))
             .sqrt()

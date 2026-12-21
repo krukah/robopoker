@@ -34,7 +34,7 @@ impl ApiSample {
 }
 
 /// Bridges a `SELECT obs, abs, equity, density[, distance]` row straight to
-/// the DTO via the domain codecs (`Isomorphism`/`Abstraction` FromSql).
+/// the DTO via the domain codecs (`Isomorphism`/`Abstraction` `FromSql`).
 #[cfg(feature = "sql")]
 impl From<tokio_postgres::Row> for ApiSample {
     fn from(row: tokio_postgres::Row) -> Self {

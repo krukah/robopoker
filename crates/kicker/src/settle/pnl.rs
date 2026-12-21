@@ -13,7 +13,7 @@ pub struct PnL {
 }
 
 impl PnL {
-    /// Creates a PnL with initial values.
+    /// Creates a `PnL` with initial values.
     pub fn new(reward: Chips, risked: Chips, status: State) -> Self {
         Self { reward, risked, status }
     }

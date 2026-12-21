@@ -52,7 +52,7 @@ impl From<u8> for Card {
 impl From<Card> for u32 {
     fn from(c: Card) -> u32 {
         let suit = (1 << 13) << u8::from(c.suit());
-        let rank = u16::from(c.rank()) as u32;
+        let rank = u32::from(u16::from(c.rank()));
         rank | suit
     }
 }

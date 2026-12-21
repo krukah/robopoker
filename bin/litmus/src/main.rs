@@ -63,7 +63,7 @@ async fn main() -> anyhow::Result<()> {
     let epoch = status.as_ref().map_or(0, kicker::ApiStatus::epoch);
     client.ensure::<daybook::Litmus>().await;
     client
-        .record_litmus(epoch, pass as i64, fail as i64, skip as i64, error as i64, stamped)
+        .record_litmus(epoch, i64::from(pass), i64::from(fail), i64::from(skip), i64::from(error), stamped)
         .await;
 
     eprintln!("summary: {pass} pass, {fail} fail, {skip} skip, {error} error");

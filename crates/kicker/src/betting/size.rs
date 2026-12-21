@@ -2,7 +2,7 @@ use super::*;
 use deuce::*;
 use pokerkit::*;
 
-/// Abstract bet sizing for Edge::Raise.
+/// Abstract bet sizing for `Edge::Raise`.
 ///
 /// Two interpretation modes:
 /// - `SPR(n, d)`: Pot-relative sizing as fraction n/d (e.g., `SPR(1, 2)` = half pot)
@@ -17,7 +17,7 @@ impl Size {
     /// Converts Size to chip amount.
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
-            Self::SPR(n, d) => (pot as Utility * n as Utility / d as Utility) as Chips,
+            Self::SPR(n, d) => (Utility::from(pot) * Utility::from(n) / Utility::from(d)) as Chips,
             Self::BBs(n) => n * pokerkit::B_BLIND,
         }
     }
@@ -53,17 +53,17 @@ impl Size {
             None => Translated::Snap(Self::SPR(1, 1)),
             Some(Grid::Opening(bbs)) => Self::translate_axis::<BB, _>(
                 raise.chips(),
-                raise.chips() as f64 / pokerkit::B_BLIND as f64,
-                bbs.iter().map(|&n| (n as f64, Self::BBs(n))),
+                f64::from(raise.chips()) / f64::from(pokerkit::B_BLIND),
+                bbs.iter().map(|&n| (f64::from(n), Self::BBs(n))),
                 policy,
                 rng,
             ),
             Some(Grid::Postflop(idx)) => Self::translate_axis::<PotFraction, _>(
                 raise.chips(),
-                raise.chips() as f64 / raise.pot() as f64,
+                f64::from(raise.chips()) / f64::from(raise.pot()),
                 idx.iter().map(|&i| {
                     let (n, d) = RAISES[i];
-                    (n as f64 / d as f64, Self::SPR(n, d))
+                    (f64::from(n) / f64::from(d), Self::SPR(n, d))
                 }),
                 policy,
                 rng,
@@ -219,7 +219,7 @@ mod tests {
         }
     }
 
-    /// PLURIBUS_INDICES table-of-truth must agree with `Size::raises` across
+    /// `PLURIBUS_INDICES` table-of-truth must agree with `Size::raises` across
     /// every `(street, depth)` cell.
     #[test]
     fn pluribus_indices_match_raises() {
@@ -285,7 +285,7 @@ mod tests {
             }
         }
     }
-    /// All sizes returned by raises() must be encodable to u8 and back.
+    /// All sizes returned by `raises()` must be encodable to u8 and back.
     #[test]
     fn all_raises_are_encodable() {
         for street in Street::all() {
@@ -322,7 +322,7 @@ mod tests {
             assert_eq!(size, Size::from(u64::from(size)));
         }
     }
-    /// into_chips: BBs variant multiplies by B_BLIND.
+    /// `into_chips`: BBs variant multiplies by `B_BLIND`.
     #[test]
     fn into_chips_bbs() {
         let pot = 100;
@@ -330,7 +330,7 @@ mod tests {
         assert_eq!(Size::BBs(3).into_chips(pot), 3 * pokerkit::B_BLIND);
         assert_eq!(Size::BBs(5).into_chips(pot), 5 * pokerkit::B_BLIND);
     }
-    /// into_chips: SPR variant multiplies pot by fraction.
+    /// `into_chips`: SPR variant multiplies pot by fraction.
     #[test]
     fn into_chips_spr() {
         let pot = 100;
@@ -338,7 +338,7 @@ mod tests {
         assert_eq!(Size::SPR(1, 1).into_chips(pot), 100);
         assert_eq!(Size::SPR(2, 1).into_chips(pot), 200);
     }
-    /// from_chips snaps to nearest canonical size.
+    /// `from_chips` snaps to nearest canonical size.
     #[test]
     fn from_chips_snaps_to_nearest() {
         let pot = 100;
@@ -347,7 +347,7 @@ mod tests {
         let size = Size::from(Raise::new(75, pot, Street::Flop, 0));
         assert!(matches!(size, Size::SPR(..)));
     }
-    /// RAISES must contain all SPR sizes used in any raises() call.
+    /// RAISES must contain all SPR sizes used in any `raises()` call.
     #[test]
     fn raise_grid_is_complete() {
         let mut all_spr = std::collections::HashSet::new();
@@ -364,7 +364,7 @@ mod tests {
             assert!(RAISES.contains(&pair), "RAISES missing {pair:?}");
         }
     }
-    /// OPENS must contain all BB values used in raises().
+    /// OPENS must contain all BB values used in `raises()`.
     #[test]
     fn opens_grid_is_complete() {
         let mut all_bbs = std::collections::HashSet::new();
@@ -393,7 +393,7 @@ mod tests {
         assert_eq!(format!("{}", Size::SPR(3, 4)), "3:4");
     }
     /// Opening spot: `translate` with classical+nearest matches the BB-count axis.
-    /// B_BLIND = 2, OPENS = [2, 3, 4, 5]. chips=7 → observed 3.5 BB → ties between BBs(3) and BBs(4); lower wins.
+    /// `B_BLIND` = 2, OPENS = [2, 3, 4, 5]. chips=7 → observed 3.5 BB → ties between BBs(3) and BBs(4); lower wins.
     #[test]
     fn translate_opening_classical_nearest_ties_low() {
         let ref mut rng = Size::seeded();
@@ -415,7 +415,7 @@ mod tests {
         assert_eq!(out, Translated::Snap(Size::BBs(5)));
     }
     /// Post-flop: classical+nearest snaps to the closest pot-fraction anchor.
-    /// FLOP_0 = [1/4, 1/2, 1:1, 2:1]. chips=60, pot=100 → 0.6 closer to 1/2 than 1:1 → SPR(1,2).
+    /// `FLOP_0` = [1/4, 1/2, 1:1, 2:1]. chips=60, pot=100 → 0.6 closer to 1/2 than 1:1 → SPR(1,2).
     #[test]
     fn translate_postflop_classical_nearest_snaps_to_half() {
         let ref mut rng = Size::seeded();
@@ -435,7 +435,7 @@ mod tests {
                 other => panic!("unexpected: {other:?}"),
             }
         }
-        let empirical = half_pot_hits as f64 / trials as f64;
+        let empirical = f64::from(half_pot_hits) / f64::from(trials);
         let expected = (1.0 - 0.60) * (1.0 + 0.5) / ((1.0 - 0.5) * (1.0 + 0.60));
         assert!((empirical - expected).abs() < 0.01, "empirical {empirical} vs expected {expected}");
     }

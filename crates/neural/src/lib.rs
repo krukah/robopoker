@@ -1,4 +1,4 @@
-//! Deep CFR (Brown, Lerer, Gross & Sandholm, NeurIPS 2019, arXiv:1811.00164) over [`mccfr`]:
+//! Deep CFR (Brown, Lerer, Gross & Sandholm, `NeurIPS` 2019, arXiv:1811.00164) over [`mccfr`]:
 //! function approximators in place of the regret and strategy tables. See `README.md`.
 
 mod batch;

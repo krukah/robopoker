@@ -681,7 +681,7 @@ impl<const P: usize> GameN<P> {
     pub fn spr(&self) -> f32 {
         match self.pot() {
             0 => 0.0,
-            p => self.effective() as f32 / p as f32,
+            p => f32::from(self.effective()) / f32::from(p),
         }
     }
     /// Maximum stake among all players this street.
@@ -803,7 +803,7 @@ impl<const P: usize> GameN<P> {
     /// Snaps a chip amount to the nearest edge in the grid.
     fn snap_to_edge(&self, chips: Chips, depth: usize) -> Edge {
         Edge::raises(self.street(), depth)
-            .min_by_key(|e| (e.into_chips(self.pot()) as i32 - chips as i32).abs())
+            .min_by_key(|e| (i32::from(e.into_chips(self.pot())) - i32::from(chips)).abs())
             .unwrap_or(Edge::Shove)
     }
     /// Maps an action to the nearest legal action in the current state.
@@ -1097,7 +1097,7 @@ mod tests {
         assert!(game.is_everyone_matched()); //
     }
 
-    /// next() resets game state correctly after terminal
+    /// `next()` resets game state correctly after terminal
     #[test]
     fn next_after_fold() {
         let game = Game::root().apply(Action::Fold);
@@ -1136,7 +1136,7 @@ mod tests {
         assert_eq!(g0.ticker(), 2); // 2 blinds posted
     }
 
-    /// is_everyone_touched works correctly for dealer=1
+    /// `is_everyone_touched` works correctly for dealer=1
     #[test]
     fn touched_with_rotated_dealer() {
         let game = Game::root().apply(Action::Fold).continuation().unwrap();
@@ -1320,7 +1320,7 @@ mod tests {
         assert_eq!(g2.pot(), 3);
     }
 
-    /// legal() returns correct options preflop after blinds
+    /// `legal()` returns correct options preflop after blinds
     #[test]
     fn legal_preflop_options() {
         let game = Game::root();
@@ -1332,7 +1332,7 @@ mod tests {
         assert!(!legal.contains(&Action::Check)); // can't check facing BB
     }
 
-    /// legal() after limp allows check
+    /// `legal()` after limp allows check
     #[test]
     fn legal_bb_can_check() {
         let game = Game::root().apply(Action::Call(1));
@@ -1341,7 +1341,7 @@ mod tests {
         assert!(!legal.contains(&Action::Fold)); // no need to fold
     }
 
-    /// legal() on flop
+    /// `legal()` on flop
     #[test]
     fn legal_flop_options() {
         let game = Game::root().apply(Action::Call(1)).apply(Action::Check);
@@ -1430,7 +1430,7 @@ mod tests {
         assert!((rewards.contains(&0) && rewards.contains(&(2 * STACK))) || (rewards.iter().all(|&r| r == STACK)));
     }
 
-    /// actor_idx wraps correctly with ticker
+    /// `actor_idx` wraps correctly with ticker
     #[test]
     fn actor_idx_wrapping() {
         let game = Game::root();
@@ -1758,7 +1758,7 @@ mod tests {
         }
     }
 
-    /// Non-raise actions always resolve OnTree, regardless of policy.
+    /// Non-raise actions always resolve `OnTree`, regardless of policy.
     #[test]
     fn translate_passes_through_non_raise() {
         use rand::SeedableRng;
@@ -2170,7 +2170,7 @@ mod tests {
         );
     }
 
-    /// Randomized multi-hand sessions: continuation() must rotate the button,
+    /// Randomized multi-hand sessions: `continuation()` must rotate the button,
     /// re-post blinds, and preserve total chips across hand boundaries.
     #[test]
     fn multiway_random_session_continuation() {

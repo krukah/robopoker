@@ -108,7 +108,7 @@ impl From<Observation> for i64 {
         std::iter::empty::<Card>()
             .chain(*observation.public())
             .chain(*observation.pocket())
-            .map(|card| 1 + u8::from(card) as u64) // distinguish 0x00 and 2c
+            .map(|card| 1 + u64::from(u8::from(card))) // distinguish 0x00 and 2c
             .fold(0u64, |acc, card| acc << 8 | card) as i64 // next card
     }
 }

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct HandDef {
-    /// Hole-card encoding parsed by `Observation::try_from`. e.g. "AcKd".
+    /// Hole-card encoding parsed by `Observation::try_from`. e.g. "`AcKd`".
     pub cards: String,
     #[allow(dead_code)]
     pub name: String,

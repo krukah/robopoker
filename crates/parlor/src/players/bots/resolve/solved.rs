@@ -124,15 +124,15 @@ impl Solved {
         metrics
             .subgame_decision_ms()
             .record(self.elapsed().as_secs_f64() * 1000.0, &labels);
-        metrics.subgame_relative_regret().record(relative as f64, &labels);
+        metrics.subgame_relative_regret().record(f64::from(relative), &labels);
         tracing::debug!(
             variant = tag.label(),
             street = %street,
             iterations = self.iterations(),
             elapsed_ms = self.elapsed().as_millis() as u64,
-            regret = self.regret() as f64,
-            pot = pot as i64,
-            relative = relative as f64,
+            regret = f64::from(self.regret()),
+            pot = i64::from(pot),
+            relative = f64::from(relative),
             "subgame decision",
         );
     }
@@ -146,7 +146,7 @@ impl Solved {
         tag: Tag,
         street: Street,
     ) -> BTreeMap<Edge, Probability> {
-        let total = self.visits().values().map(|&v| v as u64).sum::<u64>();
+        let total = self.visits().values().map(|&v| u64::from(v)).sum::<u64>();
         tracing::info_span!("subgame.extract", variant = tag.label(), total_visits = total).in_scope(|| {
             let blend = self.blend(policy);
             self.emit_verify(tag, policy, &blend);
@@ -172,7 +172,13 @@ impl Solved {
             .collect::<BTreeMap<Edge, Probability>>();
         tracing::info_span!("subgame.extract", variant = tag.label()).in_scope(|| {
             self.emit_verify(tag, prior, &refined);
-            self.emit_extraction_stats(tag, street, prior, &refined, self.visits().values().map(|&v| v as u64).sum());
+            self.emit_extraction_stats(
+                tag,
+                street,
+                prior,
+                &refined,
+                self.visits().values().map(|&v| u64::from(v)).sum(),
+            );
         });
         refined
     }
@@ -239,7 +245,7 @@ impl Solved {
                 (b - r).abs()
             })
             .sum::<Probability>();
-        metrics.subgame_policy_deviation().record(l1 as f64, &labels);
+        metrics.subgame_policy_deviation().record(f64::from(l1), &labels);
     }
 }
 
@@ -247,7 +253,7 @@ impl Solved {
     /// Subgame metric label set: `variant` + `street`. The cube axes
     /// (`depth`/`world`/`dirac`) are intentionally omitted — they are
     /// determined by `variant`, so emitting both triples Prometheus
-    /// series count for no PromQL recoverability gain.
+    /// series count for no `PromQL` recoverability gain.
     fn with_street(tag: Tag, street: Street) -> [KeyValue; 2] {
         [
             KeyValue::new("variant", *tag.label()),

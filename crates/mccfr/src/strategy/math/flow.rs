@@ -142,7 +142,7 @@ pub trait Flow: Profile + Clock {
             .map(|choice| self.sampling(choice.info(), choice.edge()))
             .product::<Probability>()
     }
-    /// Constant factor for a root: cfactual_reach / sampling_above.
+    /// Constant factor for a root: `cfactual_reach` / `sampling_above`.
     /// Both products share the same path (root->tree_root) and filters
     /// (non-chance, non-walker), so we compute them in a single pass.
     fn ancestor_reach(&self, root: &Node<Self::F>) -> Utility {

@@ -11,7 +11,7 @@ impl Metrics {
         Summary {
             hands: recaps.len(),
             won: recaps.iter().map(Recap::won).sum(),
-            total_pot: recaps.iter().map(|r| r.pot() as i64).sum(),
+            total_pot: recaps.iter().map(|r| i64::from(r.pot())).sum(),
             series: recaps.iter().map(Recap::won).collect(),
             vpip: recaps.iter().filter(|r| r.vpip()).count(),
             pfr: recaps.iter().filter(|r| r.pfr()).count(),
@@ -30,7 +30,7 @@ impl Metrics {
         Summary {
             hands: rows.len(),
             won: rows.iter().map(|&(pnl, _)| pnl).sum(),
-            total_pot: rows.iter().map(|&(_, pot)| pot as i64).sum(),
+            total_pot: rows.iter().map(|&(_, pot)| i64::from(pot)).sum(),
             series: rows.iter().map(|&(pnl, _)| pnl).collect(),
             ..Summary::default()
         }

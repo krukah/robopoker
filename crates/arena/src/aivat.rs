@@ -30,7 +30,7 @@ impl Aivat {
         let total = hero + villain + chance;
         Ok(AivatResult {
             raw: recap.won(),
-            adjusted: recap.won() as Utility + total,
+            adjusted: Utility::from(recap.won()) + total,
             corrections: total,
             hero_corrections: hero,
             villain_corrections: villain,
@@ -142,7 +142,7 @@ impl Aivat {
     /// Chance-node correction using SQL CTE for batch computation.
     ///
     /// Enumerates all possible deals, maps each to an abstraction bucket via
-    /// isomorphism, then computes `E[baseline]` - observed_baseline in one query.
+    /// isomorphism, then computes `E[baseline]` - `observed_baseline` in one query.
     /// Skipped for preflop→flop (C(48,3) = 17,296 deals is too large).
     async fn chance_node_correction(
         &self,

@@ -16,7 +16,7 @@ use tokio_postgres::Client;
 /// (e.g. a "give it longer" knob in the panel).
 const DEFAULT_SOLVE_DEADLINE_MS: u64 = 1000;
 
-/// Toggle for the (Witness, Kind) → ApiSolved cache. False initially —
+/// Toggle for the (Witness, Kind) → `ApiSolved` cache. False initially —
 /// the user wants to observe variance across re-runs of the stochastic
 /// solvers. Flip to `true` to start memoizing identical requests.
 const CACHE_ENABLED: bool = false;

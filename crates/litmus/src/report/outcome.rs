@@ -8,7 +8,7 @@ pub struct Outcome {
     pub status: Status,
     pub detail: String,
     /// Per-state observations: (label, probability). Single-state kinds
-    /// have one entry; pair_diff has 2; monotonic has N.
+    /// have one entry; `pair_diff` has 2; monotonic has N.
     pub observed: Vec<(String, Option<f32>)>,
 }
 

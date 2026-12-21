@@ -53,7 +53,7 @@ impl Signals {
 
     /// Register graceful interrupt handler. Type "Q" + Enter to stop after current batch. Also
     /// handles SIGTERM (sent by ECS stop-task) for graceful remote shutdown. Optionally set
-    /// TRAIN_DURATION env var (e.g., "2h", "30m") for timed runs.
+    /// `TRAIN_DURATION` env var (e.g., "2h", "30m") for timed runs.
     #[cfg(feature = "server")]
     pub fn brb() {
         std::env::var("TRAIN_DURATION")

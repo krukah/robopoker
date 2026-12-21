@@ -37,7 +37,7 @@ where
         self.tree.graph()
     }
     /// Stable identity for the tree this node belongs to, assigned at
-    /// construction (see [`Tree::new`]). `Solver::batch` passes the par_iter
+    /// construction (see [`Tree::new`]). `Solver::batch` passes the `par_iter`
     /// index so trees within one batch sample independently.
     pub fn seed(&self) -> usize {
         self.tree.id()
@@ -84,7 +84,7 @@ where
             .next()
             .map(Self::weight)
     }
-    /// Iterator over (child_index, &edge_weight) — zero allocation.
+    /// Iterator over (`child_index`, &`edge_weight`) — zero allocation.
     pub fn edges(&self) -> impl Iterator<Item = (NodeIndex, &'tree EdgeOf<F>)> {
         self.graph()
             .edges_directed(self.index(), petgraph::Direction::Outgoing)

@@ -15,6 +15,6 @@ pub trait Ops: Send + Sync {
     /// Aggregate per-(street, edge) frequency view across the blueprint.
     async fn grid_usage(&self) -> anyhow::Result<Vec<ApiGridUsage>>;
 
-    /// Blueprint header info: epoch, infoset count, sum_regret.
+    /// Blueprint header info: epoch, infoset count, `sum_regret`.
     async fn status(&self) -> anyhow::Result<ApiStatus>;
 }

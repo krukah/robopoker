@@ -71,7 +71,7 @@ impl NlheEncoder {
                     return game
                         .settlements()
                         .get(pos)
-                        .map(|s| s.won() as Utility)
+                        .map(|s| Utility::from(s.won()))
                         .expect("valid position");
                 }
                 Turn::Chance => {

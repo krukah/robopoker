@@ -200,10 +200,10 @@ impl ParseState {
 
     /// Convert a pot-fraction raise into an Action in our chip scale.
     fn fraction_to_action(fraction: f64, game: &Game) -> Action {
-        let total = game.to_call() as i64 + (fraction * (game.pot() + game.to_call()) as f64).round() as i64;
-        if total >= game.actor().stack() as i64 {
+        let total = i64::from(game.to_call()) + (fraction * f64::from(game.pot() + game.to_call())).round() as i64;
+        if total >= i64::from(game.actor().stack()) {
             Action::Shove(game.to_shove())
-        } else if total < game.to_raise() as i64 {
+        } else if total < i64::from(game.to_raise()) {
             Action::Call(game.to_call())
         } else {
             Action::Raise(total as Chips)
@@ -218,16 +218,16 @@ impl ParseState {
             Action::Fold => "f".into(),
             Action::Call(_) => "c".into(),
             Action::Shove(n) | Action::Raise(n) => {
-                let call = game.to_call() as i64;
-                let base = game.pot() as i64 + call;
-                let fraction = if base > 0 { (n as i64 - call) as f64 / base as f64 } else { 1.0 };
+                let call = i64::from(game.to_call());
+                let base = i64::from(game.pot()) + call;
+                let fraction = if base > 0 { (i64::from(n) - call) as f64 / base as f64 } else { 1.0 };
                 let p = game.turn().position();
                 let scall = call * SCALE;
                 let sbase = base * SCALE;
-                let sremaining = game.seats()[p].stack() as i64 * SCALE;
-                let sstake = game.seats()[p].stake() as i64 * SCALE;
+                let sremaining = i64::from(game.seats()[p].stack()) * SCALE;
+                let sstake = i64::from(game.seats()[p].stake()) * SCALE;
                 let smax = sstake + sremaining;
-                let sopponent = game.stakes().iter().max().copied().unwrap_or(0) as i64 * SCALE;
+                let sopponent = i64::from(game.stakes().iter().max().copied().unwrap_or(0)) * SCALE;
                 let sminraise = sopponent + scall.max(BBLIND);
                 if sremaining <= scall {
                     "c".into()
@@ -242,8 +242,8 @@ impl ParseState {
         }
     }
 
-    /// Map Slumbot's client_pos to our Turn.
-    /// client_pos=0 means BB (P1); client_pos=1 means SB/BTN (P0).
+    /// Map Slumbot's `client_pos` to our Turn.
+    /// `client_pos=0` means BB (P1); `client_pos=1` means SB/BTN (P0).
     pub fn pov(position: usize) -> Turn {
         match position {
             0 => Turn::Choice(1),

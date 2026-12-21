@@ -154,7 +154,7 @@ impl From<Action> for u32 {
                     .into_iter()
                     .take(3)
                     .map(u8::from)
-                    .map(|c| c as u32 + 1)
+                    .map(|c| u32::from(c) + 1)
                     .enumerate()
                     .map(|(i, x)| x << (i as u32 * BITS))
                     .fold(0u32, |hand, card| hand | card)

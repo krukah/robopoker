@@ -103,7 +103,7 @@ impl Histogram {
         }
     }
     /// Any Abstraction in the support — EMD dispatch needs to know whether
-    /// this Histogram holds ::Equity or ::Random variants.
+    /// this Histogram holds `::Equity` or `::Random` variants.
     pub fn peek(&self) -> Abstraction {
         match self {
             Histogram::Pref(b) => b.peek(),
@@ -121,7 +121,7 @@ impl Histogram {
             Histogram::Rive(b) => b.equity(),
         }
     }
-    /// Posterior equity distribution at Street::Turn — the only street where
+    /// Posterior equity distribution at `Street::Turn` — the only street where
     /// we can compute Probability -> Probability (rather than
     /// Probability -> Abstraction), hence a distribution over showdown equities.
     pub fn pdf(&self) -> Vec<(Probability, Probability)> {

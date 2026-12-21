@@ -212,7 +212,7 @@ mod tests {
         assert_eq!(Lehmer::of(&[card]), Lehmer::identity());
         assert_eq!(Lehmer::from(0).arrange(Hand::from(card)).collect::<Vec<_>>(), vec![card]);
     }
-    /// FromIterator<Card> agrees with Lehmer::of
+    /// `FromIterator`<Card> agrees with `Lehmer::of`
     #[test]
     fn from_iterator() {
         let cards = Card::parse("Qs 2c Ah Td 5s").unwrap();

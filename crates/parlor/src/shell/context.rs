@@ -73,7 +73,7 @@ impl HandContext {
     pub fn record(&mut self, pos: Position, action: Action, elapsed: Option<i32>) {
         self.actions_mut().push((pos, action, elapsed));
     }
-    /// Stores the known PnL for a seat.
+    /// Stores the known `PnL` for a seat.
     pub fn set_pnl(&mut self, seat: Position, pnl: Chips) {
         self.pnl_mut()[seat] = pnl;
     }

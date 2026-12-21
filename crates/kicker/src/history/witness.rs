@@ -263,11 +263,8 @@ impl Witness {
         self.states()
             .windows(2)
             .zip(self.actions().iter().copied())
-            .filter_map(|(pair, action)| {
-                action
-                    .is_choice()
-                    .then(|| (pair[0].turn().position(), action, pair[0].street()))
-            })
+            .filter(|&(_pair, action)| action.is_choice())
+            .map(|(pair, action)| (pair[0].turn().position(), action, pair[0].street()))
             .collect()
     }
     /// Finds the last aggressor on the final betting street.
@@ -629,8 +626,8 @@ mod tests {
         assert_eq!(r.push(a).undo().subgame().length(), r.subgame().length());
     }
 
-    /// base() returns Game::default with hero's hole cards; no blinds posted yet root() returns
-    /// game state after blinds are posted head() returns current state after applying all
+    /// `base()` returns `Game::default` with hero's hole cards; no blinds posted yet `root()` returns
+    /// game state after blinds are posted `head()` returns current state after applying all
     #[test]
     fn base_vs_root_vs_head() {
         let r = Witness::initial(Turn::Choice(0));
@@ -645,7 +642,7 @@ mod tests {
         assert_eq!(head.pot(), Game::sblind() + Game::bblind()); // same as root when empty
     }
 
-    /// states reconstructs game states: [root, after_action_0, after_action_1, ..., head]
+    /// states reconstructs game states: [root, `after_action_0`, `after_action_1`, ..., head]
     /// states length = actions length + 1 (root state plus one state per action)
     #[test]
     fn states_reconstruction() {
@@ -670,7 +667,7 @@ mod tests {
     }
 
     /// aligned: observation street matches draws in actions
-    /// From tuple uses push() which sprouts, so both approaches align
+    /// From tuple uses `push()` which sprouts, so both approaches align
     #[test]
     fn alignment_check() {
         let obs = Observation::from(Street::Flop);
@@ -687,7 +684,7 @@ mod tests {
         );
     }
 
-    /// behindness: seen().street() > head().street() means recall is behind
+    /// behindness: `seen().street()` > `head().street()` means recall is behind
     /// this is valid when user sets observation before adding all actions
     #[test]
     fn behindness_observation_ahead() {
@@ -763,7 +760,7 @@ mod tests {
         assert!(r.aligned());
     }
 
-    /// when not hero's turn, head().turn() != pov
+    /// when not hero's turn, `head().turn()` != pov
     #[test]
     fn playability_not_our_turn() {
         let r = Witness::from((Turn::Choice(0), Arrangement::from(Street::Pref))).push(Action::Call(1));
@@ -853,7 +850,7 @@ mod tests {
         );
     }
 
-    /// can_play: hero's turn and at observation street
+    /// `can_play`: hero's turn and at observation street
     #[test]
     fn can_play_conditions() {
         let r = Witness::from((Turn::Choice(0), Arrangement::from(Street::Pref)));
@@ -862,7 +859,7 @@ mod tests {
         assert_eq!(s.can_play(), s.turn() == Turn::Choice(1)); // after P0 acts, it's P1's turn
     }
 
-    /// can_undo: false at initial, true after push
+    /// `can_undo`: false at initial, true after push
     #[test]
     fn can_undo_conditions() {
         let r = Witness::initial(Turn::Choice(0));
@@ -870,14 +867,14 @@ mod tests {
         assert!(r.push(Action::Call(1)).can_undo());
     }
 
-    /// can_push: legal actions pass, illegal fail
+    /// `can_push`: legal actions pass, illegal fail
     #[test]
     fn can_push_conditions() {
         let r = Witness::initial(Turn::Choice(0));
         assert!(r.can_push(&Action::Call(1)));
         assert!(r.can_push(&Action::Check).not());
     }
-    /// try_arrange preserves the exact arrangement through street advances
+    /// `try_arrange` preserves the exact arrangement through street advances
     #[test]
     fn try_arrange_preserves_arrangement() {
         let arr = Arrangement::from(Street::Rive);
@@ -891,7 +888,7 @@ mod tests {
         assert_eq!(recall.revealed(Street::Flop), arr.revealed(Street::Flop));
         assert_eq!(recall.revealed(Street::Turn), arr.revealed(Street::Turn));
     }
-    /// try_build and try_arrange agree when given the same observation
+    /// `try_build` and `try_arrange` agree when given the same observation
     #[test]
     fn try_build_matches_try_arrange_from_obs() {
         let obs = Observation::from(Street::Flop);

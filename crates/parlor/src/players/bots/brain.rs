@@ -78,7 +78,7 @@ pub trait Brain: Send {
             .map(|&v| v as Utility)
             .sum::<Utility>()
             .max(1.0);
-        let relative = solved.regret() / visits / game.pot().max(1) as Utility;
+        let relative = solved.regret() / visits / Utility::from(game.pot().max(1));
         span.record("iterations", solved.iterations());
         span.record("regret_norm", relative);
         solved.emit_postflop(tag, game.street(), game.pot(), relative);

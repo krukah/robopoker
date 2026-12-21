@@ -1,4 +1,4 @@
-//! Generic ID wrapper providing compile-time type safety over uuid::Uuid.
+//! Generic ID wrapper providing compile-time type safety over `uuid::Uuid`.
 use std::cmp::Ordering;
 use std::fmt::Debug;
 use std::fmt::Display;
@@ -7,7 +7,7 @@ use std::hash::Hash;
 use std::hash::Hasher;
 use std::marker::PhantomData;
 
-/// Generic ID wrapper providing compile-time type safety over uuid::Uuid.
+/// Generic ID wrapper providing compile-time type safety over `uuid::Uuid`.
 pub struct ID<T> {
     inner: uuid::Uuid,
     marker: PhantomData<T>,

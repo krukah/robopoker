@@ -79,7 +79,7 @@ where
                 .face(Face::Data),
         ];
         (1..4).for_each(|k| {
-            let gx = x + w * k as f64 / 4.0;
+            let gx = x + w * f64::from(k) / 4.0;
             marks.push(Mark::trace(vec![Point::new(gx, y), Point::new(gx, y + h)], self.paint().border(), 0.5));
         });
         for (was, now, ink) in [(prior, abs, self.paint().gold()), (past, obs, self.paint().observed())] {

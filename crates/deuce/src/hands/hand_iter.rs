@@ -26,7 +26,7 @@ impl HandIterator {
 
     /// Total number of remaining combinations.
     ///
-    /// Computes C(available, hand_size) using the multiplicative formula.
+    /// Computes C(available, `hand_size`) using the multiplicative formula.
     pub fn combinations(&self) -> usize {
         let n = 52 - Hand::from(self.mask()).size();
         let k = Hand::from(self.bits()).size();
@@ -38,7 +38,7 @@ impl HandIterator {
     }
     /// Gosper's hack for next bit permutation with same popcount.
     ///
-    /// See: https://graphics.stanford.edu/~seander/bithacks.html#NextBitPermutation
+    /// See: <https://graphics.stanford.edu>/~seander/bithacks.html#NextBitPermutation
     fn permute(&self) -> u64 {
         let  x = /* 000_100                       */ self.bits();
         let  a = /* 000_111 <- 000_100 || 000_110 */ x | (x - 1);

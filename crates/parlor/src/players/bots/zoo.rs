@@ -29,7 +29,7 @@ impl Tag {
 
     /// The four OTLP labels every cube-cell metric carries: composite `variant` (stable legend
     /// rules + DB joins) plus the three axis labels. Each axis label name and value matches its
-    /// [`Config`] field 1:1 (`on`/`off`) so dashboard PromQL never translates.
+    /// [`Config`] field 1:1 (`on`/`off`) so dashboard `PromQL` never translates.
     pub fn keys(&self) -> [KeyValue; 4] {
         [
             KeyValue::new("variant", *self.label()),

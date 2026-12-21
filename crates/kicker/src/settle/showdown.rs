@@ -72,9 +72,8 @@ impl Showdown {
                 self.distribute();
                 if self.is_complete() {
                     break 'winners;
-                } else {
-                    continue 'pots;
                 }
+                continue 'pots;
             }
         }
         self.into_payouts()

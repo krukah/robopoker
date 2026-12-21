@@ -17,7 +17,7 @@ static HANDLES: OnceLock<Handles> = OnceLock::new();
 
 /// Each row is `<namespace>_<metric>: <Kind><Type>`. Namespace prefix
 /// groups vertically; the `Counter` / `Gauge` / `Histogram` column tells
-/// you the PromQL shape at a glance. Within each namespace, fields are
+/// you the `PromQL` shape at a glance. Within each namespace, fields are
 /// sorted by kind (Counter → Gauge → Histogram). `#[rustfmt::skip]`
 /// preserves the alignment.
 #[rustfmt::skip]

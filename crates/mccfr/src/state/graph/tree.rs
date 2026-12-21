@@ -22,7 +22,7 @@ where
     ///
     /// [`Node::seed`] uses `id` to distinguish trees within a batch at the same
     /// epoch, so trees needing independent sampling must get distinct ids.
-    /// [`Solver::batch`] passes the par_iter index; single-tree tests can pass
+    /// [`Solver::batch`] passes the `par_iter` index; single-tree tests can pass
     /// anything.
     pub fn new(id: usize) -> Self {
         Self {
@@ -42,7 +42,7 @@ where
     pub fn all(&self) -> impl Iterator<Item = Node<'_, F>> {
         self.graph().node_indices().map(|n| self.at(n))
     }
-    /// Reference to the underlying petgraph DiGraph.
+    /// Reference to the underlying petgraph `DiGraph`.
     pub fn graph(&self) -> &petgraph::graph::DiGraph<(GameOf<F>, F), EdgeOf<F>> {
         &self.graph
     }
@@ -65,7 +65,7 @@ where
         debug_assert_eq!(edge.index(), tail.index() - 1);
         self.at(tail)
     }
-    /// group non-leaf Nodes by Info into InfoSets
+    /// group non-leaf Nodes by Info into `InfoSets`
     pub fn partition(self) -> crate::FxHashMap<F, InfoSet<F>> {
         let tree = std::sync::Arc::new(self);
         let mut info = crate::FxHashMap::default();
