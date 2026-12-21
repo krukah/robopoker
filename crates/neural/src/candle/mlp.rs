@@ -6,7 +6,7 @@ use candle_nn::Linear;
 use candle_nn::VarBuilder;
 use candle_nn::linear;
 
-/// `depth` ReLU layers of `width` units, then a linear layer onto the outputs.
+/// `depth` `ReLU` layers of `width` units, then a linear layer onto the outputs.
 pub struct MLP(Vec<Linear>);
 
 impl Architecture for MLP {

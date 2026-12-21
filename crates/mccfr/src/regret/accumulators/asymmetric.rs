@@ -1,6 +1,7 @@
 //! Asymmetric regret schedule (undiscounted positive, linear-decayed negative).
 
 use super::*;
+use crate::ToFloat;
 
 /// Positive regrets accumulate undiscounted; negative regrets decay toward zero
 /// by `t/(t+1)`.
@@ -9,7 +10,7 @@ pub struct AsymmetricRegret;
 
 impl RegretSchedule for AsymmetricRegret {
     fn accumulate(accumulated: Utility, immediate: Utility, epoch: usize) -> Utility {
-        let t = epoch as f32;
+        let t = epoch.to_f32();
         if accumulated > 0.0 {
             accumulated + immediate
         } else {

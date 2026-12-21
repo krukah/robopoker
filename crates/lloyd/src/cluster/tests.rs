@@ -133,8 +133,8 @@ where
             .map(|i| self.neighbor(i).1)
             .map(|d| d * d)
             .sum::<Energy>()
-            / N as Energy)
-            .sqrt()
+            / pokerkit::Numeric::count(N))
+        .sqrt()
     }
 }
 
@@ -159,7 +159,7 @@ mod verify {
 
     #[test]
     #[ignore = "flaky: stochastic kmeans"]
-    /// RMS should be roughly converged after t() iterations.
+    /// RMS should be roughly converged after `t()` iterations.
     fn elkan_rms_converges() {
         let mut km = TestLayer::new();
         for _ in 0..km.t() {

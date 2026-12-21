@@ -5,6 +5,7 @@ use crate::{CategoryDef, Scenarios};
 use crate::{Outcome, Status};
 use kicker::{ApiGridUsage, ApiStatus};
 use std::collections::BTreeMap;
+use std::fmt::Write;
 
 /// Namespace for the render routines.
 pub struct Render;
@@ -17,17 +18,23 @@ impl Render {
         outcomes: &[Outcome],
         grid_usage: Option<&[ApiGridUsage]>,
     ) -> String {
+        Render::write(api_label, status, scenarios, outcomes, grid_usage).expect("writing to a String cannot fail")
+    }
+
+    fn write(
+        api_label: &str,
+        status: Option<&ApiStatus>,
+        scenarios: &Scenarios,
+        outcomes: &[Outcome],
+        grid_usage: Option<&[ApiGridUsage]>,
+    ) -> Result<String, std::fmt::Error> {
         let mut out = String::new();
         let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S");
-        out.push_str(&format!("# Blueprint litmus — {ts}Z\n\n"));
-        out.push_str(&format!("**API**: `{api_label}`\n\n"));
+        writeln!(out, "# Blueprint litmus — {ts}Z\n")?;
+        writeln!(out, "**API**: `{api_label}`\n")?;
         if let Some(s) = status {
             let exp = s.exploit().map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
-            out.push_str(&format!(
-                "**Blueprint**: epoch={}  infosets={}  sum_regret={exp}\n\n",
-                s.epoch(),
-                s.infosets()
-            ));
+            writeln!(out, "**Blueprint**: epoch={}  infosets={}  sum_regret={exp}\n", s.epoch(), s.infosets())?;
         }
 
         let mut pass = 0usize;
@@ -43,13 +50,13 @@ impl Render {
             }
         }
         out.push_str("## Summary\n\n");
-        out.push_str(&format!("- **PASS**: {pass}\n"));
-        out.push_str(&format!("- **FAIL**: {fail}\n"));
-        out.push_str(&format!("- **SKIP**: {skip}\n"));
+        writeln!(out, "- **PASS**: {pass}")?;
+        writeln!(out, "- **FAIL**: {fail}")?;
+        writeln!(out, "- **SKIP**: {skip}")?;
         if error > 0 {
-            out.push_str(&format!("- **ERROR**: {error}\n"));
+            writeln!(out, "- **ERROR**: {error}")?;
         }
-        out.push_str(&format!("- **Total**: {}\n\n", outcomes.len()));
+        writeln!(out, "- **Total**: {}\n", outcomes.len())?;
 
         // Group by category
         let mut by_cat: BTreeMap<&str, Vec<&Outcome>> = BTreeMap::new();
@@ -58,35 +65,36 @@ impl Render {
         }
 
         for (cat, items) in &by_cat {
-            out.push_str(&format!("## Category: `{cat}`\n\n"));
+            writeln!(out, "## Category: `{cat}`\n")?;
             if let Some(meta) = scenarios.categories().get(*cat) {
-                Render::render_category_intro(meta, &mut out);
+                Render::render_category_intro(meta, &mut out)?;
             }
             out.push_str("| Case | Kind | Edge | Status | Detail |\n");
             out.push_str("|---|---|---|---|---|\n");
             for o in items {
                 let kind = format!("{:?}", o.case().kind()).to_lowercase();
-                out.push_str(&format!(
-                    "| {} | `{}` | `{}` | **{}** | {} |\n",
+                writeln!(
+                    out,
+                    "| {} | `{}` | `{}` | **{}** | {} |",
                     o.case().name(),
                     kind,
                     Render::edge_label(o.case().edge()),
                     o.status().label(),
                     Render::escape_pipes(o.detail()),
-                ));
+                )?;
             }
             out.push('\n');
 
             for o in items {
                 if !matches!(o.status(), Status::Pass) {
-                    Render::render_failure_block(o, &mut out);
+                    Render::render_failure_block(o, &mut out)?;
                 }
             }
         }
 
         if let Some(rows) = grid_usage {
-            Render::render_grid_usage(rows, &mut out);
-            Render::render_grid_census(rows, &mut out);
+            Render::render_grid_usage(rows, &mut out)?;
+            Render::render_grid_census(rows, &mut out)?;
         }
 
         out.push_str("## Methodology\n\n");
@@ -97,31 +105,32 @@ impl Render {
              reference them rather than inlining. Families auto-expand a template \
              across a matrix.\n\n",
         );
-        out
+        Ok(out)
     }
 
-    fn render_category_intro(meta: &CategoryDef, out: &mut String) {
-        out.push_str(&format!("_{}_\n\n", meta.description()));
+    fn render_category_intro(meta: &CategoryDef, out: &mut String) -> std::fmt::Result {
+        writeln!(out, "_{}_\n", meta.description())
     }
 
-    fn render_failure_block(o: &Outcome, out: &mut String) {
-        out.push_str(&format!("### {}\n\n", o.case().name()));
+    fn render_failure_block(o: &Outcome, out: &mut String) -> std::fmt::Result {
+        writeln!(out, "### {}\n", o.case().name())?;
         if let Some(desired) = o.case().desired() {
-            out.push_str(&format!("**Desired**: {desired}\n\n"));
+            writeln!(out, "**Desired**: {desired}\n")?;
         }
         if matches!(o.status(), Status::Fail | Status::Error)
             && let Some(diag) = o.case().diagnosis_if_violated()
         {
-            out.push_str(&format!("**Diagnosis**: {diag}\n\n"));
+            writeln!(out, "**Diagnosis**: {diag}\n")?;
         }
         if let Some(historical) = o.case().historical()
             && let Some(ctx) = historical.context()
         {
-            out.push_str(&format!("**Historical**: {ctx}\n\n"));
+            writeln!(out, "**Historical**: {ctx}\n")?;
         }
+        Ok(())
     }
 
-    fn render_grid_usage(rows: &[ApiGridUsage], out: &mut String) {
+    fn render_grid_usage(rows: &[ApiGridUsage], out: &mut String) -> std::fmt::Result {
         out.push_str("## Aggregate `!` (shove) frequency by street\n\n");
         out.push_str(
             "Two views: `avg_freq` overweights low-visit decisions; \
@@ -134,42 +143,52 @@ impl Render {
                 if r.street() == street && r.edge() == "!" {
                     let n_dec = r.n_decisions_with_edge();
                     let n_dom = r.n_dominant();
-                    let dom_pct = if n_dec > 0 { (n_dom as f64) / (n_dec as f64) * 100.0 } else { 0.0 };
-                    out.push_str(&format!(
-                        "| {} | {} | {} | {:.1}% | {:.1}% | {:.2}% |\n",
+                    let dom_pct = if n_dec > 0 { Render::percent(n_dom, n_dec) } else { 0.0 };
+                    writeln!(
+                        out,
+                        "| {} | {} | {} | {:.1}% | {:.1}% | {:.2}% |",
                         street,
                         n_dec,
                         n_dom,
                         dom_pct,
                         r.avg_freq() * 100.0,
                         r.weighted_freq() * 100.0,
-                    ));
+                    )?;
                     break;
                 }
             }
         }
         out.push('\n');
+        Ok(())
     }
 
-    fn render_grid_census(rows: &[ApiGridUsage], out: &mut String) {
+    fn render_grid_census(rows: &[ApiGridUsage], out: &mut String) -> std::fmt::Result {
         out.push_str("## Grid usage by street\n\n");
         out.push_str("Every edge, among the decisions that offer it.\n\n");
         out.push_str("| street | edge | n_decisions | avg_freq | weighted_freq |\n");
         out.push_str("| --- | --- | --- | --- | --- |\n");
-        ["preflop", "flop", "turn", "river"]
+        for r in ["preflop", "flop", "turn", "river"]
             .iter()
             .flat_map(|street| rows.iter().filter(move |r| r.street() == *street))
-            .for_each(|r| {
-                out.push_str(&format!(
-                    "| {} | `{}` | {} | {:.1}% | {:.2}% |\n",
-                    r.street(),
-                    r.edge(),
-                    r.n_decisions_with_edge(),
-                    r.avg_freq() * 100.0,
-                    r.weighted_freq() * 100.0,
-                ));
-            });
+        {
+            writeln!(
+                out,
+                "| {} | `{}` | {} | {:.1}% | {:.2}% |",
+                r.street(),
+                r.edge(),
+                r.n_decisions_with_edge(),
+                r.avg_freq() * 100.0,
+                r.weighted_freq() * 100.0,
+            )?;
+        }
         out.push('\n');
+        Ok(())
+    }
+
+    /// `part` of `whole`, in percent.
+    #[allow(clippy::cast_precision_loss, reason = "decision counts stay far below 2^52")]
+    fn percent(part: i64, whole: i64) -> f64 {
+        part as f64 / whole as f64 * 100.0
     }
 
     fn escape_pipes(s: &str) -> String {

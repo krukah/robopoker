@@ -37,16 +37,14 @@ where
         self.tree.graph()
     }
     /// Stable identity for the tree this node belongs to, assigned at
-    /// construction (see [`Tree::new`]). `Solver::batch` passes the par_iter
+    /// construction (see [`Tree::new`]). `Solver::batch` passes the `par_iter`
     /// index so trees within one batch sample independently.
     pub fn seed(&self) -> usize {
         self.tree.id()
     }
-    /// Unchecked access to node weight via raw_nodes slice.
+    /// The node weight: its game state and information set.
     fn raw(&self) -> &'tree (GameOf<F>, F) {
-        let petgraph::graph::Node { weight, .. } =
-            unsafe { self.graph().raw_nodes().get_unchecked(self.index().index()) };
-        weight
+        &self.graph()[self.index()]
     }
     /// The game state at this node.
     pub fn game(&self) -> &'tree GameOf<F> {
@@ -57,6 +55,7 @@ where
         &self.raw().1
     }
     /// Creates a node handle at a different index in the same tree.
+    #[must_use]
     pub fn at(&self, index: NodeIndex) -> Node<'tree, F> {
         Self {
             index,
@@ -68,8 +67,7 @@ where
         match (self.parent(), self.incoming()) {
             (None, None) => None,
             (Some(parent), Some(incoming)) => Some((parent, incoming)),
-            (Some(_), _) => unreachable!("tree property violation"),
-            (_, Some(_)) => unreachable!("tree property violation"),
+            (Some(_), None) | (None, Some(_)) => unreachable!("tree property violation"),
         }
     }
     /// Parent node (None if this is the root).
@@ -86,7 +84,7 @@ where
             .next()
             .map(Self::weight)
     }
-    /// Iterator over (child_index, &edge_weight) — zero allocation.
+    /// Iterator over (`child_index`, &`edge_weight`) — zero allocation.
     pub fn edges(&self) -> impl Iterator<Item = (NodeIndex, &'tree EdgeOf<F>)> {
         self.graph()
             .edges_directed(self.index(), petgraph::Direction::Outgoing)
@@ -165,6 +163,7 @@ where
 /// Leaf-to-root direction is encoded in the item type, so consumers wanting a
 /// root-to-leaf [`Descent`] sequence must collect + reverse rather than
 /// silently flipping pairs in place.
+#[allow(clippy::copy_iterator, reason = "Node is a Copy handle; walking up advances only the copy iterated")]
 impl<F> Iterator for Node<'_, F>
 where
     F: CfrInfo,

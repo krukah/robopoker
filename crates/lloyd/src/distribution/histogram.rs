@@ -18,6 +18,10 @@ pub enum Histogram {
     Rive(BinsRive),
 }
 
+#[allow(
+    clippy::match_same_arms,
+    reason = "Pref and Flop share a Bins type only while their cluster counts coincide"
+)]
 impl Histogram {
     pub const fn new(street: Street) -> Self {
         Self::empty(street)
@@ -78,6 +82,7 @@ impl Histogram {
     }
     /// insert the Abstraction into our support, incrementing its local weight
     /// and our global norm.
+    #[must_use]
     pub fn increment(mut self, abstraction: Abstraction) -> Self {
         match &mut self {
             Histogram::Pref(b) => b.increment(abstraction),
@@ -88,6 +93,7 @@ impl Histogram {
         self
     }
     /// absorb the other histogram into this one.
+    #[must_use]
     pub fn absorb(mut self, other: &Self) -> Self {
         self.merge(other);
         self
@@ -103,7 +109,7 @@ impl Histogram {
         }
     }
     /// Any Abstraction in the support — EMD dispatch needs to know whether
-    /// this Histogram holds ::Equity or ::Random variants.
+    /// this Histogram holds `::Equity` or `::Random` variants.
     pub fn peek(&self) -> Abstraction {
         match self {
             Histogram::Pref(b) => b.peek(),
@@ -121,7 +127,7 @@ impl Histogram {
             Histogram::Rive(b) => b.equity(),
         }
     }
-    /// Posterior equity distribution at Street::Turn — the only street where
+    /// Posterior equity distribution at `Street::Turn` — the only street where
     /// we can compute Probability -> Probability (rather than
     /// Probability -> Abstraction), hence a distribution over showdown equities.
     pub fn pdf(&self) -> Vec<(Probability, Probability)> {
@@ -209,32 +215,37 @@ impl Arbitrary for Histogram {
 }
 
 impl std::fmt::Display for Histogram {
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "equity in [0, 1] floors into 0..32"
+    )]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         debug_assert!(matches!(self.peek().street(), Street::Rive));
         // 1. interpret each key of the Histogram as probability
         // 2. they should already be sorted bc BTreeMap
         let ref pdf = self.pdf();
         // 3. Create 32 bins for the x-axis
-        let n_x_bins = 32;
-        let ref mut bins = vec![0.0; n_x_bins];
+        let n_x_bins = 32u8;
+        let ref mut bins = vec![0.0; usize::from(n_x_bins)];
         for (key, value) in pdf {
-            let x = key * n_x_bins as f32;
+            let x = key * f32::from(n_x_bins);
             let x = x.floor() as usize;
-            let x = x.min(n_x_bins - 1);
+            let x = x.min(usize::from(n_x_bins) - 1);
             bins[x] += value;
         }
         // 4. Print the histogram
         writeln!(f)?;
-        let n_y_bins = 10;
-        for y in (1..=n_y_bins).rev() {
+        let n_y_bins = f32::from(10u8);
+        for y in (1..=10u8).rev().map(f32::from) {
             for bin in bins.iter().copied() {
-                if bin >= y as f32 / n_y_bins as f32 {
+                if bin >= y / n_y_bins {
                     write!(f, "█")?;
-                } else if bin >= y as f32 / n_y_bins as f32 - 0.75 / n_y_bins as f32 {
+                } else if bin >= y / n_y_bins - 0.75 / n_y_bins {
                     write!(f, "▆")?;
-                } else if bin >= y as f32 / n_y_bins as f32 - 0.50 / n_y_bins as f32 {
+                } else if bin >= y / n_y_bins - 0.50 / n_y_bins {
                     write!(f, "▄")?;
-                } else if bin >= y as f32 / n_y_bins as f32 - 0.25 / n_y_bins as f32 {
+                } else if bin >= y / n_y_bins - 0.25 / n_y_bins {
                     write!(f, "▂")?;
                 } else {
                     write!(f, " ")?;

@@ -57,7 +57,7 @@ impl Source for Client {
                 let weight = row.get::<_, f32>(1);
                 let regret = row.get::<_, f32>(2);
                 let payoff = row.get::<_, f32>(3);
-                let visits = row.get::<_, i32>(4) as u32;
+                let visits = row.get::<_, i32>(4).cast_unsigned();
                 (edge, weight, regret, payoff, visits)
             })
             .collect();
@@ -108,7 +108,9 @@ impl Source for Client {
         self.query_one(sql.as_str(), &[&abs])
             .await
             .expect("population lookup")
-            .get::<_, i32>(0) as usize
+            .get::<_, i32>(0)
+            .try_into()
+            .expect("population is non-negative")
     }
 }
 

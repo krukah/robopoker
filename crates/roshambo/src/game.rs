@@ -19,9 +19,9 @@ impl CfrGame for RpsGame {
     /// Returns whose turn it is based on node index.
     fn turn(&self) -> Self::T {
         match self.0 {
-            00..=00 => RpsTurn::P1,
-            01..=03 => RpsTurn::P2,
-            04..=12 => RpsTurn::Terminal,
+            0 => RpsTurn::P1,
+            1..=3 => RpsTurn::P2,
+            4..=12 => RpsTurn::Terminal,
             _ => unreachable!(),
         }
     }
@@ -30,18 +30,18 @@ impl CfrGame for RpsGame {
     /// Uses a lookup table based on current node and action.
     fn apply(&self, edge: Self::E) -> Self {
         match (self.0, edge) {
-            (00, RpsEdge::R) => Self(01),
-            (00, RpsEdge::P) => Self(02),
-            (00, RpsEdge::S) => Self(03),
-            (01, RpsEdge::R) => Self(04),
-            (01, RpsEdge::P) => Self(05),
-            (01, RpsEdge::S) => Self(06),
-            (02, RpsEdge::R) => Self(07),
-            (02, RpsEdge::P) => Self(08),
-            (02, RpsEdge::S) => Self(09),
-            (03, RpsEdge::R) => Self(10),
-            (03, RpsEdge::P) => Self(11),
-            (03, RpsEdge::S) => Self(12),
+            (0, RpsEdge::R) => Self(1),
+            (0, RpsEdge::P) => Self(2),
+            (0, RpsEdge::S) => Self(3),
+            (1, RpsEdge::R) => Self(4),
+            (1, RpsEdge::P) => Self(5),
+            (1, RpsEdge::S) => Self(6),
+            (2, RpsEdge::R) => Self(7),
+            (2, RpsEdge::P) => Self(8),
+            (2, RpsEdge::S) => Self(9),
+            (3, RpsEdge::R) => Self(10),
+            (3, RpsEdge::P) => Self(11),
+            (3, RpsEdge::S) => Self(12),
             _ => unreachable!(),
         }
     }
@@ -56,17 +56,15 @@ impl CfrGame for RpsGame {
         let direction = match turn {
             RpsTurn::P1 => 0. + 1.,
             RpsTurn::P2 => 0. - 1.,
-            _ => unreachable!(),
+            RpsTurn::Terminal => unreachable!(),
         };
         let payoff = match self.0 {
-            07 => 0. + P_WIN,
-            05 => 0. - P_WIN,
-            06 => 0. + S_WIN,
-            11 => 0. + S_WIN,
-            10 => 0. - S_WIN,
-            09 => 0. - S_WIN,
-            04 | 08 | 12 => 0.0,
-            00..=03 => unreachable!("eval at terminal node, depth > 1"),
+            7 => 0. + P_WIN,
+            5 => 0. - P_WIN,
+            6 | 11 => 0. + S_WIN,
+            10 | 9 => 0. - S_WIN,
+            4 | 8 | 12 => 0.0,
+            0..=3 => unreachable!("eval at terminal node, depth > 1"),
             _ => unreachable!(),
         };
         direction * payoff

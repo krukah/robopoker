@@ -27,3 +27,6 @@ pub type TurnOf<X> = <GameOf<X> as CfrGame>::T;
 pub type PublicOf<X> = <InfoOf<X> as CfrInfo>::X;
 
 pub type SecretOf<X> = <InfoOf<X> as CfrInfo>::Y;
+
+/// Per-edge accumulators for one infoset of `X`.
+pub type EncounterTable<X> = crate::FxHashMap<EdgeOf<X>, crate::Encounter>;

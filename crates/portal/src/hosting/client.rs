@@ -13,7 +13,7 @@ use tokio::sync::mpsc::UnboundedSender;
 /// Network player that communicates via tokio channels. Designed to bridge WebSocket
 /// connections to the Room actor system.
 ///
-/// `tx` ships JSON ServerMessages to the WebSocket client. `rx` receives action strings from
+/// `tx` ships JSON `ServerMessages` to the WebSocket client. `rx` receives action strings from
 /// the WebSocket client.
 pub struct Client {
     tx: UnboundedSender<String>,
@@ -42,7 +42,7 @@ impl Client {
         &self.pulse
     }
 
-    fn send(&self, msg: ServerMessage) {
+    fn send(&self, msg: &ServerMessage) {
         let _ = self.tx().send(msg.to_json());
     }
 }
@@ -63,10 +63,10 @@ impl Player for Client {
                 }
                 Some(s) => match Action::try_from(s.as_str()) {
                     Err(reason) => {
-                        self.send(ServerMessage::rejected(reason, legal.clone()));
+                        self.send(&ServerMessage::rejected(&reason.to_string(), legal.clone()));
                     }
                     Ok(a) if !recall.head().is_allowed(&a) => {
-                        self.send(ServerMessage::rejected("illegal action", legal.clone()));
+                        self.send(&ServerMessage::rejected("illegal action", legal.clone()));
                     }
                     Ok(a) => return a,
                 },

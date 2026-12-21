@@ -219,7 +219,7 @@ where
                     .filter_map(|(e, p)| e.game().map(|e| (e, p)))
             })
             .fold(BTreeMap::new(), |mut acc, (e, p)| {
-                *acc.entry(e).or_insert(0.0) += p / W as Probability;
+                *acc.entry(e).or_insert(0.0) += p / W.to_f32();
                 acc
             });
         let visits = refined

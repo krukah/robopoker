@@ -1,4 +1,4 @@
-//! Provenance markers for [`Trail`](crate::Trail)(crate::Trail).
+//! Provenance markers for [`Trail`](crate::Trail)(`crate::Trail`).
 /// Where a [`Trail`](crate::Trail) came from. A closed vocabulary of three markers —
 /// they carry no data and exist only to keep structurally identical
 /// descent lists from being spliced into each other.

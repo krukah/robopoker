@@ -27,16 +27,19 @@ impl Ledger {
         self.duels.len()
     }
 
+    #[must_use]
     pub fn on(&self, street: Street) -> Self {
         self.duels().iter().copied().filter(|d| d.street() == street).collect()
     }
 
     /// Mean big blinds the logged decisions gained over ours.
+    #[allow(clippy::cast_possible_truncation, reason = "accumulated wide, reported in Utility's f32")]
     pub fn delta(&self) -> Utility {
         self.mean(Duel::delta) as Utility
     }
 
     /// Population standard deviation of the per-decision gain, in big blinds.
+    #[allow(clippy::cast_possible_truncation, reason = "accumulated wide, reported in Utility's f32")]
     pub fn spread(&self) -> Utility {
         let mean = self.mean(Duel::delta);
         self.mean(|d| (f64::from(d.delta()) - mean).powi(2) as Utility).sqrt() as Utility
@@ -49,6 +52,7 @@ impl Ledger {
     }
 
     /// Standard error of [`delta`](Self::delta), in big blinds.
+    #[allow(clippy::cast_precision_loss, reason = "duel counts stay below 2^24")]
     pub fn stderr(&self) -> Utility {
         match self.n() {
             0 | 1 => 0.0,
@@ -104,6 +108,7 @@ impl Ledger {
 
     /// Population mean of a per-duel quantity, accumulated wide so a few
     /// thousand `f32` samples do not drift.
+    #[allow(clippy::cast_precision_loss, reason = "duel counts stay far below 2^52")]
     fn mean(&self, value: impl Fn(&Duel) -> Utility) -> f64 {
         match self.duels().len() {
             0 => 0.0,

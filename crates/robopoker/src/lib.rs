@@ -1,29 +1,26 @@
 //! Poker solver toolkit for game-theoretically optimal strategies.
 //!
-//! Re-exports the published library crates under stable aliases.
-//!
-//! - [`core`] — type aliases, constants, shared traits
-//! - [`cards`] — card primitives and hand evaluation
-//! - [`transport`] — optimal transport (Sinkhorn, EMD)
-//! - [`mccfr`] — game-agnostic CFR framework
-//! - [`gameplay`] — poker game engine
-//! - [`clustering`] — hierarchical k-means abstraction (EMD)
-//! - [`holdem`] — No-Limit Hold'em solver
-//! - [`subgame`] — depth-limited and safe subgame solving
-//! - [`database`] — PostgreSQL bulk-IO pipeline
-//!
-//! The auth, game-hosting, server, and training-orchestration crates live
-//! in the workspace but are not published; depend on the repository directly
-//! to use them.
+//! Re-exports the published library crates under stable aliases. The auth, game-hosting,
+//! server, and training-orchestration crates live in the workspace but are not published;
+//! depend on the repository directly to use them.
 
+/// PostgreSQL bulk-IO pipeline.
 pub use daybook as database;
+/// Card primitives and hand evaluation.
 pub use deuce as cards;
+/// Poker game engine.
 pub use kicker as gameplay;
+/// Hierarchical k-means abstraction (EMD).
 pub use lloyd as clustering;
+/// Game-agnostic CFR framework.
 pub use mccfr;
+/// Optimal transport (Sinkhorn, EMD).
 pub use monge as transport;
+/// No-Limit Hold'em solver.
 pub use nlhe as holdem;
+/// Type aliases, constants, shared traits.
 pub use pokerkit as core;
+/// Depth-limited and safe subgame solving.
 pub use subgame;
 
 // Re-export commonly used types at the root

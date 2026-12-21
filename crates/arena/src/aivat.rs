@@ -1,6 +1,7 @@
 use super::*;
 use deuce::*;
 use kicker::*;
+use mccfr::ToFloat;
 use nlhe::*;
 use parlor::records::{Hand as HandRecord, Participant, Play};
 use pokerkit::*;
@@ -25,12 +26,12 @@ impl Aivat {
         plays: &[Play],
         seat: Position,
         recap: &Recap,
-    ) -> anyhow::Result<AivatResult> {
+    ) -> Result<AivatResult, ArenaError> {
         let (hero, villain, chance) = self.corrections(hand, parts, plays, seat).await?;
         let total = hero + villain + chance;
         Ok(AivatResult {
             raw: recap.won(),
-            adjusted: recap.won() as Utility + total,
+            adjusted: Utility::from(recap.won()) + total,
             corrections: total,
             hero_corrections: hero,
             villain_corrections: villain,
@@ -40,7 +41,7 @@ impl Aivat {
     /// Compute AIVAT delta from a batch of results and a precomputed summary.
     pub fn summarize(summary: &Summary, results: &[AivatResult]) -> AivatDelta {
         let series = results.iter().map(AivatResult::adjusted).collect::<Vec<Utility>>();
-        let n = series.len() as f32;
+        let n = series.len().to_f32();
         let won = series.iter().sum::<Utility>();
         let mean = Numeric::ratio(won, n);
         let variance = Numeric::ratio(series.iter().map(|&x| (x - mean) * (x - mean)).sum(), n);
@@ -62,26 +63,25 @@ impl Aivat {
         parts: &[Participant],
         plays: &[Play],
         seat: Position,
-    ) -> anyhow::Result<(Utility, Utility, Utility)> {
+    ) -> Result<(Utility, Utility, Utility), ArenaError> {
         let mut walker = Replayer::new(hand, parts, plays)?;
         let villain_seat = 1 - seat;
         let hero_hole = parts
             .iter()
             .find(|p| p.seat() == seat)
             .map(parlor::Participant::hole)
-            .ok_or_else(|| anyhow::anyhow!("seat {seat} not found"))?;
+            .ok_or(ArenaError::SeatMissing(seat))?;
         let villain_hole = parts
             .iter()
             .find(|p| p.seat() == villain_seat)
             .map(parlor::Participant::hole)
-            .ok_or_else(|| anyhow::anyhow!("seat {villain_seat} not found"))?;
+            .ok_or(ArenaError::SeatMissing(villain_seat))?;
         let hero = Turn::Choice(seat);
         let villain = Turn::Choice(villain_seat);
         let hero_arr = Replay::plays_arrangement(hero_hole, hand.board(), plays);
         let villain_arr = Replay::plays_arrangement(villain_hole, hand.board(), plays);
-        let mut hero_recall = Witness::try_arrange(hero, hero_arr, Vec::new()).map_err(|e| anyhow::anyhow!("{e}"))?;
-        let mut villain_recall =
-            Witness::try_arrange(villain, villain_arr, Vec::new()).map_err(|e| anyhow::anyhow!("{e}"))?;
+        let mut hero_recall = Witness::try_arrange(hero, hero_arr, Vec::new())?;
+        let mut villain_recall = Witness::try_arrange(villain, villain_arr, Vec::new())?;
         let hero_hand = deuce::Hand::from(hero_hole);
         let villain_hand = deuce::Hand::from(villain_hole);
         let mut hero_total = 0.0f32;
@@ -129,12 +129,8 @@ impl Aivat {
             {
                 villain_total -= delta;
             }
-            hero_recall = hero_recall
-                .try_push(play.action())
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
-            villain_recall = villain_recall
-                .try_push(play.action())
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
+            hero_recall = hero_recall.try_push(play.action())?;
+            villain_recall = villain_recall.try_push(play.action())?;
             walker.apply(play.action())?;
         }
         Ok((hero_total, villain_total, chance_total))
@@ -142,7 +138,7 @@ impl Aivat {
     /// Chance-node correction using SQL CTE for batch computation.
     ///
     /// Enumerates all possible deals, maps each to an abstraction bucket via
-    /// isomorphism, then computes `E[baseline]` - observed_baseline in one query.
+    /// isomorphism, then computes `E[baseline]` - `observed_baseline` in one query.
     /// Skipped for preflop→flop (C(48,3) = 17,296 deals is too large).
     async fn chance_node_correction(
         &self,
@@ -153,7 +149,7 @@ impl Aivat {
         villain_hand: deuce::Hand,
         observed: deuce::Hand,
         seat: Position,
-    ) -> anyhow::Result<Option<Utility>> {
+    ) -> Result<Option<Utility>, ArenaError> {
         let board = deuce::Hand::from(game.board());
         let mask = deuce::Hand::add(deuce::Hand::add(hero_hand, villain_hand), board);
         let n = game.street().next().n_revealed();
@@ -179,8 +175,7 @@ impl Aivat {
         let Some((avg, obs)) = self
             .0
             .eval_chance_correction(&isos, info.subgame(), info.choices(), observed_iso)
-            .await
-            .map_err(|e| anyhow::anyhow!("{e}"))?
+            .await?
         else {
             return Ok(None);
         };
@@ -193,17 +188,16 @@ impl Aivat {
         recall: &Witness,
         game: &Game,
         observed: Action,
-    ) -> anyhow::Result<Option<Utility>> {
+    ) -> Result<Option<Utility>, ArenaError> {
         let iso = Isomorphism::from(recall.seen());
-        let Some(abs) = self.0.eval_abstraction(iso).await.map_err(|e| anyhow::anyhow!("{e}"))? else {
+        let Some(abs) = self.0.eval_abstraction(iso).await? else {
             return Ok(None);
         };
         let info = NlheInfo::from((recall, abs));
         let rows = self
             .0
             .eval_policy(info.subgame(), info.bucket(), info.choices(), info.field())
-            .await
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
+            .await?;
         if rows.is_empty() {
             return Ok(None);
         }

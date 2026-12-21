@@ -54,7 +54,7 @@ impl<const P: usize> GameN<P> {
     /// points have pot ≥ blinds).
     pub fn geometry(&self) -> SPR {
         let pot = self.pot().max(1);
-        SPR::from_spr(self.effective() as f32 / pot as f32)
+        SPR::from_spr(f32::from(self.effective()) / f32::from(pot))
     }
 }
 
@@ -65,6 +65,20 @@ impl From<u8> for SPR {
             1 => Self::Low,
             2 => Self::Mid,
             _ => Self::Deep,
+        }
+    }
+}
+
+impl TryFrom<&str> for SPR {
+    type Error = crate::NotationError;
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        match s.to_ascii_lowercase().as_str() {
+            "committed" => Ok(Self::Committed),
+            "low" => Ok(Self::Low),
+            "mid" => Ok(Self::Mid),
+            "deep" => Ok(Self::Deep),
+            _ => Err(crate::NotationError::format(crate::Notation::Spr, s)),
         }
     }
 }

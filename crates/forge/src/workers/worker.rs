@@ -196,7 +196,7 @@ impl Worker {
         NlheInfo::join(NlhePublic::at(game, std::iter::once(edge).chain(tree.at(head).map(mccfr::Jump::edge))), secret)
     }
 
-    fn branches(&self, node: &Node<NlheInfo>) -> Branches<NlheGame> {
+    fn branches(node: &Node<NlheInfo>) -> Branches<NlheGame> {
         node.branches()
     }
 }
@@ -258,11 +258,11 @@ impl Worker {
         // same epoch.
         let mut tree = Tree::new(0);
         let node = tree.seed(self.seed(root).await, NlheGame::from(Game::root()));
-        todo.extend(self.explore(&node, self.branches(&node)).await.leaves());
+        todo.extend(self.explore(&node, Self::branches(&node)).await.leaves());
         self.inc_nodes();
         while let Some(leaf) = todo.pop() {
             let node = tree.grow(self.info(&tree, leaf).await, leaf);
-            todo.extend(self.explore(&node, self.branches(&node)).await.leaves());
+            todo.extend(self.explore(&node, Self::branches(&node)).await.leaves());
             self.inc_nodes();
         }
         tree

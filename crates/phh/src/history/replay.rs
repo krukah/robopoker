@@ -5,8 +5,6 @@
 //! compile-time constants at 1/50 of Pluribus's scale.
 
 use crate::*;
-use anyhow::Context;
-use anyhow::bail;
 use deuce::*;
 
 /// Namespace for the replay routines.
@@ -18,9 +16,9 @@ impl Replay {
     /// Applies the logged actions rather than deriving turn order — a mismatch in
     /// the result is then unambiguously an arithmetic or settlement disagreement.
     /// Turn order is validated separately by [`Replay::turn_order`].
-    pub fn replay(record: &Record) -> anyhow::Result<Outcome> {
+    pub fn replay(record: &Record) -> Result<Outcome, PhhError> {
         if record.variant() != "NT" {
-            bail!("variant {} is not no-limit hold'em", record.variant());
+            return Err(PhhError::Variant(record.variant().to_string()));
         }
         let n = record.n();
         let mut stacks = record.starting_stacks().to_vec();
@@ -56,7 +54,7 @@ impl Replay {
                     }
                     board.extend(cards.iter().copied());
                     street = Replay::street_of(board.len())?;
-                    table.stakes_mut().iter_mut().for_each(|s| *s = 0);
+                    table.stakes_mut().fill(0);
                     depth = 0;
                 }
                 Step::Fold(seat) | Step::CheckCall(seat) | Step::BetTo(seat, _) => {
@@ -78,7 +76,11 @@ impl Replay {
                         Step::CheckCall(_) => table.wager(seat, top - table.stakes()[seat]),
                         Step::BetTo(_, to) => {
                             if *to <= table.stakes()[seat] {
-                                bail!("`cbr {to}` does not exceed seat {seat}'s stake of {}", table.stakes()[seat]);
+                                return Err(PhhError::Raise {
+                                    to: *to,
+                                    seat,
+                                    stake: table.stakes()[seat],
+                                });
                             }
                             table.wager(seat, to - table.stakes()[seat]);
                             depth += 1;
@@ -105,7 +107,7 @@ impl Replay {
         mucked: &[bool],
         holes: &[Option<Hole>],
         board: &[Card],
-    ) -> anyhow::Result<(Vec<Halves>, bool)> {
+    ) -> Result<(Vec<Halves>, bool), PhhError> {
         let n = committed.len();
         let mut payouts = vec![0 as Halves; n];
         let mut odd = false;
@@ -116,15 +118,15 @@ impl Replay {
             _ => (0..n).filter(|i| !forfeits(*i)).collect(),
         };
         if contends.is_empty() {
-            bail!("no contenders for the pot");
+            return Err(PhhError::NoContenders);
         }
         let strengths = contends
             .iter()
             .map(|&i| {
-                let hole = holes[i].with_context(|| format!("seat {i} reached showdown without hole cards"))?;
+                let hole = holes[i].ok_or(PhhError::Hidden(i))?;
                 Ok((i, Strength::from(Hand::add(Hand::from(hole), Hand::from(board.to_vec())))))
             })
-            .collect::<anyhow::Result<Vec<_>>>()?;
+            .collect::<Result<Vec<_>, PhhError>>()?;
 
         let mut levels = committed.to_vec();
         levels.sort_unstable();
@@ -150,30 +152,31 @@ impl Replay {
             let Some(best) = eligible.iter().map(|(_, s)| *s).max() else {
                 // Only forfeiting seats reached this level; their chips are dead.
                 // Cannot happen in a well-formed log, but the pot must balance.
-                bail!("side pot layer at {level} has no eligible claimant");
+                return Err(PhhError::Unclaimed(level));
             };
             let winners = eligible
                 .iter()
                 .filter(|(_, s)| *s == best)
                 .map(|(i, _)| *i)
                 .collect::<Vec<usize>>();
-            let share = layer / winners.len() as Halves;
-            let remainder = layer % winners.len() as Halves;
+            let ways = Halves::try_from(winners.len()).expect("a table seats far fewer than i64::MAX");
+            let share = layer / ways;
+            let remainder = layer % ways;
             odd |= remainder != 0;
-            for (rank, seat) in winners.iter().enumerate() {
-                payouts[*seat] += share + Halves::from((rank as Halves) < remainder);
+            for (rank, seat) in (0..).zip(winners.iter()) {
+                payouts[*seat] += share + Halves::from(rank < remainder);
             }
         }
         Ok((payouts, odd))
     }
 
-    fn street_of(cards: usize) -> anyhow::Result<Street> {
+    fn street_of(cards: usize) -> Result<Street, PhhError> {
         match cards {
             0 => Ok(Street::Pref),
             3 => Ok(Street::Flop),
             4 => Ok(Street::Turn),
             5 => Ok(Street::Rive),
-            n => bail!("{n} board cards is not a hold'em street"),
+            n => Err(PhhError::Street(n)),
         }
     }
 
@@ -201,7 +204,7 @@ impl Replay {
         for step in record.actions() {
             match step {
                 Step::Board(_) => {
-                    stakes.iter_mut().for_each(|s| *s = 0);
+                    stakes.fill(0);
                     expect = Replay::next_live(usize::from(n == 2), &folded, &allin, n);
                 }
                 Step::Fold(seat) | Step::CheckCall(seat) | Step::BetTo(seat, _) => {

@@ -12,10 +12,10 @@ www="crates/petri/www"
 version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/"/, "", $3); print $3; exit }' Cargo.lock)"
 bindgen="target/tools/bin/wasm-bindgen"
 if [[ "$("$bindgen" --version 2>/dev/null)" != "wasm-bindgen $version" ]]; then
-    cargo install --quiet --locked wasm-bindgen-cli --version "$version" --root target/tools
+  cargo install --quiet --locked wasm-bindgen-cli --version "$version" --root target/tools
 fi
 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS='--cfg getrandom_backend="wasm_js"' \
-    cargo build -p petri --release --target wasm32-unknown-unknown
+  cargo build -p petri --release --target wasm32-unknown-unknown
 "$bindgen" --target web --no-typescript --out-dir "$www/pkg" target/wasm32-unknown-unknown/release/petri.wasm
 [[ "${1:-serve}" == "build" ]] && exit 0
 echo "petri: http://localhost:$port"

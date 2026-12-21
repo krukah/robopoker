@@ -8,7 +8,7 @@ pub enum Anchor {
 }
 
 impl Anchor {
-    pub(crate) fn svg(&self) -> &'static str {
+    pub(crate) fn svg(self) -> &'static str {
         match self {
             Self::Start => "start",
             Self::Middle => "middle",

@@ -45,6 +45,7 @@ where
     /// Train over `trees / batch_size` batches, checking for interrupt between each.
     ///
     /// For production training, use the trainer binary which calls `step()` directly.
+    #[must_use]
     fn solve(mut self, trees: usize) -> Self
     where
         Self: Sized,
@@ -106,7 +107,7 @@ where
         for edge in info.menu() {
             let n = self.profile().cum_visits(info, &edge);
             let ev = self.storage().mut_payoff(info, &edge);
-            *ev += (cfr.payoff() - *ev) / (n + 1) as pokerkit::Utility;
+            *ev += (cfr.payoff() - *ev) / (n + 1).to_f32();
         }
     }
 
@@ -143,7 +144,7 @@ where
             let (out, cpu) = crate::cpu::Cpu::measure(f);
             self.profile()
                 .metrics()
-                .inspect(|m| m.add_cpu(cpu * Self::SAMPLE_EVERY as u32));
+                .inspect(|m| m.add_cpu(cpu * u32::try_from(Self::SAMPLE_EVERY).expect("SAMPLE_EVERY fits u32")));
             out
         } else {
             f()
@@ -218,14 +219,14 @@ where
         if self.sampled() {
             let tel = vitals::metrics::Handles::get();
             tel.mccfr_infosets_per_tree().record(infosets.len() as u64, &[]);
-            infosets
-                .iter()
-                .for_each(|infoset| tel.mccfr_infoset_size().record(infoset.size() as u64, &[]));
+            for infoset in &infosets {
+                tel.mccfr_infoset_size().record(infoset.size() as u64, &[]);
+            }
         }
         infosets
     }
 
-    /// Regret + policy + EV vectors at a given [InfoSet].
+    /// Regret + policy + EV vectors at a given [`InfoSet`].
     ///
     /// The fused `dfs` returns regret and value together, avoiding a second traversal.
     fn update_vector(&self, ref infoset: InfoSet<Self::F>) -> Decisions<Self::F> {

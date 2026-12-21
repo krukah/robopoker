@@ -73,7 +73,7 @@ impl HandContext {
     pub fn record(&mut self, pos: Position, action: Action, elapsed: Option<i32>) {
         self.actions_mut().push((pos, action, elapsed));
     }
-    /// Stores the known PnL for a seat.
+    /// Stores the known `PnL` for a seat.
     pub fn set_pnl(&mut self, seat: Position, pnl: Chips) {
         self.pnl_mut()[seat] = pnl;
     }
@@ -100,7 +100,15 @@ impl HandContext {
         self.actions()
             .iter()
             .enumerate()
-            .map(|(i, (pos, action, elapsed))| Play::new(hand, i as Epoch, f(*pos), *action, *elapsed))
+            .map(|(i, (pos, action, elapsed))| {
+                Play::new(
+                    hand,
+                    Epoch::try_from(i).expect("hand has fewer than 2^15 actions"),
+                    f(*pos),
+                    *action,
+                    *elapsed,
+                )
+            })
             .collect()
     }
 }

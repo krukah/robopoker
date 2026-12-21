@@ -1,4 +1,5 @@
 use super::*;
+use std::io::Write;
 
 /// Namespace for the main routines.
 pub(crate) struct Run;
@@ -13,20 +14,20 @@ impl Run {
             root,
             paint,
             &Ensemble::<nlhe::NlheGame, P>::new(paint),
-            ["tree_v1_connected", "tree_v1_transposed", "triplet", "equity"].map(|name| format!("{name}-{tag}")),
+            &["tree_v1_connected", "tree_v1_transposed", "triplet", "equity"].map(|name| format!("{name}-{tag}")),
         );
         #[cfg(feature = "kuhn")]
         Run::suite(
             root,
             paint,
             &Ensemble::<kuhn::KuhnGame, P>::new(paint),
-            ["tree_kuhn", "kuhn_tree_portrait", "kuhn_triplet", "kuhn_equity"].map(|name| format!("{name}-{tag}")),
+            &["tree_kuhn", "kuhn_tree_portrait", "kuhn_triplet", "kuhn_equity"].map(|name| format!("{name}-{tag}")),
         );
     }
 
     /// One game's full asset suite: both tree orientations (with animated
     /// flipbooks), the triplet, and the equity curve.
-    pub(crate) fn suite<G, P>(root: &std::path::Path, paint: &P, show: &Ensemble<G, P>, names: [String; 4])
+    pub(crate) fn suite<G, P>(root: &std::path::Path, paint: &P, show: &Ensemble<G, P>, names: &[String; 4])
     where
         G: Atlas,
         P: Palette,
@@ -57,6 +58,7 @@ impl Run {
         std::fs::write(staged.join("still.svg"), &still).expect("still");
         let cover = if animate { Frame::book(&frames, w, h, &paint.bg()) } else { still };
         std::fs::write(assets.join(format!("{name}.svg")), cover).expect("cover");
-        println!("{name}: {} frames @ {FPS}fps, {w:.0}x{h:.0}", frames.len());
+        writeln!(std::io::stdout().lock(), "{name}: {} frames @ {FPS}fps, {w:.0}x{h:.0}", frames.len())
+            .expect("stdout");
     }
 }

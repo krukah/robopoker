@@ -88,7 +88,7 @@ where
             .flat_map(HashMap::values)
             .map(|e| e.regret().max(0.))
             .sum::<Utility>()
-            / self.t().max(1) as Utility
+            / self.t().max(1).to_f32()
     }
 }
 

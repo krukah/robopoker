@@ -1,5 +1,6 @@
 //! Concrete `litmus::Ops` impl wrapping `StrategyAPI` and `TrainingAPI`.
 
+use crate::PortalError;
 use crate::strategy::StrategyAPI;
 use crate::training::TrainingAPI;
 use kicker::{ApiGridUsage, ApiStatus, ApiStrategy, Witness};
@@ -25,15 +26,17 @@ impl Backend {
 
 #[async_trait::async_trait]
 impl litmus::Ops for Backend {
-    async fn policy(&self, recall: Witness) -> anyhow::Result<Option<ApiStrategy>> {
+    type Error = PortalError;
+
+    async fn policy(&self, recall: Witness) -> Result<Option<ApiStrategy>, PortalError> {
         self.strategy().policy(recall).await
     }
 
-    async fn grid_usage(&self) -> anyhow::Result<Vec<ApiGridUsage>> {
+    async fn grid_usage(&self) -> Result<Vec<ApiGridUsage>, PortalError> {
         self.strategy().grid_usage().await
     }
 
-    async fn status(&self) -> anyhow::Result<ApiStatus> {
+    async fn status(&self) -> Result<ApiStatus, PortalError> {
         self.training().status().await
     }
 }

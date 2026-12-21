@@ -1,3 +1,5 @@
+use crate::PortalError;
+use crate::PortalQuery;
 use daybook::*;
 use deuce::*;
 use kicker::*;
@@ -29,11 +31,27 @@ impl TopologyAPI {
     pub fn client(&self) -> &Arc<Client> {
         &self.0
     }
+
+    /// A count as a float weight; counts here stay far below 2^24.
+    #[allow(clippy::cast_precision_loss, reason = "counts stay below 2^24, where f32 is exact")]
+    fn mass(n: usize) -> f32 {
+        n as f32
+    }
+
+    /// A non-negative float weight rounded down to a histogram count.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "weights are non-negative and small"
+    )]
+    fn count(x: f32) -> usize {
+        x as usize
+    }
 }
 
 // global lookups
 impl TopologyAPI {
-    pub async fn obs_to_abs(&self, obs: Observation) -> anyhow::Result<Abstraction> {
+    pub async fn obs_to_abs(&self, obs: Observation) -> Result<Abstraction, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT abs FROM {} WHERE obs = $1", isomorphism()));
         let iso = Isomorphism::from(obs);
@@ -41,10 +59,10 @@ impl TopologyAPI {
             .query_one(sql.as_str(), &[&iso])
             .await
             .map(|row| row.get::<_, Abstraction>(0))
-            .map_err(|e| anyhow::anyhow!("fetch abstraction: {e}"))
+            .map_err(PortalError::query(PortalQuery::Abstraction))
     }
 
-    pub async fn metric(&self, street: Street) -> anyhow::Result<Metric> {
+    pub async fn metric(&self, street: Street) -> Result<Metric, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT tri, dx FROM {} WHERE street = $1", metric()));
         let s = street as i16;
@@ -52,7 +70,7 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&s])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch metric: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::Metric))?;
         let mut metric = Metric::new(street);
         for row in rows {
             let tri = row.get::<_, i32>(0);
@@ -67,27 +85,24 @@ impl TopologyAPI {
 impl TopologyAPI {
     /// The name and description `rosetta` derived for a bucket, if the
     /// interpretability pass has been run against this clustering.
-    pub async fn abs_gloss(&self, abs: Abstraction) -> anyhow::Result<Gloss> {
-        self.0
-            .lookup(abs)
-            .await
-            .ok_or_else(|| anyhow::anyhow!("no gloss for {abs} — run the mechinterp binary"))
+    pub async fn abs_gloss(&self, abs: Abstraction) -> Result<Gloss, PortalError> {
+        self.0.lookup(abs).await.ok_or(PortalError::NoGloss(abs))
     }
 }
 
 // equity calculations
 impl TopologyAPI {
-    pub async fn abs_equity(&self, abs: Abstraction) -> anyhow::Result<Probability> {
+    pub async fn abs_equity(&self, abs: Abstraction) -> Result<Probability, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT equity FROM {} WHERE abs = $1", abstraction()));
         self.0
             .query_one(sql.as_str(), &[&abs])
             .await
             .map(|row| Probability::from(row.get::<_, f32>(0)))
-            .map_err(|e| anyhow::anyhow!("fetch abstraction equity: {e}"))
+            .map_err(PortalError::query(PortalQuery::AbstractionEquity))
     }
 
-    pub async fn obs_equity(&self, obs: Observation) -> anyhow::Result<Probability> {
+    pub async fn obs_equity(&self, obs: Observation) -> Result<Probability, PortalError> {
         static RIVER: OnceLock<String> = OnceLock::<String>::new();
         static OTHER: OnceLock<String> = OnceLock::<String>::new();
         let river = RIVER.get_or_init(|| format!("SELECT equity FROM {} WHERE obs = $1", isomorphism()));
@@ -109,21 +124,21 @@ impl TopologyAPI {
             .0
             .query_one(sql.as_str(), &[&iso])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch observation equity: {e}"))?
+            .map_err(PortalError::query(PortalQuery::ObservationEquity))?
             .get::<_, f32>(0))
     }
 }
 
 // distance calculations
 impl TopologyAPI {
-    pub async fn abs_distance(&self, abs1: Abstraction, abs2: Abstraction) -> anyhow::Result<Energy> {
+    pub async fn abs_distance(&self, abs1: Abstraction, abs2: Abstraction) -> Result<Energy, PortalError> {
+        static SQL: OnceLock<String> = OnceLock::<String>::new();
         if abs1.street() != abs2.street() {
-            return Err(anyhow::anyhow!("abstractions must be from the same street"));
+            return Err(PortalError::AbstractionStreets);
         }
         if abs1 == abs2 {
-            return Ok(0 as Energy);
+            return Ok(0.);
         }
-        static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT dx FROM {} WHERE tri = $1", metric()));
         let pair = Pair::from((&abs1, &abs2));
         let tri = i32::from(pair);
@@ -131,21 +146,21 @@ impl TopologyAPI {
             .query_one(sql.as_str(), &[&tri])
             .await
             .map(|row| row.get::<_, Energy>(0))
-            .map_err(|e| anyhow::anyhow!("fetch distance: {e}"))
+            .map_err(PortalError::query(PortalQuery::Distance))
     }
 
-    pub async fn obs_distance(&self, obs1: Observation, obs2: Observation) -> anyhow::Result<Energy> {
+    pub async fn obs_distance(&self, obs1: Observation, obs2: Observation) -> Result<Energy, PortalError> {
         if obs1.street() != obs2.street() {
-            return Err(anyhow::anyhow!("observations must be from the same street"));
+            return Err(PortalError::ObservationStreets);
         }
         let (ref hx, ref hy, ref metric) =
             tokio::try_join!(self.obs_histogram(obs1), self.obs_histogram(obs2), self.metric(obs1.street().next()))?;
         Ok(Sinkhorn::from((hx, hy, metric)).minimize().cost())
     }
 
-    pub async fn obs_abs_distance(&self, obs: Observation, abs: Abstraction) -> anyhow::Result<Energy> {
+    pub async fn obs_abs_distance(&self, obs: Observation, abs: Abstraction) -> Result<Energy, PortalError> {
         if obs.street() != abs.street() {
-            return Err(anyhow::anyhow!("observation and abstraction must be from the same street"));
+            return Err(PortalError::MixedStreets);
         }
         let (ref hx, ref hy, ref metric) =
             tokio::try_join!(self.obs_histogram(obs), self.abs_histogram(abs), self.metric(obs.street().next()))?;
@@ -155,17 +170,17 @@ impl TopologyAPI {
 
 // population lookups
 impl TopologyAPI {
-    pub async fn abs_population(&self, abs: Abstraction) -> anyhow::Result<usize> {
+    pub async fn abs_population(&self, abs: Abstraction) -> Result<usize, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT population FROM {} WHERE abs = $1", abstraction()));
         self.0
             .query_one(sql.as_str(), &[&abs])
             .await
-            .map(|row| row.get::<_, i64>(0) as usize)
-            .map_err(|e| anyhow::anyhow!("fetch abstraction population: {e}"))
+            .map_err(PortalError::query(PortalQuery::AbstractionPopulation))
+            .and_then(|row| Ok(usize::try_from(row.get::<_, i64>(0))?))
     }
 
-    pub async fn obs_population(&self, obs: Observation) -> anyhow::Result<usize> {
+    pub async fn obs_population(&self, obs: Observation) -> Result<usize, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -178,18 +193,18 @@ impl TopologyAPI {
             )
         });
         let iso = Isomorphism::from(obs);
-        Ok(self
+        let row = self
             .0
             .query_one(sql.as_str(), &[&iso])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch observation population: {e}"))?
-            .get::<_, i64>(0) as usize)
+            .map_err(PortalError::query(PortalQuery::ObservationPopulation))?;
+        Ok(usize::try_from(row.get::<_, i64>(0))?)
     }
 }
 
 // histogram aggregation
 impl TopologyAPI {
-    pub async fn abs_histogram(&self, abs: Abstraction) -> anyhow::Result<Histogram> {
+    pub async fn abs_histogram(&self, abs: Abstraction) -> Result<Histogram, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT next, dx FROM {} WHERE prev = $1", transitions()));
         let street = abs.street().next();
@@ -197,18 +212,18 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&abs])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch abstraction histogram: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::AbstractionHistogram))?;
         Ok(rows
             .iter()
             .map(|row| (row.get::<_, Abstraction>(0), row.get::<_, Energy>(1)))
-            .map(|(next, dx)| (next, (dx * 1000.0) as usize))
+            .map(|(next, dx)| (next, TopologyAPI::count(dx * 1000.0)))
             .fold(Histogram::empty(street), |mut h, (next, dx)| {
                 h.set(next, dx);
                 h
             }))
     }
 
-    pub async fn obs_histogram(&self, obs: Observation) -> anyhow::Result<Histogram> {
+    pub async fn obs_histogram(&self, obs: Observation) -> Result<Histogram, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -221,16 +236,16 @@ impl TopologyAPI {
             )
         });
         let iso = Isomorphism::from(obs);
-        let mass = obs.street().n_children() as f32;
+        let mass = TopologyAPI::mass(obs.street().n_children());
         let street = obs.street().next();
         Ok(self
             .0
             .query(sql.as_str(), &[&iso])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch observation histogram: {e}"))?
+            .map_err(PortalError::query(PortalQuery::ObservationHistogram))?
             .iter()
             .map(|row| (row.get::<_, Abstraction>(0), row.get::<_, Energy>(1)))
-            .map(|(next, dx)| (next, (dx * mass).round() as usize))
+            .map(|(next, dx)| (next, TopologyAPI::count((dx * mass).round())))
             .fold(Histogram::empty(street), |mut h, (next, dx)| {
                 h.set(next, dx);
                 h
@@ -240,11 +255,11 @@ impl TopologyAPI {
 
 // exploration panel
 impl TopologyAPI {
-    pub async fn exp_wrt_str(&self, str: Street) -> anyhow::Result<ApiSample> {
+    pub async fn exp_wrt_str(&self, str: Street) -> Result<ApiSample, PortalError> {
         self.exp_wrt_obs(Observation::from(str)).await
     }
 
-    pub async fn exp_wrt_obs(&self, obs: Observation) -> anyhow::Result<ApiSample> {
+    pub async fn exp_wrt_obs(&self, obs: Observation) -> Result<ApiSample, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -259,17 +274,17 @@ impl TopologyAPI {
                 abstraction()
             )
         });
-        let n = obs.street().n_observations() as f32;
+        let n = TopologyAPI::mass(obs.street().n_observations());
         let iso = Isomorphism::from(obs);
         let row = self
             .0
             .query_one(sql.as_str(), &[&iso, &n])
             .await
-            .map_err(|e| anyhow::anyhow!("explore with respect to observation: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::ExploreObservation))?;
         Ok(ApiSample::from(row))
     }
 
-    pub async fn exp_wrt_abs(&self, abs: Abstraction) -> anyhow::Result<ApiSample> {
+    pub async fn exp_wrt_abs(&self, abs: Abstraction) -> Result<ApiSample, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -292,19 +307,19 @@ impl TopologyAPI {
                 isomorphism()
             )
         });
-        let n = abs.street().n_isomorphisms() as f32;
+        let n = TopologyAPI::mass(abs.street().n_isomorphisms());
         let row = self
             .0
             .query_one(sql.as_str(), &[&abs, &n])
             .await
-            .map_err(|e| anyhow::anyhow!("explore with respect to abstraction: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::ExploreAbstraction))?;
         Ok(ApiSample::from(row))
     }
 }
 
 // proximity lookups
 impl TopologyAPI {
-    pub async fn abs_nearby(&self, abs: Abstraction) -> anyhow::Result<Vec<(Abstraction, Energy)>> {
+    pub async fn abs_nearby(&self, abs: Abstraction) -> Result<Vec<(Abstraction, Energy)>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -322,13 +337,13 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&abs, &N_NEIGHBORS])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch nearby abstractions: {e}"))?
+            .map_err(PortalError::query(PortalQuery::NearbyAbstractions))?
             .iter()
             .map(|row| (row.get::<_, Abstraction>(0), row.get::<_, Energy>(1)))
             .collect())
     }
 
-    pub async fn obs_nearby(&self, obs: Observation) -> anyhow::Result<Vec<(Abstraction, Energy)>> {
+    pub async fn obs_nearby(&self, obs: Observation) -> Result<Vec<(Abstraction, Energy)>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -350,7 +365,7 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&iso, &N_NEIGHBORS])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch nearby abstractions for observation: {e}"))?
+            .map_err(PortalError::query(PortalQuery::NearbyAbstractionsForObservation))?
             .iter()
             .map(|row| (row.get::<_, Abstraction>(0), row.get::<_, Energy>(1)))
             .collect())
@@ -359,7 +374,7 @@ impl TopologyAPI {
 
 // similarity lookups
 impl TopologyAPI {
-    pub async fn obs_similar(&self, obs: Observation) -> anyhow::Result<Vec<Observation>> {
+    pub async fn obs_similar(&self, obs: Observation) -> Result<Vec<Observation>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -386,14 +401,14 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&iso, &N_NEIGHBORS])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch similar observations: {e}"))?
+            .map_err(PortalError::query(PortalQuery::SimilarObservations))?
             .iter()
             .map(|row| row.get::<_, Isomorphism>(0))
             .map(Observation::from)
             .collect())
     }
 
-    pub async fn abs_similar(&self, abs: Abstraction) -> anyhow::Result<Vec<Observation>> {
+    pub async fn abs_similar(&self, abs: Abstraction) -> Result<Vec<Observation>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -416,14 +431,14 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&abs, &N_NEIGHBORS])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch observations similar to abstraction: {e}"))?
+            .map_err(PortalError::query(PortalQuery::ObservationsSimilarToAbstraction))?
             .iter()
             .map(|row| row.get::<_, Isomorphism>(0))
             .map(Observation::from)
             .collect())
     }
 
-    pub async fn replace_obs(&self, obs: Observation) -> anyhow::Result<Observation> {
+    pub async fn replace_obs(&self, obs: Observation) -> Result<Observation, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -449,14 +464,14 @@ impl TopologyAPI {
             .0
             .query_one(sql.as_str(), &[&iso])
             .await
-            .map_err(|e| anyhow::anyhow!("replace observation: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::ReplaceObservation))?;
         Ok(Observation::from(row.get::<_, Isomorphism>(0)))
     }
 }
 
 // neighborhood lookups
 impl TopologyAPI {
-    pub async fn nbr_any_wrt_abs(&self, wrt: Abstraction) -> anyhow::Result<ApiSample> {
+    pub async fn nbr_any_wrt_abs(&self, wrt: Abstraction) -> Result<ApiSample, PortalError> {
         use rand::prelude::IndexedRandom;
         let ref mut rng = rand::rng();
         let abs = Abstraction::all(wrt.street())
@@ -469,7 +484,7 @@ impl TopologyAPI {
         self.nbr_abs_wrt_abs(wrt, abs).await
     }
 
-    pub async fn nbr_abs_wrt_abs(&self, wrt: Abstraction, abs: Abstraction) -> anyhow::Result<ApiSample> {
+    pub async fn nbr_abs_wrt_abs(&self, wrt: Abstraction, abs: Abstraction) -> Result<ApiSample, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -504,16 +519,16 @@ impl TopologyAPI {
                 isomorphism()
             )
         });
-        let n = wrt.street().n_isomorphisms() as f32;
+        let n = TopologyAPI::mass(wrt.street().n_isomorphisms());
         let row = self
             .0
             .query_one(sql.as_str(), &[&abs, &n, &wrt])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch neighbor abstraction: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::NeighborAbstraction))?;
         Ok(ApiSample::from(row))
     }
 
-    pub async fn nbr_obs_wrt_abs(&self, wrt: Abstraction, obs: Observation) -> anyhow::Result<ApiSample> {
+    pub async fn nbr_obs_wrt_abs(&self, wrt: Abstraction, obs: Observation) -> Result<ApiSample, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -536,20 +551,20 @@ impl TopologyAPI {
                 abstraction()
             )
         });
-        let n = wrt.street().n_isomorphisms() as f32;
+        let n = TopologyAPI::mass(wrt.street().n_isomorphisms());
         let iso = Isomorphism::from(obs);
         let row = self
             .0
             .query_one(sql.as_str(), &[&iso, &n, &wrt])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch neighbor observation: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::NeighborObservation))?;
         Ok(ApiSample::from(row))
     }
 }
 
 // k-nearest neighbors lookups
 impl TopologyAPI {
-    pub async fn kfn_wrt_abs(&self, wrt: Abstraction) -> anyhow::Result<Vec<ApiSample>> {
+    pub async fn kfn_wrt_abs(&self, wrt: Abstraction) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -580,17 +595,17 @@ impl TopologyAPI {
                 isomorphism()
             )
         });
-        let n = wrt.street().n_isomorphisms() as f32;
+        let n = TopologyAPI::mass(wrt.street().n_isomorphisms());
         let s = wrt.street() as i16;
         let rows = self
             .0
             .query(sql.as_str(), &[&wrt, &s, &N_NEIGHBORS, &n])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch k-farthest neighbors: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::KFarthestNeighbors))?;
         Ok(rows.into_iter().map(ApiSample::from).collect())
     }
 
-    pub async fn knn_wrt_abs(&self, wrt: Abstraction) -> anyhow::Result<Vec<ApiSample>> {
+    pub async fn knn_wrt_abs(&self, wrt: Abstraction) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -621,17 +636,17 @@ impl TopologyAPI {
                 isomorphism()
             )
         });
-        let n = wrt.street().n_isomorphisms() as f32;
+        let n = TopologyAPI::mass(wrt.street().n_isomorphisms());
         let s = wrt.street() as i16;
         let rows = self
             .0
             .query(sql.as_str(), &[&wrt, &s, &N_NEIGHBORS, &n])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch k-nearest neighbors: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::KNearestNeighbors))?;
         Ok(rows.into_iter().map(ApiSample::from).collect())
     }
 
-    pub async fn kgn_wrt_abs(&self, wrt: Abstraction, nbr: Vec<Observation>) -> anyhow::Result<Vec<ApiSample>> {
+    pub async fn kgn_wrt_abs(&self, wrt: Abstraction, nbr: Vec<Observation>) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -660,19 +675,19 @@ impl TopologyAPI {
             .map(Isomorphism::from)
             .map(i64::from)
             .collect::<Vec<_>>();
-        let n = wrt.street().n_isomorphisms() as f32;
+        let n = TopologyAPI::mass(wrt.street().n_isomorphisms());
         let rows = self
             .0
             .query(sql.as_str(), &[&n, &wrt, &&isos, &N_NEIGHBORS])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch given neighbors: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::GivenNeighbors))?;
         Ok(rows.into_iter().map(ApiSample::from).collect())
     }
 }
 
 // histogram lookups
 impl TopologyAPI {
-    pub async fn hst_wrt_obs(&self, obs: Observation) -> anyhow::Result<Vec<ApiSample>> {
+    pub async fn hst_wrt_obs(&self, obs: Observation) -> Result<Vec<ApiSample>, PortalError> {
         if obs.street() == Street::Rive {
             self.hst_wrt_obs_on_river(obs).await
         } else {
@@ -680,7 +695,7 @@ impl TopologyAPI {
         }
     }
 
-    pub async fn hst_wrt_abs(&self, abs: Abstraction) -> anyhow::Result<Vec<ApiSample>> {
+    pub async fn hst_wrt_abs(&self, abs: Abstraction) -> Result<Vec<ApiSample>, PortalError> {
         if abs.street() == Street::Rive {
             self.hst_wrt_abs_on_river(abs).await
         } else {
@@ -688,7 +703,7 @@ impl TopologyAPI {
         }
     }
 
-    async fn hst_wrt_obs_on_river(&self, obs: Observation) -> anyhow::Result<Vec<ApiSample>> {
+    async fn hst_wrt_obs_on_river(&self, obs: Observation) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -718,11 +733,11 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&iso])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch river observation distribution: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::RiverObservationDistribution))?;
         Ok(rows.into_iter().map(ApiSample::from).collect())
     }
 
-    async fn hst_wrt_obs_on_other(&self, obs: Observation) -> anyhow::Result<Vec<ApiSample>> {
+    async fn hst_wrt_obs_on_other(&self, obs: Observation) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -753,7 +768,7 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&distinct])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch observation distribution: {e}"))?
+            .map_err(PortalError::query(PortalQuery::ObservationDistribution))?
             .into_iter()
             .map(|row| {
                 (
@@ -767,11 +782,11 @@ impl TopologyAPI {
         let hist = children
             .iter()
             .map(|child| rows.get(child).map(|row| (*child, row)))
-            .map(|x| x.ok_or_else(|| anyhow::anyhow!("observation not found in database")))
-            .collect::<anyhow::Result<Vec<_>>>()?
+            .map(|x| x.ok_or(PortalError::MissingObservation))
+            .collect::<Result<Vec<_>, PortalError>>()?
             .into_iter()
             .fold(std::collections::BTreeMap::<_, _>::new(), |mut btree, (obs, (abs, eqy))| {
-                btree.entry(abs).or_insert((obs, *eqy, 0)).2 += 1;
+                btree.entry(abs).or_insert((obs, *eqy, 0_usize)).2 += 1;
                 btree
             })
             .into_iter()
@@ -779,14 +794,14 @@ impl TopologyAPI {
                 obs,
                 abs: *abs,
                 equity: eqy,
-                density: pop as Probability / n as Probability,
+                density: TopologyAPI::mass(pop) / TopologyAPI::mass(n),
                 distance: 0.,
             })
             .collect::<Vec<_>>();
         Ok(hist)
     }
 
-    async fn hst_wrt_abs_on_river(&self, abs: Abstraction) -> anyhow::Result<Vec<ApiSample>> {
+    async fn hst_wrt_abs_on_river(&self, abs: Abstraction) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -813,11 +828,11 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&abs])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch river abstraction distribution: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::RiverAbstractionDistribution))?;
         Ok(rows.into_iter().map(ApiSample::from).collect())
     }
 
-    async fn hst_wrt_abs_on_other(&self, abs: Abstraction) -> anyhow::Result<Vec<ApiSample>> {
+    async fn hst_wrt_abs_on_other(&self, abs: Abstraction) -> Result<Vec<ApiSample>, PortalError> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
@@ -847,7 +862,7 @@ impl TopologyAPI {
             .0
             .query(sql.as_str(), &[&abs])
             .await
-            .map_err(|e| anyhow::anyhow!("fetch abstraction distribution: {e}"))?;
+            .map_err(PortalError::query(PortalQuery::AbstractionDistribution))?;
         Ok(rows.into_iter().map(ApiSample::from).collect())
     }
 }

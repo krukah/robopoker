@@ -12,25 +12,27 @@ pub struct Claims {
 
 impl Claims {
     pub fn new(user: ID<Member>, session: ID<Session>, username: String) -> Self {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("time")
-            .as_secs() as i64;
+        let now = Claims::now();
         Self {
             sub: user.inner(),
             sid: session.inner(),
             usr: username,
             iat: now,
-            exp: now + Crypto::duration().as_secs() as i64,
+            exp: now + i64::try_from(Crypto::duration().as_secs()).expect("token lifetime fits i64"),
         }
     }
 
     pub fn expired(&self) -> bool {
-        self.exp()
-            < std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("time")
-                .as_secs() as i64
+        self.exp() < Claims::now()
+    }
+
+    /// Seconds since the unix epoch.
+    fn now() -> i64 {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time")
+            .as_secs();
+        i64::try_from(secs).expect("unix time fits i64")
     }
 
     pub fn sub(&self) -> uuid::Uuid {

@@ -13,11 +13,15 @@ pub struct Schema;
 
 impl Schema {
     /// Load and parse `scenarios.json` from a path.
-    pub fn load(path: &std::path::Path) -> anyhow::Result<Scenarios> {
-        let text = std::fs::read_to_string(path).map_err(|e| anyhow::anyhow!("read {}: {}", path.display(), e))?;
-        let scenarios: Scenarios =
-            serde_json::from_str(&text).map_err(|e| anyhow::anyhow!("parse {}: {}", path.display(), e))?;
-        Ok(scenarios)
+    pub fn load(path: &std::path::Path) -> Result<Scenarios, LitmusError> {
+        let text = std::fs::read_to_string(path).map_err(|source| LitmusError::Read {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        serde_json::from_str(&text).map_err(|source| LitmusError::Json {
+            path: path.to_path_buf(),
+            source,
+        })
     }
 }
 

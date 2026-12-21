@@ -1,5 +1,4 @@
 use crate::*;
-use pokerkit::*;
 
 /// One infoset's share of a batch: its run of updates in batch order, and its encounter table
 /// lifted out of the profile so that distinct infosets fold in parallel.
@@ -88,7 +87,7 @@ where
         update.info().menu().for_each(|edge| {
             let n = self.table().get(&edge).map(Encounter::visits).unwrap_or_default();
             let ev = self.cell(&edge).payoff_mut();
-            *ev += (update.payoff() - *ev) / (n + 1) as Utility;
+            *ev += (update.payoff() - *ev) / (n + 1).to_f32();
         });
     }
 

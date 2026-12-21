@@ -14,11 +14,11 @@ pub struct SlowSession {
 
 impl SlowSession {
     pub async fn new(client: Arc<Client>) -> Self {
-        PreTraining::run(&client).await;
+        Box::pin(PreTraining::run(&client)).await;
         crate::Tables::ensure_all(&client).await;
         Fingerprint::check(&client).await;
         Self {
-            pool: Pool::new(client.clone()).await,
+            pool: Pool::new(&client),
             client,
         }
     }

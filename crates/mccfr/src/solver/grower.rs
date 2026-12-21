@@ -41,6 +41,6 @@ pub trait Grower: CfrSpec {
     /// true expected exploitability at O(1/√n). It is an *upper* bound: per-deal
     /// best response is less constrained than per-infoset (Jensen's inequality).
     fn mxploitability(&self, n: usize) -> pokerkit::Utility {
-        (0..n).map(|_| self.exploitability()).sum::<pokerkit::Utility>() / n as pokerkit::Utility
+        (0..n).map(|_| self.exploitability()).sum::<pokerkit::Utility>() / n.to_f32()
     }
 }

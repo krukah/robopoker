@@ -114,10 +114,9 @@ impl Handlers {
         let b_obs = Observation::try_from(req.b()).ok();
         let b_abs = Abstraction::try_from(req.b()).ok();
         let result = match (a_obs, a_abs, b_obs, b_abs) {
-            (Some(o1), _, Some(o2), _) => api.obs_distance(o1, o2).await,
+            (Some(o1), _, Some(o2), _) => Box::pin(api.obs_distance(o1, o2)).await,
             (_, Some(x1), _, Some(x2)) => api.abs_distance(x1, x2).await,
-            (Some(o), _, _, Some(x)) => api.obs_abs_distance(o, x).await,
-            (_, Some(x), Some(o), _) => api.obs_abs_distance(o, x).await,
+            (Some(o), _, _, Some(x)) | (_, Some(x), Some(o), _) => Box::pin(api.obs_abs_distance(o, x)).await,
             _ => return HttpResponse::BadRequest().body("invalid distance targets"),
         };
         match result {

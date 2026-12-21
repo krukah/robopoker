@@ -1,6 +1,6 @@
 use pokerkit::*;
 
-/// Probabilistic pruning parameters (see PluribusSampling).
+/// Probabilistic pruning parameters (see `PluribusSampling`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PruningHyperParams {
     threshold: Utility,

@@ -22,23 +22,23 @@ impl<'scenarios> Catalog<'scenarios> {
         self.scenarios
     }
 
-    pub fn hand(&self, name: &str) -> anyhow::Result<&'scenarios HandDef> {
+    pub fn hand(&self, name: &str) -> Result<&'scenarios HandDef, LitmusError> {
         self.scenarios()
             .hands()
             .get(name)
-            .ok_or_else(|| anyhow::anyhow!("unknown hand `{name}`"))
+            .ok_or_else(|| LitmusError::UnknownHand(name.to_string()))
     }
 
-    pub fn history(&self, dotted: &str) -> anyhow::Result<&'scenarios HistoryDef> {
+    pub fn history(&self, dotted: &str) -> Result<&'scenarios HistoryDef, LitmusError> {
         let (street, name) = dotted
             .split_once('.')
-            .ok_or_else(|| anyhow::anyhow!("history ref `{dotted}` must be `street.name`"))?;
+            .ok_or_else(|| LitmusError::HistoryRef(dotted.to_string()))?;
         self.scenarios()
             .histories()
             .get(street)
-            .ok_or_else(|| anyhow::anyhow!("unknown street `{street}` in history ref `{dotted}`"))?
+            .ok_or_else(|| LitmusError::UnknownStreet(dotted.to_string()))?
             .get(name)
-            .ok_or_else(|| anyhow::anyhow!("unknown history `{name}` in street `{street}`"))
+            .ok_or_else(|| LitmusError::UnknownHistory(dotted.to_string()))
     }
 
     pub fn category_default(&self, name: &str) -> Option<&'scenarios Expect> {
@@ -55,20 +55,20 @@ impl Catalog<'_> {
     /// Fails on bad encoding, unknown ref, board/hole collision, illegal action
     /// sequence, or `expected_spr` mismatch against the SPR bucket the witness
     /// actually lands in.
-    pub fn build_witness(catalog: &Catalog, hand_ref: &str, history_ref: &str) -> anyhow::Result<Witness> {
+    pub fn build_witness(catalog: &Catalog, hand_ref: &str, history_ref: &str) -> Result<Witness, LitmusError> {
         let hand = catalog.hand(hand_ref)?;
         let history = catalog.history(history_ref)?;
         let seen = match history.seen_template() {
             None => hand.cards().to_string(),
             Some(tmpl) => tmpl.replacen('*', hand.cards(), 1),
         };
-        let turn = Turn::try_from(history.turn()).map_err(|e| anyhow::anyhow!("turn `{}`: {e}", history.turn()))?;
-        let obs = Observation::try_from(seen.as_str()).map_err(|e| anyhow::anyhow!("observation `{seen}`: {e:?}"))?;
+        let turn = Turn::try_from(history.turn()).map_err(LitmusError::Turn)?;
+        let obs = Observation::try_from(seen.as_str()).map_err(LitmusError::Observation)?;
         let past = history
             .past()
             .iter()
-            .map(|s| Action::try_from(s.as_str()).map_err(|e| anyhow::anyhow!("action `{s}`: {e}")))
-            .collect::<anyhow::Result<Vec<_>>>()?;
+            .map(|s| Action::try_from(s.as_str()).map_err(LitmusError::Action))
+            .collect::<Result<Vec<_>, LitmusError>>()?;
         let witness = match history.stacks() {
             None => Witness::try_build(turn, obs, past),
             Some(stacks) => {
@@ -80,27 +80,22 @@ impl Catalog<'_> {
                     .try_fold(Witness::initial_with(turn, Arrangement::from(obs), seats, 0), |w, a| w.try_push(a))
             }
         }
-        .map_err(|e| anyhow::anyhow!("witness build (hand={hand_ref}, history={history_ref}): {e}"))?;
+        .map_err(LitmusError::Witness)?;
         if let Some(claim) = history.expected_spr() {
-            let want = match claim.to_ascii_lowercase().as_str() {
-                "committed" => SPR::Committed,
-                "low" => SPR::Low,
-                "mid" => SPR::Mid,
-                "deep" => SPR::Deep,
-                x => anyhow::bail!("expected_spr `{x}` must be committed|low|mid|deep"),
-            };
+            let claim = SPR::try_from(claim.as_str()).map_err(LitmusError::Spr)?;
             let actual = witness.head().geometry();
-            if actual != want {
-                anyhow::bail!(
-                    "history `{history_ref}` declares expected_spr=`{claim}` but witness lands at SPR=`{actual}`. \
-                     Fix `stacks`/`past` or correct `expected_spr`."
-                );
+            if actual != claim {
+                return Err(LitmusError::SprMismatch {
+                    witness: Box::new(witness),
+                    claim,
+                    actual,
+                });
             }
         }
         Ok(witness)
     }
 
-    pub fn parse_edge(s: &str) -> anyhow::Result<Edge> {
-        Edge::try_from(s).map_err(|e| anyhow::anyhow!("edge `{s}`: {e}"))
+    pub fn parse_edge(s: &str) -> Result<Edge, LitmusError> {
+        Edge::try_from(s).map_err(LitmusError::Edge)
     }
 }

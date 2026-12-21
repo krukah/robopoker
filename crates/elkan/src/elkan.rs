@@ -157,6 +157,7 @@ pub trait Elkan<const K: usize, const N: usize>: Sync {
     /// Pulled out of `rms()` so callers that own the bounds (e.g. an
     /// in-progress iteration that has swapped it out of the layer) can
     /// still report convergence.
+    #[allow(clippy::cast_precision_loss, reason = "an RMS divisor; f32 rounding of a large count is negligible")]
     fn rms_with(&self, bounds: &[Self::B; N]) -> Energy {
         (bounds
             .par_iter()

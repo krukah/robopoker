@@ -9,7 +9,7 @@ impl Pool {
     ///
     /// Panics if `DB_URL` is unset or the connection fails.
     pub async fn db() -> Arc<Client> {
-        tracing::info!("connecting to database");
+        tracing::debug!("connecting to database");
         let tls = tokio_postgres::tls::NoTls;
         let ref url = std::env::var("DB_URL").expect("DB_URL must be set");
         let (client, connection) = tokio_postgres::connect(url, tls)

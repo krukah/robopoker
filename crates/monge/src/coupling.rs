@@ -20,6 +20,7 @@ pub trait Coupling {
     /// Target probability distribution.
     type Q: Density<Support = Self::Y>;
     /// Minimize total transport cost — EMD under an L1 ground metric.
+    #[must_use]
     fn minimize(self) -> Self;
     /// Mass transported from `x` to `y`. Sparse couplings may compute this
     /// lazily rather than store every `(x, y)` pair.

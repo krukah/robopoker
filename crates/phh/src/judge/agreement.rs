@@ -26,6 +26,7 @@ impl Agreement {
         self.verdicts.len()
     }
 
+    #[must_use]
     pub fn on(&self, street: Street) -> Self {
         self.verdicts()
             .iter()
@@ -52,6 +53,7 @@ impl Agreement {
     }
 
     /// Mean number of edges the blueprint was choosing between.
+    #[allow(clippy::cast_precision_loss, reason = "a handful of legal edges")]
     pub fn spread(&self) -> f64 {
         self.mean(|v| v.choices() as f64)
     }
@@ -102,6 +104,7 @@ impl Agreement {
         self.mean(|v| f64::from(u8::from(test(v))))
     }
 
+    #[allow(clippy::cast_precision_loss, reason = "verdict counts stay far below 2^52")]
     fn mean(&self, value: impl Fn(&Verdict) -> f64) -> f64 {
         match self.verdicts().len() {
             0 => 0.0,

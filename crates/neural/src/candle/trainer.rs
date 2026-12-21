@@ -62,7 +62,7 @@ where
         self.fresh()?.load(path)
     }
 
-    /// A net fit by AdamW on uniform minibatches of `rows`, or on all of them when they fit in one
+    /// A net fit by `AdamW` on uniform minibatches of `rows`, or on all of them when they fit in one
     /// batch, to minimize [`MiniBatch::loss`]. Starts from `prior` only under [`DeepHyperParams::warm`].
     pub fn fit<A, H>(&self, rows: &Reservoir<Sample<X::F, H>>, prior: Option<Fitted<A, H>>) -> Result<Fitted<A, H>>
     where
@@ -82,7 +82,7 @@ where
             },
         )?;
         let rows = rows.iter().collect::<Vec<_>>();
-        let mean = rows.iter().map(|s| s.weight()).sum::<Utility>() / rows.len().max(1) as Utility;
+        let mean = rows.iter().map(|s| s.weight()).sum::<Utility>() / rows.len().max(1).to_f32();
         let mut rng = rand::rngs::SmallRng::seed_from_u64(rows.len() as u64);
         for _ in 0..if rows.is_empty() { 0 } else { DeepHyperParams::get().steps() } {
             let batch = if rows.len() > DeepHyperParams::get().batch() {

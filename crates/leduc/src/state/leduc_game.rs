@@ -27,16 +27,14 @@ impl LeducGame {
 
     pub(crate) fn spots(&self) -> (Spot, Option<Spot>) {
         match &self.node() {
-            Node::Start | Node::Dealt => (Spot::Open, None),
-            Node::R1(s) => (*s, None),
+            Node::Start | Node::Dealt | Node::Over(Outcome::FoldR1(_)) => (Spot::Open, None),
+            Node::R1(s) | Node::Over(Outcome::FoldR2(_, s, _)) => (*s, None),
             Node::Deal(s) => (*s, Some(Spot::Open)),
-            Node::R2(_, r1, r2) => (*r1, Some(*r2)),
-            Node::Over(Outcome::FoldR1(_)) => (Spot::Open, None),
-            Node::Over(Outcome::FoldR2(_, r1, _)) => (*r1, None),
-            Node::Over(Outcome::Showdown(_, r1, r2)) => (*r1, Some(*r2)),
+            Node::R2(_, r1, r2) | Node::Over(Outcome::Showdown(_, r1, r2)) => (*r1, Some(*r2)),
         }
     }
 
+    #[must_use]
     pub fn with_card(mut self, actor: usize, card: Card) -> Self {
         self.hole_mut()[actor] = card;
         self
@@ -48,9 +46,7 @@ impl LeducGame {
 
     pub fn board(&self) -> Option<Card> {
         match &self.node() {
-            Node::R2(c, _, _) => Some(*c),
-            Node::Over(Outcome::FoldR2(c, _, _)) => Some(*c),
-            Node::Over(Outcome::Showdown(c, _, _)) => Some(*c),
+            Node::R2(c, _, _) | Node::Over(Outcome::FoldR2(c, _, _) | Outcome::Showdown(c, _, _)) => Some(*c),
             _ => None,
         }
     }

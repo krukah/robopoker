@@ -1,4 +1,5 @@
 use super::*;
+use crate::PortalError;
 use bouncer::Lurker;
 use kicker::ServerMessage;
 use parlor::VariantExt;
@@ -37,6 +38,7 @@ impl Casino {
         }
     }
 
+    #[must_use]
     pub fn with_blueprint(self, blueprint: Option<&'static nlhe::Flagship>) -> Self {
         Self { blueprint, ..self }
     }
@@ -57,9 +59,9 @@ impl Casino {
 impl Casino {
     /// Opens a new room with HTTP client vs the chosen [`Variant`].
     /// Spawns the room task (waits for start signal) and returns the room ID.
-    pub async fn start(self: &Arc<Self>, variant: Variant) -> anyhow::Result<ID<Room>> {
+    pub async fn start(self: &Arc<Self>, variant: Variant) -> Result<ID<Room>, PortalError> {
         if variant.requires_blueprint() && self.blueprint().is_none() {
-            anyhow::bail!("variant {} needs a blueprint but this Casino was started without one", variant.label());
+            return Err(PortalError::BlueprintVariant(variant));
         }
         let id = ID::default();
         let mut engine = Engine::<Seating>::default();
@@ -78,32 +80,32 @@ impl Casino {
         tokio::spawn(async move {
             let _ = task.await;
             let _ = casino.close(id).await;
-            tracing::info!(room = %id, "room cleaned up");
+            tracing::debug!(room = %id, "room cleaned up");
         });
         tracing::debug!(room = %id, variant = variant.label(), "created room");
         Ok(id)
     }
     /// Closes a room and removes it from the casino.
-    pub async fn close(&self, id: ID<Room>) -> anyhow::Result<()> {
+    pub async fn close(&self, id: ID<Room>) -> Result<(), PortalError> {
         self.rooms()
             .write()
             .await
             .remove(&id)
             .as_ref()
             .map(RoomHandle::abort)
-            .ok_or_else(|| anyhow::anyhow!("room not found"))
+            .ok_or(PortalError::RoomNotFound)
     }
     /// Gets channel endpoints and start signal for WebSocket bridging.
     pub async fn channels(
         &self,
         id: ID<Room>,
-    ) -> anyhow::Result<(Tx, Rx, Arc<tokio::sync::Notify>, Option<tokio::sync::oneshot::Sender<()>>, Pacing)> {
+    ) -> Result<(Tx, Rx, Arc<tokio::sync::Notify>, Option<tokio::sync::oneshot::Sender<()>>, Pacing), PortalError> {
         self.rooms()
             .write()
             .await
             .get_mut(&id)
             .map(|h| (h.tx(), h.rx(), h.skip(), h.start(), h.pacing()))
-            .ok_or_else(|| anyhow::anyhow!("room not found"))
+            .ok_or(PortalError::RoomNotFound)
     }
     /// Spawns WebSocket bridge between client and room channels.
     /// Sends start signal to room when first client connects.
@@ -112,13 +114,12 @@ impl Casino {
         id: ID<Room>,
         mut session: actix_ws::Session,
         mut streams: actix_ws::MessageStream,
-    ) -> anyhow::Result<()> {
+    ) -> Result<(), PortalError> {
         use futures::StreamExt;
         let (tx, rx, skip, start, pacing) = self.channels(id).await?;
         session
             .text(ServerMessage::welcome(&id.to_string(), 0, pacing).to_json())
-            .await
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
+            .await?;
         start.map(|s| s.send(()));
         tracing::debug!(bridge = %id, "connected");
         let task = actix_web::rt::spawn(async move {
@@ -149,7 +150,7 @@ impl Casino {
                             break 'sesh;
                         },
                         None => break 'sesh,
-                        _ => continue 'sesh,
+                        _ => {},
                     },
                 }
             }

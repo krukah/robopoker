@@ -171,7 +171,7 @@ where
             .map(World::from)
             .flat_map(|w| self.profile().iterated_strategy(&base.world(w)).into_iter())
             .fold(BTreeMap::new(), |mut acc, (e, p)| {
-                *acc.entry(e).or_insert(0.0) += p / W as Probability;
+                *acc.entry(e).or_insert(0.0) += p / W.to_f32();
                 acc
             });
         let visits = refined

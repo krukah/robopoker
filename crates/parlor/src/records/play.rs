@@ -4,7 +4,7 @@ use kicker::*;
 use pokerkit::*;
 
 /// Individual action in a hand.
-/// Composite key: (hand_id, seq)
+/// Composite key: (`hand_id`, seq)
 #[derive(Debug, Clone)]
 pub struct Play {
     seq: Epoch,

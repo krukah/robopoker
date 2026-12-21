@@ -64,6 +64,7 @@ where
     }
 
     /// Keeps only the `index`th edge.
+    #[must_use]
     pub fn only(self, index: usize) -> Self {
         Self {
             edges: smallvec::smallvec![self.edges()[index]],
@@ -73,6 +74,7 @@ where
 
     /// Keeps the edges `keep` accepts, in order. `keep` sees these branches, to build a child it
     /// needs to inspect.
+    #[must_use]
     pub fn retain<F>(self, mut keep: F) -> Self
     where
         F: FnMut(&Self, G::E) -> bool,

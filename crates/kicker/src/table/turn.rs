@@ -1,3 +1,5 @@
+use crate::Notation;
+use crate::NotationError;
 /// Whose turn it is to act: a player decision node, a chance node (card deal),
 /// or terminal (hand complete, compute payoffs).
 #[derive(Debug, Clone, Copy, Eq, Hash, PartialEq, Ord, PartialOrd)]
@@ -53,7 +55,7 @@ impl From<usize> for Turn {
 }
 
 impl TryFrom<&str> for Turn {
-    type Error = anyhow::Error;
+    type Error = NotationError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match s {
@@ -62,7 +64,7 @@ impl TryFrom<&str> for Turn {
             turn => turn[1..]
                 .parse::<usize>()
                 .map(Self::Choice)
-                .map_err(|_| anyhow::anyhow!("invalid player turn")),
+                .map_err(|_| NotationError::format(Notation::Turn, turn)),
         }
     }
 }

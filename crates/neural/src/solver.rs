@@ -17,6 +17,7 @@ where
     }
 
     /// Run `epochs` single-walker epochs, then fit the average strategy.
+    #[must_use]
     fn solve(mut self, epochs: usize) -> Self
     where
         Self: Sized,

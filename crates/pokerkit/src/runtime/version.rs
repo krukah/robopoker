@@ -5,7 +5,7 @@
 #[cfg_attr(feature = "cli", derive(clap::ValueEnum))]
 pub enum Version {
     /// K=256 clustering with debiased Sinkhorn metric. Tables suffixed `_v1`. The only live
-    /// version; carries the pluribus-faithful grid with no SPR axis on the InfoSet key.
+    /// version; carries the pluribus-faithful grid with no SPR axis on the `InfoSet` key.
     #[default]
     V1,
 }

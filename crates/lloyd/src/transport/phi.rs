@@ -28,7 +28,7 @@ impl<const N: usize> Phi<N> {
     /// Creates a uniform potential (log(1/n) at each element).
     pub fn uniform(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
-        let v = (1. / bins.n() as Probability).ln();
+        let v = (1. / Numeric::count(bins.n())).ln();
         bins.support().for_each(|a| phi.set(&a, v));
         phi
     }
@@ -40,7 +40,7 @@ impl<const N: usize> Phi<N> {
     }
     /// Gets potential value at an abstraction.
     pub fn density(&self, x: &Abstraction) -> Entropy {
-        unsafe { *self.0.get_unchecked(x.index()) }
+        self.0[x.index()]
     }
     /// Iterates over abstractions with non-absent values.
     pub fn support(&self, street: Street) -> impl Iterator<Item = Abstraction> + '_ {
@@ -52,11 +52,11 @@ impl<const N: usize> Phi<N> {
     }
     /// Adds delta to potential value.
     pub fn increment(&mut self, x: &Abstraction, delta: Entropy) {
-        unsafe { self.0.get_unchecked_mut(x.index()).add_assign(delta) }
+        self.0[x.index()].add_assign(delta);
     }
     /// Sets potential value.
     pub fn set(&mut self, x: &Abstraction, value: Entropy) {
-        unsafe { *self.0.get_unchecked_mut(x.index()) = value }
+        self.0[x.index()] = value;
     }
     /// Iterates over non-absent values.
     pub fn values(&self) -> impl Iterator<Item = Entropy> + '_ {

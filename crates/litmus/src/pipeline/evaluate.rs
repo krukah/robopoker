@@ -55,13 +55,13 @@ impl Evaluate {
         hand_ref: &str,
         history_ref: &str,
         edge_str: &str,
-    ) -> anyhow::Result<Option<f32>>
+    ) -> Result<Option<f32>, LitmusError>
     where
         O: Ops,
     {
         let witness = Catalog::build_witness(catalog, hand_ref, history_ref)?;
         let edge = Catalog::parse_edge(edge_str)?;
-        let strategy = ops.policy(witness).await?;
+        let strategy = ops.policy(witness).await.map_err(|e| LitmusError::Backend(e.into()))?;
         Ok(strategy.as_ref().and_then(|s| Evaluate::edge_prob(s, edge)))
     }
 

@@ -38,15 +38,19 @@ impl Score {
             stddev,
             aivat: None,
             aconf: None,
-            stamped: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("system clock before the epoch")
-                .as_secs() as i64,
+            stamped: i64::try_from(
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .expect("system clock before the epoch")
+                    .as_secs(),
+            )
+            .expect("unix time fits i64"),
         }
     }
 
     /// Attach the opponent's luck-adjusted rate and its 95% half-width, both
     /// in bb/100.
+    #[must_use]
     pub fn with_aivat(self, aivat: Option<f64>, aconf: Option<f64>) -> Self {
         Self { aivat, aconf, ..self }
     }

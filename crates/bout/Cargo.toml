@@ -23,7 +23,6 @@ vitals         = { workspace = true }
 tokio-postgres = { workspace = true }
 tokio          = { version = "1", features = ["rt", "sync", "time"] }
 async-trait    = { workspace = true }
-anyhow         = { workspace = true }
 tracing        = { workspace = true }
 
 [lints]

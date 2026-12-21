@@ -1,3 +1,5 @@
+use crate::PortalError;
+use crate::PortalQuery;
 use daybook::*;
 use kicker::*;
 use std::sync::Arc;
@@ -13,7 +15,7 @@ impl TrainingAPI {
 }
 // status + snapshots
 impl TrainingAPI {
-    pub async fn status(&self) -> anyhow::Result<ApiStatus> {
+    pub async fn status(&self) -> Result<ApiStatus, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -37,10 +39,10 @@ impl TrainingAPI {
                 exploit: r.get(2),
                 stamped: r.get(3),
             })
-            .map_err(|e| anyhow::anyhow!("fetch status: {e}"))
+            .map_err(PortalError::query(PortalQuery::Status))
     }
 
-    pub async fn snapshots(&self, limit: i64, offset: i64) -> anyhow::Result<Vec<ApiSnapshot>> {
+    pub async fn snapshots(&self, limit: i64, offset: i64) -> Result<Vec<ApiSnapshot>, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -66,12 +68,12 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(|e| anyhow::anyhow!("fetch snapshots: {e}"))
+            .map_err(PortalError::query(PortalQuery::Snapshots))
     }
 }
 // aggregate stats
 impl TrainingAPI {
-    pub async fn stats(&self) -> anyhow::Result<ApiBlueprintStats> {
+    pub async fn stats(&self) -> Result<ApiBlueprintStats, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -111,10 +113,10 @@ impl TrainingAPI {
                 max_visits: r.get(11),
                 min_visits: r.get(12),
             })
-            .map_err(|e| anyhow::anyhow!("fetch blueprint stats: {e}"))
+            .map_err(PortalError::query(PortalQuery::BlueprintStats))
     }
 
-    pub async fn street_stats(&self) -> anyhow::Result<Vec<ApiStreetStats>> {
+    pub async fn street_stats(&self) -> Result<Vec<ApiStreetStats>, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -156,12 +158,12 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(|e| anyhow::anyhow!("fetch street stats: {e}"))
+            .map_err(PortalError::query(PortalQuery::StreetStats))
     }
 }
 // cold + hot infosets
 impl TrainingAPI {
-    pub async fn cold(&self, limit: i64) -> anyhow::Result<Vec<ApiColdInfoset>> {
+    pub async fn cold(&self, limit: i64) -> Result<Vec<ApiColdInfoset>, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -187,10 +189,10 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(|e| anyhow::anyhow!("fetch cold infosets: {e}"))
+            .map_err(PortalError::query(PortalQuery::ColdInfosets))
     }
 
-    pub async fn hot(&self, limit: i64) -> anyhow::Result<Vec<ApiHotInfoset>> {
+    pub async fn hot(&self, limit: i64) -> Result<Vec<ApiHotInfoset>, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -216,12 +218,12 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(|e| anyhow::anyhow!("fetch hot infosets: {e}"))
+            .map_err(PortalError::query(PortalQuery::HotInfosets))
     }
 }
 // convergence + saturation
 impl TrainingAPI {
-    pub async fn convergence(&self, limit: i64) -> anyhow::Result<Vec<ApiConvergence>> {
+    pub async fn convergence(&self, limit: i64) -> Result<Vec<ApiConvergence>, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -248,10 +250,10 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(|e| anyhow::anyhow!("fetch convergence: {e}"))
+            .map_err(PortalError::query(PortalQuery::Convergence))
     }
 
-    pub async fn saturation(&self) -> anyhow::Result<ApiSaturation> {
+    pub async fn saturation(&self) -> Result<ApiSaturation, PortalError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -281,6 +283,6 @@ impl TrainingAPI {
                     regret_pct: regret / precision * 100.,
                 }
             })
-            .map_err(|e| anyhow::anyhow!("fetch saturation: {e}"))
+            .map_err(PortalError::query(PortalQuery::Saturation))
     }
 }

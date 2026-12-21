@@ -35,7 +35,7 @@ impl Encoding for LeducEncoder {
         match node.game().turn() {
             LeducTurn::Terminal => Branches::new(node.index(), *node.game(), std::iter::empty()),
             LeducTurn::Chance => Branches::new(node.index(), *node.game(), node.game().deals().map(LeducEdge::Deal)),
-            _ => node.branches(),
+            LeducTurn::Player(_) => node.branches(),
         }
     }
 }

@@ -17,7 +17,7 @@ pokerkit    = { workspace = true }
 deuce       = { workspace = true }
 kicker      = { workspace = true }
 parlor      = { workspace = true, features = ["server"] }
-anyhow      = { workspace = true }
+thiserror   = { workspace = true }
 rand        = { workspace = true }
 tracing     = { workspace = true }
 serde       = { workspace = true }

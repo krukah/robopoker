@@ -7,7 +7,7 @@ use crate::Drift;
 pub trait Prune<const K: usize>: Clone + Default + std::fmt::Debug + Send + Sync + From<(usize, f32)> {
     /// Currently assigned centroid index.
     fn j(&self) -> usize;
-    /// Reassigns to the nearest centroid, calling `distance(j)` = d(x, c_j) only where the
+    /// Reassigns to the nearest centroid, calling `distance(j)` = d(x, `c_j`) only where the
     /// bounds cannot rule centroid `j` out.
     fn settle<F>(&mut self, pairwise: &[[f32; K]; K], midpoints: &[f32; K], distance: F)
     where

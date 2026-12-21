@@ -51,6 +51,7 @@ pub trait Brain: Send {
     ///
     /// blueprint by visit counts via [`Solved::extract`] (the only extraction strategy — pure-
     /// blueprint = use [`Blueprint`](super::Blueprint) directly).
+    #[allow(clippy::cast_precision_loss, reason = "visit counts stay far below 2^24")]
     fn distrib(&self, recall: &Witness) -> BTreeMap<Edge, Probability> {
         let model = self.model();
         let game = recall.head();
@@ -78,7 +79,7 @@ pub trait Brain: Send {
             .map(|&v| v as Utility)
             .sum::<Utility>()
             .max(1.0);
-        let relative = solved.regret() / visits / game.pot().max(1) as Utility;
+        let relative = solved.regret() / visits / Utility::from(game.pot().max(1));
         span.record("iterations", solved.iterations());
         span.record("regret_norm", relative);
         solved.emit_postflop(tag, game.street(), game.pot(), relative);

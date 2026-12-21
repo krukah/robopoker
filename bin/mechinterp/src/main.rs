@@ -12,19 +12,22 @@ use clap::Parser;
 use clap::ValueEnum;
 use deuce::Street;
 use rosetta::*;
+use std::io::Write;
 
 #[tokio::main(flavor = "multi_thread")]
-async fn main() -> anyhow::Result<()> {
+async fn main() -> Result<(), std::io::Error> {
     let cli = Cli::parse();
     let _telemetry = vitals::TelemetryGuard::init();
     let db = daybook::Pool::db().await;
     for street in cli.streets() {
         let glossary = Glossary::from(db.profiles(street, cli.samples()).await);
-        eprintln!("{street}: {} buckets", glossary.len());
+        writeln!(std::io::stderr(), "{street}: {} buckets", glossary.len())?;
         if cli.long() {
-            glossary.glosses().iter().for_each(|gloss| println!("{gloss}\n"));
+            for gloss in glossary.glosses() {
+                writeln!(std::io::stdout().lock(), "{gloss}\n")?;
+            }
         } else {
-            print!("{glossary}");
+            write!(std::io::stdout().lock(), "{glossary}")?;
         }
         if !cli.dry() {
             db.inscribe(&glossary).await;

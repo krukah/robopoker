@@ -35,9 +35,9 @@ impl Outcome {
         match self {
             Outcome::FoldR1(who) | Outcome::FoldR2(_, _, who) => {
                 if *who == p {
-                    -(pot[p] as Utility)
+                    -Utility::from(pot[p])
                 } else {
-                    pot[*who] as Utility
+                    Utility::from(pot[*who])
                 }
             }
             Outcome::Showdown(board, _, _) => {
@@ -57,8 +57,8 @@ impl Outcome {
                 };
                 match winner {
                     None => 0.0,
-                    Some(w) if w == p => pot[1 - p] as Utility,
-                    Some(_) => -(pot[p] as Utility),
+                    Some(w) if w == p => Utility::from(pot[1 - p]),
+                    Some(_) => -Utility::from(pot[p]),
                 }
             }
         }

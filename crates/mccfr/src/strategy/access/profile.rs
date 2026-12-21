@@ -44,9 +44,9 @@ pub trait Profile: CfrSpec {
     /// Seed a subgame-local CFR accumulator from this profile, agnostic to how long this
     /// profile has been trained.
     fn warmstart(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Encounter {
-        let k = WarmstartHyperParams::get().prior_strength() as Utility;
+        let k = WarmstartHyperParams::get().prior_strength().to_f32();
         let policy = self.averaged_strategy(info).density(edge);
-        let regret_scale = k / self.t().max(1) as Utility;
+        let regret_scale = k / self.t().max(1).to_f32();
         Encounter::new(policy * k * (k + 1.0) / 2.0, self.cum_regret(info, edge) * regret_scale, 0.0, 0)
     }
 }

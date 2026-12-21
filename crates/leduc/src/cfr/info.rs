@@ -21,15 +21,15 @@ impl LeducPublic {
         Self { acting, board, r1, r2 }
     }
 
-    fn board(&self) -> Option<Rank> {
+    fn board(self) -> Option<Rank> {
         self.board
     }
 
-    fn r1(&self) -> Spot {
+    fn r1(self) -> Spot {
         self.r1
     }
 
-    fn r2(&self) -> Option<Spot> {
+    fn r2(self) -> Option<Spot> {
         self.r2
     }
 }

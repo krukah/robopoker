@@ -34,12 +34,12 @@ impl Observation {
             .map(Hand::from)
             .map(Strength::from)
             .map(|villain| hero.cmp(&villain))
-            .fold((0u32, 0u32), |(wins, total), ord| match ord {
+            .fold((0u16, 0u16), |(wins, total), ord| match ord {
                 Ordering::Greater => (wins + 2, total + 2),
                 Ordering::Equal => (wins + 1, total + 2),
                 Ordering::Less => (wins, total + 2),
             });
-        won as Probability / sum as Probability
+        Probability::from(won) / Probability::from(sum)
     }
     /// Monte Carlo equity estimation (not yet implemented).
     pub fn simulate(&self, _: usize) -> Probability {
@@ -48,6 +48,7 @@ impl Observation {
     /// Equity of `self` vs a specific villain pocket on the shared board:
     /// `trials` Monte Carlo runouts to the river, wins (ties = 0.5) over
     /// trials. On the river the comparison is exact and `trials` is ignored.
+    #[allow(clippy::cast_precision_loss, reason = "trial counts stay far below 2^24")]
     pub fn equity_vs(&self, villain: Hand, trials: usize) -> Probability {
         use rand::seq::IndexedRandom;
         let need = 5 - self.public().size();
@@ -108,8 +109,9 @@ impl From<Observation> for i64 {
         std::iter::empty::<Card>()
             .chain(*observation.public())
             .chain(*observation.pocket())
-            .map(|card| 1 + u8::from(card) as u64) // distinguish 0x00 and 2c
-            .fold(0u64, |acc, card| acc << 8 | card) as i64 // next card
+            .map(|card| 1 + u64::from(u8::from(card))) // distinguish 0x00 and 2c
+            .fold(0u64, |acc, card| acc << 8 | card) // next card
+            .cast_signed()
     }
 }
 
@@ -119,7 +121,7 @@ impl From<i64> for Observation {
             (0u64..8u64)
                 .map(|i| bits >> (i * 8))
                 .take_while(|&bits| bits > 0)
-                .map(|bits| bits as u8)
+                .map(|bits| bits.to_le_bytes()[0])
                 .map(|bits| bits - 1) // distinguish 0x00 and 2c
                 .map(Card::from)
                 .map(Hand::from)
@@ -186,33 +188,33 @@ impl From<(Hole, Board)> for Observation {
 
 /// losing ordering information, reduce revealed cards into Observation
 impl TryFrom<Vec<Card>> for Observation {
-    type Error = String;
+    type Error = CardError;
 
     fn try_from(cards: Vec<Card>) -> Result<Self, Self::Error> {
         if cards.iter().collect::<std::collections::BTreeSet<_>>().len() == cards.len() {
             match cards.len() {
                 2 | 5 | 6 | 7 => Ok(Self::from((Hand::from(cards[..2].to_vec()), Hand::from(cards[2..].to_vec())))),
-                _ => Err(format!("invalid card count: {}", cards.len())),
+                _ => Err(CardError::Count(cards.len())),
             }
         } else {
-            Err(format!("duplicate cards: {}", cards.len()))
+            Err(CardError::Duplicate(cards.len()))
         }
     }
 }
 
 impl TryFrom<&str> for Observation {
-    type Error = String;
+    type Error = CardError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         let (pocket, public) = s.trim().split_once(Self::SEPARATOR).unwrap_or((s.trim(), ""));
         let pocket = Hand::try_from(pocket)?;
         let public = Hand::try_from(public)?;
         if Hand::overlaps(&pocket, &public) {
-            return Err("duplicate cards between pocket and board".to_string());
+            return Err(CardError::Overlap { pocket, public });
         }
         match (pocket.size(), public.size()) {
             (2, 0 | 3 | 4 | 5) => Ok(Self::from((pocket, public))),
-            _ => Err(format!("invalid card counts: {pocket} {public}")),
+            _ => Err(CardError::Counts { pocket, public }),
         }
     }
 }
@@ -262,7 +264,7 @@ mod tests {
     #[cfg(not(feature = "shortdeck"))]
     #[test]
     fn opponents_count() {
-        assert_eq!(Observation::from(Street::Rive).opponents().count(), 0990); // C(45, 2)
+        assert_eq!(Observation::from(Street::Rive).opponents().count(), 990); // C(45, 2)
         assert_eq!(Observation::from(Street::Turn).opponents().count(), 1035); // C(46, 2)
         assert_eq!(Observation::from(Street::Flop).opponents().count(), 1081); // C(47, 2)
         assert_eq!(Observation::from(Street::Pref).opponents().count(), 1225); // C(50, 2)

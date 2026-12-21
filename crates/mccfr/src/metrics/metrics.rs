@@ -1,4 +1,5 @@
 use super::*;
+use crate::ToFloat;
 
 /// Accumulated CFR training counters, plus the timing for periodic checkpoints.
 ///
@@ -46,7 +47,8 @@ impl Metrics {
     /// Atomically folds a worker thread's consumed CPU time into the batch total.
     /// Summed across Rayon workers, `cpu() / (elapsed * workers)` is CPU utilization.
     pub fn add_cpu(&self, cpu: Duration) {
-        self.cpu_ref().fetch_add(cpu.as_nanos() as u64, Ordering::Relaxed);
+        self.cpu_ref()
+            .fetch_add(u64::try_from(cpu.as_nanos()).unwrap_or(u64::MAX), Ordering::Relaxed);
     }
     /// Total CPU time consumed across all worker threads.
     pub fn cpu(&self) -> Duration {
@@ -65,12 +67,12 @@ impl Metrics {
         let mut prior = self.prior().lock().expect("poison");
         if prior.0.elapsed() >= crate::TrainingHyperParams::get().log_interval() {
             self.flush();
-            let secs = prior.0.elapsed().as_secs().max(1) as f64;
+            let secs = prior.0.elapsed().as_secs().max(1).to_f64();
             let curr = self.infos();
-            let rate = (curr - prior.1) as f64 / secs;
+            let rate = (curr - prior.1).to_f64() / secs;
             *prior = (Instant::now(), curr);
             let util = 100.0 * self.cpu().as_secs_f64()
-                / (self.start().elapsed().as_secs_f64().max(1.0) * Metrics::workers() as f64);
+                / (self.start().elapsed().as_secs_f64().max(1.0) * Metrics::workers().to_f64());
             Some(Checkpoint::new(self.epoch(), self.nodes(), curr, rate, util))
         } else {
             None

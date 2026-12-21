@@ -1,4 +1,5 @@
 use super::*;
+use mccfr::ToFloat;
 use pokerkit::Utility;
 
 /// Easing and layout helpers for the film.
@@ -15,7 +16,7 @@ impl Easing {
     /// (phase, t) pairs every panel maps its state over.
     pub fn ticks(phases: usize) -> impl Iterator<Item = (usize, f64)> {
         (0..phases)
-            .flat_map(|s| (0..SPAN).map(move |f| (s, f as f64 / SPAN as f64)))
+            .flat_map(|s| (0..SPAN).map(move |f| (s, f.to_f64() / SPAN.to_f64())))
             .chain((0..LINGER).map(move |_| (phases - 1, 1.0)))
     }
 

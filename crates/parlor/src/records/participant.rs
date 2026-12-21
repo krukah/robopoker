@@ -10,7 +10,7 @@ impl From<Visibility> for i16 {
 }
 
 /// Player participation in a hand.
-/// Composite key: (hand_id, seat)
+/// Composite key: (`hand_id`, seat)
 #[derive(Debug, Clone)]
 pub struct Participant {
     hand: ID<Hand>,

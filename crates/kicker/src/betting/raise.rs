@@ -59,16 +59,16 @@ impl From<Raise> for Size {
                 let target = raise.chips() / pokerkit::B_BLIND;
                 bbs.iter()
                     .copied()
-                    .min_by_key(|n| (target as i64 - *n as i64).abs())
+                    .min_by_key(|n| (i64::from(target) - i64::from(*n)).abs())
                     .map_or(Size::BBs(2), Size::BBs)
             }
             Some(Grid::Postflop(idx)) => {
-                let target = raise.chips() as Utility / raise.pot() as Utility;
+                let target = Utility::from(raise.chips()) / Utility::from(raise.pot());
                 idx.iter()
                     .map(|&i| RAISES[i])
                     .min_by(|(an, ad), (bn, bd)| {
-                        let a = *an as Probability / *ad as Probability;
-                        let b = *bn as Probability / *bd as Probability;
+                        let a = Probability::from(*an) / Probability::from(*ad);
+                        let b = Probability::from(*bn) / Probability::from(*bd);
                         (target - a).abs().partial_cmp(&(target - b).abs()).unwrap()
                     })
                     .map_or(Size::SPR(1, 1), |(n, d)| Size::SPR(n, d))

@@ -124,6 +124,6 @@ pub const FRONTIER_LEAVES: usize = 4;
 #[cfg(feature = "server")]
 pub(crate) static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Optional training deadline from TRAIN_DURATION env var.
+/// Optional training deadline from `TRAIN_DURATION` env var.
 #[cfg(feature = "server")]
 pub(crate) static DEADLINE: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::<std::time::Instant>::new();

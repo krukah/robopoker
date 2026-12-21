@@ -79,10 +79,7 @@ pub trait Store: CfrSpec + Sized {
     }
 
     #[cfg(feature = "server")]
-    fn folds<R, W>(
-        shards: Vec<Shard<'_, Self::F>>,
-        epoch: usize,
-    ) -> Vec<(InfoOf<Self>, FxHashMap<EdgeOf<Self>, Encounter>)>
+    fn folds<R, W>(shards: Vec<Shard<'_, Self::F>>, epoch: usize) -> Vec<(InfoOf<Self>, EncounterTable<Self>)>
     where
         R: RegretSchedule,
         W: WeightSchedule,
@@ -194,7 +191,7 @@ where
             .flat_map(FxHashMap::values)
             .map(|e| e.regret().max(0.))
             .sum::<Utility>()
-            / self.epochs_ref().max(1) as Utility
+            / self.epochs_ref().max(1).to_f32()
     }
 }
 

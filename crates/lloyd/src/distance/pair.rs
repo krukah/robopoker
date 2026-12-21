@@ -18,6 +18,7 @@ impl Pair {
     ///
     /// Indices are automatically sorted so `i < j`. When `i == j`,
     /// returns a degenerate pair with triangular index 0 (self-distance).
+    #[allow(clippy::cast_possible_truncation, reason = "triangular index of at most 256 buckets fits u32")]
     pub const fn new(street: Street, i: usize, j: usize) -> Self {
         let lo_bits = Self::merge(i, j) as u32;
         let hi_bits = street as u32;
@@ -72,13 +73,13 @@ impl From<(&Abstraction, &Abstraction)> for Pair {
 
 impl From<Pair> for i32 {
     fn from(pair: Pair) -> Self {
-        pair.0 as i32
+        pair.0.cast_signed()
     }
 }
 
 impl From<i32> for Pair {
     fn from(i: i32) -> Self {
-        Self(i as u32)
+        Self(i.cast_unsigned())
     }
 }
 

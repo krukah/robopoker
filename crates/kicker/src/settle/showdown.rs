@@ -67,13 +67,11 @@ impl Showdown {
     pub fn settle(mut self) -> Vec<Settlement> {
         'winners: while let Some(strength) = self.strongest() {
             *self.best_mut() = strength;
-            'pots: while let Some(amount) = self.remaining() {
+            while let Some(amount) = self.remaining() {
                 *self.distributing_mut() = amount;
                 self.distribute();
                 if self.is_complete() {
                     break 'winners;
-                } else {
-                    continue 'pots;
                 }
             }
         }
@@ -121,13 +119,16 @@ impl Showdown {
             .filter(|p| p.strength() == &best)
             .filter(|p| p.pnl().risked() > distributed)
             .collect::<Vec<&mut Settlement>>();
-        let n = winners.len();
-        let share = chips / n as Chips;
-        let bonus = chips % n as Chips;
+        let n = Chips::try_from(winners.len()).expect("winners fit in Chips");
+        let share = chips / n;
+        let bonus = chips % n;
         for winner in &mut winners {
             winner.add(share);
         }
-        for winner in winners.iter_mut().take(bonus as usize) {
+        for winner in winners
+            .iter_mut()
+            .take(usize::try_from(bonus).expect("non-negative remainder"))
+        {
             winner.add(1);
         }
     }
@@ -179,9 +180,9 @@ mod tests {
     #[test]
     fn winners_folded() {
         let settlement = Showdown::from(vec![
-            Settlement::from((050, State::Folding, Showdown::the_nuts())),
+            Settlement::from((50, State::Folding, Showdown::the_nuts())),
             Settlement::from((100, State::Betting, Showdown::two_pair())),
-            Settlement::from((075, State::Folding, Showdown::the_nuts())),
+            Settlement::from((75, State::Folding, Showdown::the_nuts())),
             Settlement::from((100, State::Betting, Showdown::one_pair())),
         ])
         .settle();
@@ -211,7 +212,7 @@ mod tests {
             Settlement::from((150, State::Shoving, Showdown::triplets())),
             Settlement::from((200, State::Betting, Showdown::two_pair())),
             Settlement::from((100, State::Shoving, Showdown::one_pair())),
-            Settlement::from((050, State::Folding, Showdown::the_nuts())),
+            Settlement::from((50, State::Folding, Showdown::the_nuts())),
         ])
         .settle();
         assert_eq!(settlement[0].pnl().reward(), 700);
@@ -227,7 +228,7 @@ mod tests {
             Settlement::from((150, State::Shoving, Showdown::the_nuts())),
             Settlement::from((200, State::Shoving, Showdown::triplets())),
             Settlement::from((350, State::Shoving, Showdown::one_pair())),
-            Settlement::from((050, State::Shoving, Showdown::ace_high())),
+            Settlement::from((50, State::Shoving, Showdown::ace_high())),
         ])
         .settle();
         assert_eq!(settlement[0].pnl().reward(), 500);
@@ -239,7 +240,7 @@ mod tests {
     #[test]
     fn multiway_all_in_with_side_pot() {
         let settlement = Showdown::from(vec![
-            Settlement::from((050, State::Shoving, Showdown::the_nuts())),
+            Settlement::from((50, State::Shoving, Showdown::the_nuts())),
             Settlement::from((100, State::Shoving, Showdown::triplets())),
             Settlement::from((150, State::Betting, Showdown::one_pair())),
             Settlement::from((150, State::Betting, Showdown::ace_high())),
@@ -254,7 +255,7 @@ mod tests {
     #[test]
     fn singular_all_in_with_side_pot() {
         let settlement = Showdown::from(vec![
-            Settlement::from((050, State::Shoving, Showdown::two_pair())),
+            Settlement::from((50, State::Shoving, Showdown::two_pair())),
             Settlement::from((100, State::Betting, Showdown::one_pair())),
             Settlement::from((100, State::Betting, Showdown::ace_high())),
         ])
@@ -267,7 +268,7 @@ mod tests {
     #[test]
     fn singular_all_in_with_side_pot_split() {
         let settlement = Showdown::from(vec![
-            Settlement::from((050, State::Shoving, Showdown::the_nuts())),
+            Settlement::from((50, State::Shoving, Showdown::the_nuts())),
             Settlement::from((100, State::Betting, Showdown::two_pair())),
             Settlement::from((100, State::Betting, Showdown::two_pair())),
         ])
@@ -280,10 +281,10 @@ mod tests {
     #[test]
     fn last_man_standing() {
         let settlement = Showdown::from(vec![
-            Settlement::from((050, State::Folding, Showdown::the_nuts())),
+            Settlement::from((50, State::Folding, Showdown::the_nuts())),
             Settlement::from((100, State::Betting, Showdown::ace_high())),
-            Settlement::from((075, State::Folding, Showdown::the_nuts())),
-            Settlement::from((025, State::Folding, Showdown::the_nuts())),
+            Settlement::from((75, State::Folding, Showdown::the_nuts())),
+            Settlement::from((25, State::Folding, Showdown::the_nuts())),
         ])
         .settle();
         assert_eq!(settlement[0].pnl().reward(), 0);

@@ -15,14 +15,9 @@ pub struct Recap {
     won: Chips,
     pot: Chips,
     street: Street,
-    folded: bool,
-    showdown: bool,
-    vpip: bool,
-    pfr: bool,
     actions: Vec<(Street, Action)>,
 }
 impl Recap {
-    #[allow(clippy::too_many_arguments, clippy::fn_params_excessive_bools)]
     pub fn new(
         hand: ID<HandRecord>,
         witness: Witness,
@@ -32,10 +27,6 @@ impl Recap {
         won: Chips,
         pot: Chips,
         street: Street,
-        folded: bool,
-        showdown: bool,
-        vpip: bool,
-        pfr: bool,
         actions: Vec<(Street, Action)>,
     ) -> Self {
         Self {
@@ -47,10 +38,6 @@ impl Recap {
             won,
             pot,
             street,
-            folded,
-            showdown,
-            vpip,
-            pfr,
             actions,
         }
     }
@@ -87,25 +74,31 @@ impl Recap {
         self.street
     }
 
+    /// Did this seat fold?
     pub fn folded(&self) -> bool {
-        self.folded
+        self.actions().iter().any(|(_, a)| matches!(a, Action::Fold))
     }
 
+    /// Did the hand reach showdown?
     pub fn showdown(&self) -> bool {
-        self.showdown
+        self.witness().head().is_showdown()
     }
 
+    /// Did this seat voluntarily put chips in preflop?
     pub fn vpip(&self) -> bool {
-        self.vpip
+        self.actions()
+            .iter()
+            .any(|(s, a)| *s == Street::Pref && matches!(a, Action::Call(_) | Action::Raise(_) | Action::Shove(_)))
     }
 
+    /// Did this seat raise preflop?
     pub fn pfr(&self) -> bool {
-        self.pfr
+        self.actions()
+            .iter()
+            .any(|(s, a)| *s == Street::Pref && matches!(a, Action::Raise(_) | Action::Shove(_)))
     }
 
     pub fn actions(&self) -> &[(Street, Action)] {
         &self.actions
     }
 }
-
-impl Recap {}

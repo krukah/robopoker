@@ -9,5 +9,6 @@ pub trait Rules: Copy {
     type Turn: CfrTurn;
 
     fn turn(&self) -> Self::Turn;
+    #[must_use]
     fn apply(&self, m: Self::Move) -> Self;
 }

@@ -5,22 +5,26 @@
 //! — the "which config do I commit to" view. `--json` emits the same ranking as machine-
 //! readable output for tooling / CI.
 mod cli;
+mod scoreboard_error;
 use cli::*;
+use scoreboard_error::*;
 
 use clap::Parser;
 use daybook::Scoreboard;
+use std::io::Write;
 
 #[tokio::main(flavor = "multi_thread")]
-async fn main() -> anyhow::Result<()> {
+async fn main() -> Result<(), ScoreboardError> {
     let cli = Cli::parse();
     let _telemetry = vitals::TelemetryGuard::init();
     let standings = daybook::Pool::db().await.leaderboard().await;
+    let mut out = std::io::stdout().lock();
     if cli.json() {
-        println!("{}", serde_json::to_string_pretty(&standings)?);
+        writeln!(out, "{}", serde_json::to_string_pretty(&standings)?)?;
     } else if standings.is_empty() {
-        println!("no benchmark or litmus results recorded yet");
+        writeln!(out, "no benchmark or litmus results recorded yet")?;
     } else {
-        println!("{}", daybook::Standing::render(&standings));
+        writeln!(out, "{}", daybook::Standing::render(&standings))?;
     }
     Ok(())
 }

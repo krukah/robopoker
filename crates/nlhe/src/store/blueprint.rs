@@ -99,14 +99,14 @@ impl daybook::Schema for NlheBlueprint {
 impl NlheBlueprint {
     /// The blueprint profile, read back from the table at its current epoch.
     pub async fn profile(client: std::sync::Arc<tokio_postgres::Client>) -> Book<NlheInfo> {
-        tracing::info!("{:<32}{:<32}", "loading blueprint", "from database");
+        tracing::debug!("{:<32}{:<32}", "loading blueprint", "from database");
         let epoch_sql = format!("SELECT value FROM {} WHERE key = 'current'", daybook::epoch());
         let epochs = client
             .query_opt(&epoch_sql, &[])
             .await
             .ok()
             .flatten()
-            .map(|r| r.get::<_, i64>(0) as usize)
+            .map(|r| usize::try_from(r.get::<_, i64>(0)).expect("epoch count is non-negative"))
             .expect("to have already created epoch metadata");
         let blueprint_sql = format!(
             "SELECT past, present, choices, context, edge, weight, regret, payoff, visits FROM {}",
@@ -126,7 +126,7 @@ impl NlheBlueprint {
             let weight = row.get::<_, f32>(5);
             let regret = row.get::<_, f32>(6);
             let payoff = row.get::<_, f32>(7);
-            let visits = row.get::<_, i32>(8) as u32;
+            let visits = row.get::<_, i32>(8).cast_unsigned();
             let bucket = NlheInfo::from((subgame, present, choices, field));
             encounters
                 .entry(bucket)
@@ -134,8 +134,8 @@ impl NlheBlueprint {
                 .entry(edge)
                 .or_insert(Encounter::new(weight, regret, payoff, visits));
         }
-        tracing::info!("{:<32}{:<32}", format!("{} infos", encounters.len()), "from database");
-        tracing::info!("{:<32}{:<32}", format!("{epochs} iters"), "from database");
+        tracing::debug!("{:<32}{:<32}", format!("{} infos", encounters.len()), "from database");
+        tracing::debug!("{:<32}{:<32}", format!("{epochs} iters"), "from database");
         Book::new(epochs, encounters)
     }
 

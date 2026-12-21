@@ -22,7 +22,7 @@ pub trait Equilibrium: Profile {
             .map(<TurnOf<Self>>::from)
             .map(|i| self.optimal_response_payoff(partition, i))
             .sum::<Utility>()
-            / <TurnOf<Self>>::players() as Utility
+            / <TurnOf<Self>>::players().to_f32()
     }
 
     /// Expected value at an infoset, for frontier evaluation in depth-limited
@@ -86,7 +86,7 @@ pub trait Equilibrium: Profile {
         let recurse = |x| self.subgamed_payoff(x, hero, br);
         match node.game().turn() {
             _ if n == 0 => self.terminal_value(node, hero),
-            t if t == <TurnOf<Self>>::chance() => kids.iter().map(recurse).sum::<Utility>() / n as Utility,
+            t if t == <TurnOf<Self>>::chance() => kids.iter().map(recurse).sum::<Utility>() / n.to_f32(),
             t if t == hero => match br {
                 Some(br) => br
                     .get(node.info())

@@ -1,4 +1,5 @@
 use super::*;
+use mccfr::ToFloat;
 
 /// Equity buckets per series.
 pub const BUCKETS: usize = 32;
@@ -59,6 +60,7 @@ where
         Easing::ticks(self.phases()).map(|(s, t)| self.state(s, t)).collect()
     }
 
+    #[allow(clippy::many_single_char_names, reason = "plot geometry reads as x, y, w, h over phase s at time t")]
     fn state(&self, s: usize, t: f64) -> Frame {
         let (w, h) = (CANVAS.0 - 2.0 * INSET.0, CANVAS.1 - INSET.1 - INSET.2);
         let (x, y) = (INSET.0, INSET.1);
@@ -79,7 +81,7 @@ where
                 .face(Face::Data),
         ];
         (1..4).for_each(|k| {
-            let gx = x + w * k as f64 / 4.0;
+            let gx = x + w * f64::from(k) / 4.0;
             marks.push(Mark::trace(vec![Point::new(gx, y), Point::new(gx, y + h)], self.paint().border(), 0.5));
         });
         for (was, now, ink) in [(prior, abs, self.paint().gold()), (past, obs, self.paint().observed())] {
@@ -90,15 +92,15 @@ where
             let mut spine = vec![Point::new(x, y + h)];
             mix.iter().enumerate().for_each(|(k, weight)| {
                 let bar = y + h - (weight / peak) * SCALE * h;
-                spine.push(Point::new(x + k as f64 * w / BUCKETS as f64, bar));
-                spine.push(Point::new(x + (k + 1) as f64 * w / BUCKETS as f64, bar));
+                spine.push(Point::new(x + k.to_f64() * w / BUCKETS.to_f64(), bar));
+                spine.push(Point::new(x + (k + 1).to_f64() * w / BUCKETS.to_f64(), bar));
             });
             spine.push(Point::new(x + w, y + h));
             marks.push(Mark::trace(spine, ink.clone(), STROKE));
             let mean = mix
                 .iter()
                 .enumerate()
-                .map(|(k, weight)| weight * (k as f64 + 0.5) / BUCKETS as f64)
+                .map(|(k, weight)| weight * (k.to_f64() + 0.5) / BUCKETS.to_f64())
                 .sum::<f64>()
                 / mix.iter().sum::<f64>().max(1e-9);
             marks.push(Mark::slice(Point::new(x + mean * w, y + h + 4.0), 6.0, -125.0, -55.0, ink));

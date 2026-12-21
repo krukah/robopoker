@@ -21,6 +21,7 @@ where
     E: CfrEdge,
 {
     /// Divides mass by denominator for normalization.
+    #[must_use]
     pub fn normalize(self, denom: Probability) -> Self {
         Self {
             mass: self.mass() / denom,

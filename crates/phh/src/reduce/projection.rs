@@ -202,10 +202,9 @@ mod tests {
             .flat_map(|pot| {
                 [true, false].map(|lead| Projection::project(&Reduction::button(pot, 1, lead), 100).unwrap())
             })
-            .map(|p| (p.skew().abs() * 1000.0) as i64)
-            .max()
-            .unwrap();
-        assert!(worst <= 350, "worst pot skew is {:.1}%", worst as f64 / 10.0);
+            .map(|p| p.skew().abs())
+            .fold(0.0, f64::max);
+        assert!(worst < 0.351, "worst pot skew is {:.1}%", worst * 100.0);
     }
 
     /// The one shape heads-up genuinely cannot hold: a *small* pot led by the out-of-position

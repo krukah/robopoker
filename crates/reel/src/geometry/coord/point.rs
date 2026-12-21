@@ -21,6 +21,7 @@ impl Point {
     }
 
     /// This point translated by (dx, dy).
+    #[must_use]
     pub fn shift(self, dx: f64, dy: f64) -> Self {
         Self::new(self.x() + dx, self.y() + dy)
     }

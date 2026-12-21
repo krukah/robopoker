@@ -14,13 +14,14 @@ pub trait RegretNet: CfrSpec {
 
     /// Regret matching on predicted advantages. With no positive advantage, Deep CFR plays the
     /// argmax rather than uniform; ties split evenly, so an untrained net plays uniform.
+    #[allow(clippy::float_cmp, reason = "exact ties with the folded max are the argmax set")]
     fn matched(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
         let ref regrets = self.est_regret(info);
         let best = regrets
             .iter()
             .map(|&(_, r)| r)
             .fold(Utility::NEG_INFINITY, Utility::max);
-        let ties = regrets.iter().filter(|&&(_, r)| r == best).count() as Probability;
+        let ties = regrets.iter().filter(|&&(_, r)| r == best).count().to_f32();
         let total = regrets.iter().map(|&(_, r)| r.max(0.)).sum::<Utility>();
         regrets
             .iter()

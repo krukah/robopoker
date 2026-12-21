@@ -1,4 +1,5 @@
 use crate::*;
+use mccfr::ToFloat;
 
 /// Horizontal gap between composed films.
 pub const SPACER: f64 = 24.0;
@@ -19,7 +20,7 @@ impl Trio {
             .collect::<Vec<(Vec<Frame>, (f64, f64))>>();
         let count = strips.iter().map(|(frames, _)| frames.len()).min().unwrap_or(0);
         let high = strips.iter().map(|(_, (_, h))| *h).fold(0.0, f64::max);
-        let wide = strips.iter().map(|(_, (w, _))| *w).sum::<f64>() + SPACER * (strips.len() as f64 - 1.0);
+        let wide = strips.iter().map(|(_, (w, _))| *w).sum::<f64>() + SPACER * (strips.len().to_f64() - 1.0);
         let frames = (0..count)
             .map(|i| {
                 let mut dx = 0.0;

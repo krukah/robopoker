@@ -28,7 +28,7 @@ impl Sink for Client {
                     &record.weight(),
                     &record.regret(),
                     &record.payoff(),
-                    &(record.visits() as i32),
+                    &record.visits().cast_signed(),
                 ],
             )
             .await

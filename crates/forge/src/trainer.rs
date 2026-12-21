@@ -29,11 +29,12 @@ pub trait Trainer: Send + Sync + Sized {
     }
 
     async fn train(mut self) {
-        tracing::info!(
+        tracing::debug!(
             session_type = self.session_type(),
             regime = %pokerkit::Regime::current(),
             "training blueprint"
         );
+        // lint:allow(happy-path-log) tells the operator how to stop the training CLI
         tracing::info!("press 'Q + ↵' to stop gracefully");
         let labels = [
             vitals::KeyValue::new("session_type", self.session_type()),
@@ -49,6 +50,7 @@ pub trait Trainer: Send + Sync + Sized {
             metrics.mccfr_steps().add(1, &labels);
             self.checkpoint()
                 .await
+                // lint:allow(happy-path-log) periodic progress of a long-running training job
                 .inspect(|cp| tracing::info!(nodes = cp.nodes(), infos = cp.infos(), "checkpoint: {}", cp))
                 .inspect(|cp| {
                     metrics
@@ -67,6 +69,7 @@ pub trait Trainer: Send + Sync + Sized {
             let flush_span = tracing::info_span!("mccfr.flush", session_type = self.session_type(), epoch,);
             self.flush().instrument(flush_span).await;
             if pokerkit::Signals::interrupted() {
+                // lint:allow(happy-path-log) the training run's final summary for the operator
                 tracing::info!("{}", self.summary().await);
                 break;
             }

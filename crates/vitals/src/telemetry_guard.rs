@@ -45,8 +45,9 @@ impl TelemetryGuard {
         metrics::Handles::install(&global::meter("rbp"));
         if INITIALIZED.set(()).is_ok() {
             if disabled {
-                tracing::info!(service = %service, "telemetry initialized (otlp disabled)");
+                tracing::debug!(service = %service, "telemetry initialized (otlp disabled)");
             } else {
+                // lint:allow(happy-path-log) audit line: where this process ships its telemetry
                 tracing::info!(service = %service, endpoint = %endpoint, "telemetry initialized");
             }
         }
@@ -153,7 +154,7 @@ impl TelemetryGuard {
     /// heights proportional to bucket widths. Exponents are signed so sub-unit
     /// fractions (e.g. drift from 2^-20) are expressible.
     fn log2_view(name: &str, min_exp: i32, max_exp: i32) -> Option<Box<dyn View>> {
-        let boundaries = (min_exp..=max_exp).map(|e| (e as f64).exp2()).collect::<Vec<_>>();
+        let boundaries = (min_exp..=max_exp).map(|e| f64::from(e).exp2()).collect::<Vec<_>>();
         TelemetryGuard::histogram_view(name, &boundaries)
     }
 

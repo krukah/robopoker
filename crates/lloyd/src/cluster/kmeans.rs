@@ -45,6 +45,7 @@ where
 
     /// Cap the iterator at `total` steps. Without this the iterator
     /// runs forever; with it, `Step::last` is set on the t-th yield.
+    #[must_use]
     pub fn with_bound(mut self, total: usize) -> Self {
         *self.total_mut() = Some(total);
         self
@@ -54,6 +55,7 @@ where
     /// `threshold`. The frozen step is yielded once with `frozen =
     /// true`; subsequent `next()` returns `None`. Set to `0.0` (or
     /// omit) to disable early termination.
+    #[must_use]
     pub fn with_threshold(mut self, threshold: Energy) -> Self {
         *self.threshold_mut() = (threshold > 0.0).then_some(threshold);
         self

@@ -91,11 +91,12 @@ impl Fingerprint {
         let live = <dyn kicker::Regimen>::active().config();
         match Self::read(client).await {
             None => {
+                // lint:allow(happy-path-log) audit line: the first run writes the fingerprint of record
                 tracing::info!(%regime, "regime fingerprint absent — recording first run");
                 Self::write(client, &live).await;
             }
             Some(stored) if stored == live => {
-                tracing::info!(%regime, "regime fingerprint matches");
+                tracing::debug!(%regime, "regime fingerprint matches");
             }
             Some(stored) => panic!(
                 "regime fingerprint mismatch for ({regime}, {version}): the blueprint in \

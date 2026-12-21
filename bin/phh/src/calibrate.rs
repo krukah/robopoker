@@ -5,24 +5,26 @@
 //! worse than a large `medErr`: those are bets the grid can only represent by shrinking, so the
 //! abstraction cannot express them at all.
 
+use crate::cli_error::CliError;
 use crate::render::Table;
 use phh::Calibration;
 use phh::Record;
+use std::io::Write;
 
 /// Namespace for the calibrate routines.
 pub struct Calibrate;
 
 impl Calibrate {
-    pub fn run(records: &[Record], player: Option<&str>) -> anyhow::Result<()> {
+    pub fn run(records: &[Record], player: Option<&str>) -> Result<(), CliError> {
         let bblind = records
             .iter()
             .flat_map(|r| r.blinds().iter().copied())
             .max()
-            .ok_or_else(|| anyhow::anyhow!("no hands"))?;
+            .ok_or(CliError::NoHands)?;
         let outcomes = records
             .iter()
             .map(|record| Ok((record, phh::Replay::replay(record)?)))
-            .collect::<anyhow::Result<Vec<_>>>()?;
+            .collect::<Result<Vec<_>, phh::PhhError>>()?;
         let nodes = outcomes
             .iter()
             .flat_map(|(record, outcome)| {
@@ -34,18 +36,21 @@ impl Calibrate {
             })
             .collect::<Vec<_>>();
         let calibration = phh::Calibrate::calibrate(nodes, bblind);
-        println!(
+        let mut out = std::io::stdout().lock();
+        writeln!(
+            out,
             "## Bet-size calibration — {} ({} raises, big blind {bblind})\n",
             player.unwrap_or("all players"),
             Table::commas(calibration.n())
-        );
-        print!("{}", Calibrate::table(&calibration));
-        println!(
+        )?;
+        write!(out, "{}", Calibrate::table(&calibration))?;
+        writeln!(
+            out,
             "\nSizes use the engine's convention: chips put in now over the pot before the action,\n\
              except the preflop opening row, which counts big blinds put in now.\n\
              `on grid` is the share landing within 15% of some anchor. Shoves bypass the grid\n\
              via Edge::Shove and are excluded from every fit."
-        );
+        )?;
         Ok(())
     }
 
@@ -72,7 +77,7 @@ impl Calibrate {
             table.push(vec![
                 format!("{:?}/{}", cell.street(), if cell.depth() < 2 { cell.depth().to_string() } else { "N".into() }),
                 Table::commas(cell.n()),
-                format!("{:.0}%", 100.0 * cell.shoves() as f64 / cell.n() as f64),
+                format!("{:.0}%", Table::percent(cell.shoves(), cell.n())),
                 show(0.25),
                 show(0.50),
                 show(0.75),

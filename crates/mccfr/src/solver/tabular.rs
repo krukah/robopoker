@@ -11,6 +11,7 @@ where
 {
     profile: Book<N::F>,
     encoder: N,
+    #[allow(clippy::type_complexity, reason = "fn-pointer marker keeps Tabular Send + Sync for any schedules")]
     schedules: std::marker::PhantomData<fn() -> (R, W, S)>,
 }
 

@@ -68,7 +68,7 @@ where
         let start = Self::street_start(typed);
         typed[start..].iter().enumerate().rev().find_map(|(k, s)| match s {
             Translated::Free(action) => Some((start + k, *action)),
-            _ => None,
+            Translated::Snap(_) => None,
         })
     }
 

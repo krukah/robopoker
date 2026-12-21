@@ -39,16 +39,17 @@ impl Field {
 
 impl From<Field> for i32 {
     fn from(field: Field) -> Self {
-        field
-            .0
-            .first()
-            .map_or(0, |&(live, hero)| (hero as i32) << 16 | i32::from(u16::from(live)))
+        field.0.first().map_or(0, |&(live, hero)| {
+            i32::try_from(hero).expect("seat index fits i32") << 16 | i32::from(u16::from(live))
+        })
     }
 }
 
 impl From<i32> for Field {
     fn from(bits: i32) -> Self {
-        Self::new(Live::from(bits as u16), (bits >> 16) as Position)
+        let [lo, hi, ..] = bits.to_le_bytes();
+        let hero = Position::try_from(bits >> 16).expect("non-negative seat index");
+        Self::new(Live::from(u16::from_le_bytes([lo, hi])), hero)
     }
 }
 

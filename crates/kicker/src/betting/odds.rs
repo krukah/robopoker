@@ -1,3 +1,5 @@
+use crate::Notation;
+use crate::NotationError;
 use pokerkit::*;
 
 /// Pot-relative bet sizing as a fraction.
@@ -52,7 +54,7 @@ impl Odds {
 
 impl From<Odds> for Probability {
     fn from(odds: Odds) -> Self {
-        odds.0 as Probability / odds.1 as Probability
+        Probability::from(odds.0) / Probability::from(odds.1)
     }
 }
 
@@ -66,13 +68,13 @@ impl From<(Chips, Chips)> for Odds {
 /// For +N format, odds are 1/N (pot fraction)
 /// For -N format, odds are N/1 (overbet or BB multiple)
 impl TryFrom<&str> for Odds {
-    type Error = anyhow::Error;
+    type Error = NotationError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match (s.strip_prefix('+'), s.strip_prefix('-')) {
-            (Some(x), _) => Ok(Self::new(1, x.parse()?)),
-            (_, Some(x)) => Ok(Self::new(x.parse()?, 1)),
-            _ => Err(anyhow::anyhow!("odds string missing + or -")),
+            (Some(x), _) => Ok(Self::new(1, x.parse().map_err(NotationError::number(Notation::Odds))?)),
+            (_, Some(x)) => Ok(Self::new(x.parse().map_err(NotationError::number(Notation::Odds))?, 1)),
+            _ => Err(NotationError::format(Notation::Odds, s)),
         }
     }
 }
@@ -81,9 +83,9 @@ impl std::fmt::Display for Odds {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         let p = Probability::from(*self);
         if p > 1.0 {
-            write!(f, "-{}", p.round() as Chips)
+            write!(f, "-{}", Numeric::chips(p.round()))
         } else {
-            write!(f, "+{}", (1.0 / p).round() as Chips)
+            write!(f, "+{}", Numeric::chips((1.0 / p).round()))
         }
     }
 }

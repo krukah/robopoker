@@ -21,4 +21,6 @@ impl From<Chair> for Position {
 }
 
 #[cfg(feature = "server")]
-pokerkit::codec!(Chair as i16, |c: &Chair| c.0 as i16, |v| Chair(v as Position));
+pokerkit::codec!(Chair as i16, |c: &Chair| i16::try_from(c.0).expect("seat index fits in SMALLINT"), |v: i16| Chair(
+    Position::try_from(v).expect("seat column is non-negative")
+));

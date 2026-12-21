@@ -51,6 +51,7 @@ impl Strategy {
     /// Dirac-sharpened copy: all mass onto the highest-mass edge. Pure
     /// post-processing — visits and payoff describe the underlying training
     /// and stay untouched.
+    #[must_use]
     pub fn argmax(&self) -> Self {
         Self {
             info: *self.info(),
@@ -240,7 +241,9 @@ mod tests {
             .into_iter()
             .map(NlheEdge::from)
             .enumerate()
-            .map(|(idx, edge)| Decision::new(edge, (idx + 1) as f32 * 10.0, idx as u32, 0.0))
+            .map(|(idx, edge)| {
+                Decision::new(edge, (idx + 1).to_f32() * 10.0, u32::try_from(idx).expect("few choices"), 0.0)
+            })
             .collect();
         let expected = d.len();
         let s = Strategy::from((i, d));

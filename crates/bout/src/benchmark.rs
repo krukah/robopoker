@@ -66,13 +66,13 @@ impl Benchmark {
                 }
                 Err(e) => {
                     errors += 1;
-                    bench.fault(e, errors, mode);
+                    bench.fault(&e, errors, mode);
                     rival = R::fresh(auth, throttle.clone());
                     tokio::time::sleep(mode.backoff(errors)).await;
                 }
             }
         }
-        tracing::info!(
+        tracing::debug!(
             rival = bench.rival().service(),
             variant = variant.label(),
             played = bench.hands().len(),
@@ -80,6 +80,7 @@ impl Benchmark {
             "bout run finished",
         );
         if let Some(audit) = rival.audit().await {
+            // lint:allow(happy-path-log) the opponent's scorecard is a benchmark result an operator reads
             tracing::info!(
                 rival = bench.rival().service(),
                 variant = variant.label(),
@@ -119,6 +120,7 @@ impl Benchmark {
         }
         self.hands_mut().push(outcome);
         if self.hands().len().is_multiple_of(CADENCE) {
+            // lint:allow(happy-path-log) periodic progress of a long-running benchmark job
             tracing::info!(
                 rival = self.rival().service(),
                 variant = self.variant().label(),
@@ -133,7 +135,7 @@ impl Benchmark {
     /// Note a failed hand. `errors` is the consecutive-failure count, which
     /// drives the backoff and tells an operator whether this is noise or an
     /// outage.
-    fn fault(&self, error: anyhow::Error, errors: u32, mode: Mode) {
+    fn fault(&self, error: &dyn std::error::Error, errors: u32, mode: Mode) {
         self.family().errors().add(1, &self.labels());
         tracing::warn!(
             rival = self.rival().service(),
@@ -189,6 +191,7 @@ impl Benchmark {
     pub fn report(&self) {
         let chips = self.chips();
         let aivat = self.aivat();
+        // lint:allow(happy-path-log) the run's headline figures are the benchmark's output
         tracing::info!(
             rival = self.rival().service(),
             variant = self.variant().label(),
@@ -219,7 +222,7 @@ impl Benchmark {
                 self.rival().service(),
                 self.variant().label(),
                 epoch,
-                chips.hands() as i64,
+                i64::try_from(chips.hands()).expect("hand count fits in i64"),
                 chips.rate(),
                 chips.confidence(),
                 chips.stddev(),

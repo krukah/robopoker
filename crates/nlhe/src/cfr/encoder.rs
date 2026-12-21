@@ -71,7 +71,7 @@ impl NlheEncoder {
                     return game
                         .settlements()
                         .get(pos)
-                        .map(|s| s.won() as Utility)
+                        .map(|s| Utility::from(s.won()))
                         .expect("valid position");
                 }
                 Turn::Chance => {
@@ -137,7 +137,7 @@ impl Frontier<{ pokerkit::FRONTIER_LEAVES }> for NlheEncoder {
             (0..rollouts)
                 .map(|_| self.biased_rollout(prefix, game, internal, k, j, blueprint))
                 .sum::<Utility>()
-                / rollouts as Utility
+                / rollouts.to_f32()
         })
     }
 }
@@ -188,7 +188,7 @@ impl daybook::Hydrate for NlheEncoder {
     /// memory spike of buffering all 138M rows as `Vec<Row>`.
     async fn hydrate(client: std::sync::Arc<tokio_postgres::Client>) -> Self {
         use futures::StreamExt;
-        tracing::info!("{:<32}{:<32}", "loading isomorphism", "from database");
+        tracing::debug!("{:<32}{:<32}", "loading isomorphism", "from database");
         let sql = format!("SELECT obs, abs FROM {}", daybook::isomorphism());
         let params: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> = vec![];
         let stream = client.query_raw(&sql, params).await.expect("isomorphism query");
@@ -202,10 +202,11 @@ impl daybook::Hydrate for NlheEncoder {
             lookup.insert(obs, abs);
             count += 1;
             if count.is_multiple_of(10_000_000) {
+                // lint:allow(happy-path-log) progress milestone of a multi-minute 138M-row load
                 tracing::info!("{:<32}{:<32}", format!("{count:>16} isomorphisms"), "from database");
             }
         }
-        tracing::info!("{:<32}{:<32}", format!("{count:>16} isomorphisms"), "from database");
+        tracing::debug!("{:<32}{:<32}", format!("{count:>16} isomorphisms"), "from database");
         Self(lookup)
     }
 }

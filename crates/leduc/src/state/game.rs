@@ -8,11 +8,11 @@ pub enum Spot {
 }
 
 impl Spot {
-    pub fn raised(&self) -> bool {
+    pub fn raised(self) -> bool {
         matches!(self, Spot::Raised | Spot::CheckRaised)
     }
 
-    pub(crate) fn actor(&self) -> usize {
+    pub(crate) fn actor(self) -> usize {
         match self {
             Spot::Open | Spot::CheckRaised => 0,
             Spot::Checked | Spot::Raised => 1,

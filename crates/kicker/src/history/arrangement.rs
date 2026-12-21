@@ -60,6 +60,7 @@ impl Arrangement {
         Street::from(self.vec().len())
     }
     /// Converts to canonical form (normalized suits and order).
+    #[must_use]
     pub fn normalize(&self) -> Self {
         Self::from(Observation::from(Isomorphism::from(Observation::from(*self))))
     }
@@ -74,6 +75,7 @@ impl Arrangement {
             .map(Action::Draw)
     }
     /// Extends or truncates to the specified street.
+    #[must_use]
     pub fn justify(&self, street: Street) -> Self {
         Self::from(
             self.vec()
@@ -116,6 +118,7 @@ impl Arrangement {
         Isomorphism::from(self.observation())
     }
     /// Applies a random suit permutation and shuffles within positions.
+    #[must_use]
     pub fn permute(self) -> Self {
         self.permute_by(&Permutation::random()).shuffle()
     }
@@ -137,6 +140,7 @@ impl Arrangement {
     }
 
     /// Applies a specific suit permutation, preserving order.
+    #[must_use]
     pub fn permute_by(&self, perm: &Permutation) -> Self {
         Self(self.0.map(|opt| {
             opt.map(|c| (c.rank(), c.suit()))
@@ -152,12 +156,14 @@ impl Arrangement {
             .into()
     }
     /// Applies suit canonicalization and re-sorts to maintain canonical order.
+    #[must_use]
     pub fn normalize_suits(&self) -> Self {
         self.permute_by(&Permutation::from(&self.observation()))
     }
     /// [`Self::normalize_suits`], then each street sorted: suit names and order within a street
     /// carry no information, street order does. Suits interchangeable in the observation but
     /// split across streets can land two ways.
+    #[must_use]
     pub fn canonical(&self) -> Self {
         let suited = self.normalize_suits();
         Street::all()
@@ -168,6 +174,7 @@ impl Arrangement {
             .into()
     }
     /// Applies only sorting canonicalization, preserving suits.
+    #[must_use]
     pub fn normalize_sorts(&self) -> Self {
         Self::from(self.observation())
     }
@@ -299,9 +306,9 @@ mod tests {
     #[test]
     fn canonical_ignores_suit_names() {
         let arr = Arrangement::from(Card::parse("Ac Ks Td Jh Qh 2c 7d").unwrap());
-        Permutation::exhaust()
-            .iter()
-            .for_each(|perm| assert_eq!(arr.permute_by(perm).canonical(), arr.canonical(), "{perm}"));
+        for perm in &Permutation::exhaust() {
+            assert_eq!(arr.permute_by(perm).canonical(), arr.canonical(), "{perm}");
+        }
     }
 
     #[test]

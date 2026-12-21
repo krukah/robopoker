@@ -87,7 +87,7 @@ where
                         .biased_rollout(prefix, game, internal, k, j, self.blueprint())
                 })
                 .sum::<Utility>()
-                / rollouts as Utility
+                / rollouts.to_f32()
         })
     }
 }
@@ -124,7 +124,7 @@ where
         recall
             .possibilities()
             .into_iter()
-            .map(|(obs, case)| (obs, self.reach(case, external)))
+            .map(|(obs, case)| (obs, self.reach(&case, external)))
             .map(|(obs, reach)| (NlheSecret::from(self.encoder().abstraction(&obs)), reach))
             .collect::<Posterior<NlheSecret>>()
     }
@@ -133,9 +133,9 @@ where
     /// the product of blueprint averaged policy at each node `subject` acts.
     /// Retraces for the same reason [`Nlhe::reach`] does: an edge replay
     /// re-deals the board at random past a street boundary.
-    fn reach(&self, case: Perfect, subject: NlheTurn) -> Probability {
+    fn reach(&self, case: &Perfect, subject: NlheTurn) -> Probability {
         self.encoder()
-            .retrace(&case)
+            .retrace(case)
             .into_iter()
             .filter(|choice| choice.turn() == subject)
             .map(|choice| self.blueprint().averaged_policy(choice.info(), choice.edge()))

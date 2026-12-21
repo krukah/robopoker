@@ -49,25 +49,22 @@ impl Client {
     }
 
     /// Start a hand, carrying the session token forward if we have one.
-    pub async fn new_hand(&mut self) -> anyhow::Result<Response> {
+    pub async fn new_hand(&mut self) -> Result<Response, SparError> {
         let token = self.token().map(str::to_owned);
-        self.post("new_hand", &NewHand { token }).await
+        self.post(Route::NewHand, &NewHand { token }).await
     }
 
     /// Send hero's action as a Slumbot increment string.
-    pub async fn act(&mut self, incr: &str) -> anyhow::Result<Response> {
-        let token = self
-            .token()
-            .map(str::to_owned)
-            .ok_or_else(|| anyhow::anyhow!("no token"))?;
+    pub async fn act(&mut self, incr: &str) -> Result<Response, SparError> {
+        let token = self.token().map(str::to_owned).ok_or(SparError::NoToken)?;
         let incr = incr.to_string();
-        self.post("act", &Act { token, incr }).await
+        self.post(Route::Act, &Act { token, incr }).await
     }
 
     /// POST a body, decode the response, and refresh the session token.
     /// Decode failures carry the raw body — Slumbot answers some malformed
     /// requests with prose, and the text is the whole diagnosis.
-    async fn post<B>(&mut self, route: &str, body: &B) -> anyhow::Result<Response>
+    async fn post<B>(&mut self, route: Route, body: &B) -> Result<Response, SparError>
     where
         B: Serialize,
     {
@@ -82,8 +79,11 @@ impl Client {
             .text()
             .await?;
         drop(permit);
-        let response = serde_json::from_str::<Response>(&text)
-            .map_err(|e| anyhow::anyhow!("{route} decode: {e}\nbody: {text}"))?;
+        let response = serde_json::from_str::<Response>(&text).map_err(|source| SparError::Decode {
+            route,
+            body: text.clone(),
+            source,
+        })?;
         *self.token_mut() = response.token().map(str::to_owned).or(self.token_mut().take());
         Ok(response)
     }

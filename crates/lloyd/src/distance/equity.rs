@@ -35,7 +35,7 @@ impl Equity {
             })
             .map(f32::abs)
             .sum::<Energy>()
-            / Abstraction::size() as Energy
+            / Numeric::count(Abstraction::size())
     }
     /// Euclidean (L2) distance between PMF vectors.
     pub fn euclidean(x: &Histogram, y: &Histogram) -> Energy {

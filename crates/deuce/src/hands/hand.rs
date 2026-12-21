@@ -27,6 +27,7 @@ impl Hand {
         lhs + rhs
     }
     /// All cards not in this hand.
+    #[must_use]
     pub fn complement(&self) -> Self {
         Self(self.0 ^ Self::mask())
     }
@@ -35,6 +36,7 @@ impl Hand {
         self.0.count_ones() as usize
     }
     /// Cards of a specific suit only.
+    #[must_use]
     pub fn of(&self, suit: &Suit) -> Hand {
         let this = u64::from(*self);
         let mask = u64::from(*suit);
@@ -82,37 +84,38 @@ impl Hand {
         let mut x = self.0;
         x |= x >> 1;
         x |= x >> 2;
-        x &= 0x1111111111111;
+        x &= 0x1_1111_1111_1111;
         let mut y = 0u64;
-        y |= x & 0b_0000000000001;
-        y |= (x >> 03) & 0b_0000000000010;
-        y |= (x >> 06) & 0b_0000000000100;
-        y |= (x >> 09) & 0b_0000000001000;
-        y |= (x >> 12) & 0b_0000000010000;
-        y |= (x >> 15) & 0b_0000000100000;
-        y |= (x >> 18) & 0b_0000001000000;
-        y |= (x >> 21) & 0b_0000010000000;
-        y |= (x >> 24) & 0b_0000100000000;
-        y |= (x >> 27) & 0b_0001000000000;
-        y |= (x >> 30) & 0b_0010000000000;
-        y |= (x >> 33) & 0b_0100000000000;
-        y |= (x >> 36) & 0b_1000000000000;
-        y as u16
+        y |= x & 0b0_0000_0000_0001;
+        y |= (x >> 3) & 0b0_0000_0000_0010;
+        y |= (x >> 6) & 0b0_0000_0000_0100;
+        y |= (x >> 9) & 0b0_0000_0000_1000;
+        y |= (x >> 12) & 0b0_0000_0001_0000;
+        y |= (x >> 15) & 0b0_0000_0010_0000;
+        y |= (x >> 18) & 0b0_0000_0100_0000;
+        y |= (x >> 21) & 0b0_0000_1000_0000;
+        y |= (x >> 24) & 0b0_0001_0000_0000;
+        y |= (x >> 27) & 0b0_0010_0000_0000;
+        y |= (x >> 30) & 0b0_0100_0000_0000;
+        y |= (x >> 33) & 0b0_1000_0000_0000;
+        y |= (x >> 36) & 0b1_0000_0000_0000;
+        u16::try_from(y).expect("13 rank bits fit u16")
     }
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(not(feature = "shortdeck"))]
     pub const fn mask() -> u64 {
-        0x000FFFFFFFFFFFFF
+        0x000F_FFFF_FFFF_FFFF
     }
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(feature = "shortdeck")]
     pub const fn mask() -> u64 {
-        0x000FFFFFFFFF0000
+        0x000F_FFFF_FFFF_0000
     }
 }
 
 /// Yields cards lowest to highest index (2c → As), popping the lowest set bit
 /// until the hand is empty.
+#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl Iterator for Hand {
     type Item = Card;
 
@@ -120,7 +123,7 @@ impl Iterator for Hand {
         if self.size() == 0 {
             None
         } else {
-            let card = self.0.trailing_zeros() as u8;
+            let card = u8::try_from(self.0.trailing_zeros()).expect("bit index < 64");
             let card = Card::from(card);
             self.remove(card);
             Some(card)
@@ -180,7 +183,7 @@ impl From<Card> for Hand {
 /// str isomorphism
 /// this follows from `Vec<Card>` isomorphism
 impl TryFrom<&str> for Hand {
-    type Error = String;
+    type Error = CardError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         Ok(Self::from(Card::parse(s)?))
@@ -234,7 +237,7 @@ impl<'de> serde::Deserialize<'de> for Hand {
 
 // SQL codec via the packed i64 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Hand as i64, |h: &Hand| u64::from(*h) as i64, |v| Hand::from(v as u64));
+pokerkit::codec!(Hand as i64, |h: &Hand| u64::from(*h).cast_signed(), |v: i64| Hand::from(v.cast_unsigned()));
 
 #[cfg(test)]
 mod tests {

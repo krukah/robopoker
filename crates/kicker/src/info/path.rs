@@ -66,6 +66,7 @@ impl<const W: usize> Path<W> {
     /// Street-scoped accumulation: extends the path with an edge, resetting
     /// on chance. Only the current street feeds [`Self::aggression`], and a
     /// full-hand accumulation could overflow street-sized capacity multiway.
+    #[must_use]
     pub fn flow(self, edge: Edge) -> Self {
         if edge.is_chance() {
             Self::default()
@@ -161,17 +162,17 @@ impl<const W: usize> From<Path<W>> for u64 {
 }
 impl<const W: usize> From<Path<W>> for i64 {
     fn from(path: Path<W>) -> Self {
-        u64::from(path) as i64
+        u64::from(path).cast_signed()
     }
 }
 impl<const W: usize> From<i64> for Path<W> {
     fn from(value: i64) -> Self {
-        Self::from(value as u64)
+        Self::from(value.cast_unsigned())
     }
 }
 
 impl<const W: usize> TryFrom<&str> for Path<W> {
-    type Error = anyhow::Error;
+    type Error = NotationError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         if s.is_empty() {
@@ -198,6 +199,7 @@ impl<const W: usize> std::fmt::Display for Path<W> {
     }
 }
 
+#[allow(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
 impl<const W: usize> Iterator for Path<W> {
     type Item = Edge;
 
@@ -228,7 +230,7 @@ impl<const W: usize> std::iter::FromIterator<Edge> for Path<W> {
     {
         iter.into_iter()
             .map(u8::from)
-            .map(|byte| byte as u64)
+            .map(u64::from)
             .enumerate()
             .inspect(|(i, _)| assert!(*i < Self::CAPACITY))
             .fold([0u64; W], Self::stow)
@@ -351,8 +353,7 @@ mod tests {
 
     #[test]
     fn length() {
-        let n = rand::random::<u64>() % (Path::<1>::CAPACITY + 1) as u64;
-        let n = n as usize;
+        let n = rand::random_range(0..=Path::<1>::CAPACITY);
         let path = (0..).map(|_| Edge::random()).take(n).collect::<Path>();
         assert_eq!(path.length(), n);
     }

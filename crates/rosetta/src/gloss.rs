@@ -51,6 +51,7 @@ impl Gloss {
     }
 
     /// Re-titles a gloss, for the uniqueness pass in [`Glossary`].
+    #[must_use]
     pub fn retitled(self, name: String) -> Self {
         Self { name, ..self }
     }
@@ -266,6 +267,7 @@ impl Gloss {
         if n == 1 { "" } else { "s" }
     }
 
+    #[allow(clippy::cast_possible_truncation, reason = "a probability in percent fits i32")]
     fn percent(p: Probability) -> i32 {
         (p * 100.).round() as i32
     }

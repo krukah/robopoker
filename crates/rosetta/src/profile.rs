@@ -43,6 +43,7 @@ impl Profile {
     }
 
     /// Fraction of sampled members that carry a feature.
+    #[allow(clippy::cast_precision_loss, reason = "sample counts stay below 2^24")]
     pub fn frequency(&self, feature: Feature) -> Probability {
         match self.sampled() {
             0 => 0.,

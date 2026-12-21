@@ -32,7 +32,7 @@ impl Signals {
     pub fn kys() {
         tokio::spawn(async move {
             tokio::signal::ctrl_c().await.unwrap();
-            println!();
+            let _ = std::io::Write::write_all(&mut std::io::stdout().lock(), b"\n");
             tracing::warn!("violent interrupt received, exiting immediately");
             std::process::exit(0);
         });
@@ -53,7 +53,7 @@ impl Signals {
 
     /// Register graceful interrupt handler. Type "Q" + Enter to stop after current batch. Also
     /// handles SIGTERM (sent by ECS stop-task) for graceful remote shutdown. Optionally set
-    /// TRAIN_DURATION env var (e.g., "2h", "30m") for timed runs.
+    /// `TRAIN_DURATION` env var (e.g., "2h", "30m") for timed runs.
     #[cfg(feature = "server")]
     pub fn brb() {
         std::env::var("TRAIN_DURATION")
@@ -61,7 +61,7 @@ impl Signals {
             .and_then(|d| Signals::parse_duration(&d).map(|dur| (d, dur)))
             .inspect(|(s, dur)| {
                 let _ = DEADLINE.set(std::time::Instant::now() + *dur);
-                tracing::info!(duration = %s, "training will stop after duration");
+                tracing::debug!(duration = %s, "training will stop after duration");
             });
         tokio::spawn(async move {
             tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())

@@ -40,7 +40,7 @@ impl Augmentable for ToyGame {
 }
 
 impl ToyGame {
-    pub fn pot(&self) -> i32 {
+    pub fn pot(self) -> i32 {
         self.pot
     }
 }

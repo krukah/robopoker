@@ -1,7 +1,7 @@
 use crate::*;
 use pokerkit::*;
 
-/// A settled hand. Per-seat PnL derives from `settlements`; per-seat
+/// A settled hand. Per-seat `PnL` derives from `settlements`; per-seat
 /// hand-replay derives from each seat's `Witness` (only built on demand
 /// for the player who's viewing).
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

@@ -42,7 +42,7 @@ where
     pub fn remember(&self, secret: &Y, world: World) -> bool {
         self.members().is_empty() || self.world(secret).is_some_and(|w| w == world)
     }
-    /// Per-world weight array for SubProfile construction.
+    /// Per-world weight array for `SubProfile` construction.
     pub fn weights(&self) -> [Probability; W] {
         self.weights
     }

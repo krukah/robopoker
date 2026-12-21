@@ -18,5 +18,6 @@ pub trait Augmentable: CfrGame {
     /// Precondition: `off` is a legal action at this node. Legality and any
     /// domain ceilings (e.g. an all-in cap) are the caller's responsibility,
     /// handled upstream — for poker, at translation time.
+    #[must_use]
     fn augment(&self, off: Self::Off) -> Self;
 }

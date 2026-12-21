@@ -25,20 +25,14 @@ impl Cpu {
     }
 
     #[cfg(unix)]
-    fn now() -> libc::timespec {
-        let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-        // SAFETY: `ts` is a valid out-parameter for clock_gettime per POSIX / Darwin.
-        let rc = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &raw mut ts) };
-        debug_assert_eq!(rc, 0);
-        ts
+    fn now() -> Duration {
+        let rustix::time::Timespec { tv_sec, tv_nsec } =
+            rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
+        Duration::new(u64::try_from(tv_sec).unwrap_or(0), u32::try_from(tv_nsec).unwrap_or(0))
     }
 
     #[cfg(unix)]
-    fn since(start: libc::timespec) -> Duration {
-        let end = Cpu::now();
-        let ns = |libc::timespec { tv_sec, tv_nsec }: &libc::timespec| {
-            i128::from(*tv_sec) * 1_000_000_000 + i128::from(*tv_nsec)
-        };
-        Duration::from_nanos((ns(&end) - ns(&start)).clamp(0, i128::from(u64::MAX)) as u64)
+    fn since(start: Duration) -> Duration {
+        Cpu::now().saturating_sub(start)
     }
 }

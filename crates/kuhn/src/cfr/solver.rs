@@ -3,6 +3,7 @@
 mod tests {
     use crate::*;
     use mccfr::*;
+    use std::io::Write;
     use subgame::*;
 
     const N18: usize = 1 << 18;
@@ -14,7 +15,6 @@ mod tests {
                 fn [<$S:lower _ $R:lower _ $W:lower>]() {
                     let solver = Tabular::<KuhnEncoder, $R, $W, $S, 1>::default().solve(N18);
                     let e = Grower::exploitability(&solver);
-                    println!("{} + {} + {}: exploitability = {:.4}", stringify!($S), stringify!($R), stringify!($W), e);
                     assert!(e < $tol, "exploitability {:.4} >= {:.3}", e, $tol);
                 }
             }
@@ -65,23 +65,25 @@ mod tests {
     fn converged_solution() {
         let solver = Tabular::<KuhnEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(N18);
         let profile = solver.profile();
-        println!("\n=== Opening Ranges ===");
+        let mut out = std::io::stdout().lock();
+        writeln!(out, "\n=== Opening Ranges ===").expect("stdout");
         for (info, edges) in solver.profile().encounters() {
             let s = format!("{info}");
             if s == "J|" || s == "Q|" || s == "K|" {
                 for edge in edges.keys() {
-                    println!("  {} {:>5}  avg={:.3}", s, edge, profile.averaged_policy(info, edge));
+                    writeln!(out, "  {} {:>5}  avg={:.3}", s, edge, profile.averaged_policy(info, edge)).expect("stdout");
                 }
             }
         }
-        println!("\n=== Full Solution ===");
+        writeln!(out, "\n=== Full Solution ===").expect("stdout");
         for (info, edges) in solver.profile().encounters() {
             for edge in edges.keys() {
-                println!(
+                writeln!(
+                    out,
                     "{:>12} {:>5}  avg={:.3}  inst={:.3}",
                     format!("{info}"), format!("{edge}"),
                     profile.averaged_policy(info, edge), profile.instant_policy(info, edge),
-                );
+                ).expect("stdout");
             }
         }
     }
@@ -154,7 +156,7 @@ mod tests {
                     Equilibrium::averaged_policy(profile, &wi, &fe)
                 })
                 .sum::<pokerkit::Probability>()
-                / WORLDS as pokerkit::Probability
+                / WORLDS.to_f32()
         }
 
         #[rustfmt::skip]
@@ -236,17 +238,18 @@ mod tests {
     #[test]
     #[ignore = "slow: convergence curve sweep"]
     fn subgame_convergence_curve() {
+        let mut err = std::io::stderr().lock();
         let n_weak: usize = 1 << 8;
         let n_strong: usize = 1 << 16;
         let ref weak =
             Tabular::<KuhnEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(n_weak);
         let ref strong = Tabular::<KuhnEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(N18);
-        eprintln!("\n=== blueprint exploitability ===");
-        eprintln!("  weak   (2^8):  {:.6}", Grower::exploitability(weak));
-        eprintln!("  strong (2^18): {:.6}", Grower::exploitability(strong));
-        eprintln!("\n=== subgame on WEAK blueprint: regret curve ===");
-        eprintln!("{:>8} {:>12}", "iter", "regret");
-        eprintln!("{:>8} {:>12}", "----", "------");
+        writeln!(err, "\n=== blueprint exploitability ===").expect("stderr");
+        writeln!(err, "  weak   (2^8):  {:.6}", Grower::exploitability(weak)).expect("stderr");
+        writeln!(err, "  strong (2^18): {:.6}", Grower::exploitability(strong)).expect("stderr");
+        writeln!(err, "\n=== subgame on WEAK blueprint: regret curve ===").expect("stderr");
+        writeln!(err, "{:>8} {:>12}", "iter", "regret").expect("stderr");
+        writeln!(err, "{:>8} {:>12}", "----", "------").expect("stderr");
         let external = KuhnTurn::Player(1);
         let root = KuhnGame::root();
         let prior = weak.encoder().baseline(&root, external);
@@ -255,13 +258,13 @@ mod tests {
         for i in 1..=n_strong {
             solver.step();
             if i.is_power_of_two() {
-                eprintln!("{:>8} {:>12.6}", i, solver.profile().sum_regret());
+                writeln!(err, "{:>8} {:>12.6}", i, solver.profile().sum_regret()).expect("stderr");
             }
         }
         let profile = solver.profile();
-        eprintln!("\n=== final subgame policies (averaged over worlds) ===");
-        eprintln!("{:>6} {:>10} {:>6} {:>10} {:>10}", "rank", "node", "edge", "subgame", "nash");
-        eprintln!("{:>6} {:>10} {:>6} {:>10} {:>10}", "----", "----", "----", "-------", "----");
+        writeln!(err, "\n=== final subgame policies (averaged over worlds) ===").expect("stderr");
+        writeln!(err, "{:>6} {:>10} {:>6} {:>10} {:>10}", "rank", "node", "edge", "subgame", "nash").expect("stderr");
+        writeln!(err, "{:>6} {:>10} {:>6} {:>10} {:>10}", "----", "----", "----", "-------", "----").expect("stderr");
         let nash = |r, h, e: KuhnEdge| {
             let p = strong.profile();
             Equilibrium::averaged_policy(p, &Info::view(r, h), &e)
@@ -269,26 +272,28 @@ mod tests {
         for rank in [Rank::J, Rank::Q, Rank::K] {
             for node in [History::Open, History::Check, History::Bet, History::CheckBet] {
                 for edge in CfrInfo::menu(&Info::view(rank, node)) {
-                    eprintln!(
+                    writeln!(
+                        err,
                         "{:>6} {:>10} {:>6} {:>10.4} {:>10.4}",
                         rank,
                         format!("{node:?}"),
                         edge,
                         Info::subpolicy(profile, rank, node, edge),
                         nash(rank, node, edge),
-                    );
+                    )
+                    .expect("stderr");
                 }
             }
         }
-        eprintln!("\n=== checks ===");
+        writeln!(err, "\n=== checks ===").expect("stderr");
         let regret = profile.sum_regret();
-        eprintln!("  regret converged: {regret:.6} (< 0.001)");
+        writeln!(err, "  regret converged: {regret:.6} (< 0.001)").expect("stderr");
         assert!(regret < 0.001, "subgame regret {regret:.6} >= 0.001");
         assert!(Info::subpolicy(profile, Rank::K, History::Bet, KuhnEdge::Call) > 0.90, "K|B call");
         assert!(Info::subpolicy(profile, Rank::K, History::CheckBet, KuhnEdge::Call) > 0.90, "K|XB call");
-        eprintln!("  K always calls facing bet ✓");
-        eprintln!("\n  note: other policies are deal-specific (uniform belief = one fixed deal)");
-        eprintln!("  this is expected — game-level Nash requires a real posterior/belief");
+        writeln!(err, "  K always calls facing bet ✓").expect("stderr");
+        writeln!(err, "\n  note: other policies are deal-specific (uniform belief = one fixed deal)").expect("stderr");
+        writeln!(err, "  this is expected — game-level Nash requires a real posterior/belief").expect("stderr");
     }
 
     /// Verify restrict produces valid game states with different cards.
@@ -325,15 +330,7 @@ mod tests {
                 (secret, reach)
             })
             .fold(Posterior::default(), |post, (s, r)| post.add(s, r));
-        eprintln!("\n=== reach-conditioned posterior ===");
-        for (secret, reach) in prior.clone() {
-            eprintln!("  {secret:?} → {reach:.4}");
-        }
         let belief = prior.partition::<WORLDS>();
-        eprintln!("\n=== belief partition ({WORLDS} worlds) ===");
-        for w in 0..WORLDS {
-            eprintln!("  world {w}: weight={:.4}", belief.weights()[w]);
-        }
         let profile = SubGameSolver::<_, 1, _>::new(
             blueprint,
             external,
@@ -343,24 +340,7 @@ mod tests {
         .solve(N16)
         .into_profile();
         let regret = profile.sum_regret();
-        eprintln!("\n=== subgame results (regret={regret:.6}) ===");
-        for rank in [Rank::J, Rank::Q, Rank::K] {
-            for node in [History::Open, History::Check, History::Bet, History::CheckBet] {
-                for edge in CfrInfo::menu(&Info::view(rank, node)) {
-                    eprintln!(
-                        "  {} {:>10} {:>6} {:>8.4}",
-                        rank,
-                        format!("{node:?}"),
-                        edge,
-                        Info::subpolicy(&profile, rank, node, edge),
-                    );
-                }
-            }
-        }
-        eprintln!("\n=== structural checks ===");
         assert!(regret < 0.01, "regret {regret:.6} >= 0.01");
         assert!(Info::subpolicy(&profile, Rank::K, History::CheckBet, KuhnEdge::Call) > 0.90, "K|XB call");
-        eprintln!("  regret < 0.01 ✓");
-        eprintln!("  K|XB calls ✓");
     }
 }

@@ -6,7 +6,9 @@
 /// `identity` must yield their centroid in whatever sense fits the point type.
 pub trait Absorb {
     /// Returns the identity element (zero histogram, etc.).
+    #[must_use]
     fn identity(&self) -> Self;
     /// Combines this point with another, producing a merged result.
+    #[must_use]
     fn absorb(self, other: &Self) -> Self;
 }

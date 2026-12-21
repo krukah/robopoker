@@ -32,14 +32,15 @@ impl Lehmer {
     }
     /// Lehmer code from card ordering. Each position counts how many
     /// subsequent cards have a smaller u8 encoding (= lower canonical rank).
-    fn encode(cards: &[Card; 5], n: u8) -> u8 {
-        (0..n as usize)
+    fn encode(cards: [Card; 5], n: u8) -> u8 {
+        let n = usize::from(n);
+        (0..n)
             .map(|i| {
-                cards[i + 1..n as usize]
+                let smaller = cards[i + 1..n]
                     .iter()
                     .filter(|c| u8::from(**c) < u8::from(cards[i]))
-                    .count() as u8
-                    * Self::factorial(n as usize - 1 - i)
+                    .count();
+                u8::try_from(smaller).expect("at most 4 later cards") * Self::factorial(n - 1 - i)
             })
             .sum()
     }
@@ -80,7 +81,7 @@ impl FromIterator<Card> for Lehmer {
             n += 1;
         }
         debug_assert!(n <= 5);
-        Self(Self::encode(&buf, n))
+        Self(Self::encode(buf, n))
     }
 }
 
@@ -212,7 +213,7 @@ mod tests {
         assert_eq!(Lehmer::of(&[card]), Lehmer::identity());
         assert_eq!(Lehmer::from(0).arrange(Hand::from(card)).collect::<Vec<_>>(), vec![card]);
     }
-    /// FromIterator<Card> agrees with Lehmer::of
+    /// `FromIterator`<Card> agrees with `Lehmer::of`
     #[test]
     fn from_iterator() {
         let cards = Card::parse("Qs 2c Ah Td 5s").unwrap();

@@ -80,7 +80,7 @@ where
 
     /// Computes pairwise distances between all learned cluster centroids.
     fn metric(&self) -> Metric {
-        tracing::info!(street = %self.street(), phase = super::telemetry::phase::METRIC, "kmeans phase begin");
+        tracing::debug!(street = %self.street(), phase = super::telemetry::phase::METRIC, "kmeans phase begin");
         let mut metric = BTreeMap::new();
         for (i, x) in self.centroids().iter().enumerate() {
             for (j, y) in self.centroids().iter().enumerate() {
@@ -99,7 +99,7 @@ where
 
     /// Builds the transition future hand mapping abstractions to their centroid histograms.
     fn future(&self) -> Future {
-        tracing::info!(street = %self.street(), phase = super::telemetry::phase::FUTURE, "kmeans phase begin");
+        tracing::debug!(street = %self.street(), phase = super::telemetry::phase::FUTURE, "kmeans phase begin");
         self.centroids()
             .iter()
             .copied()
@@ -225,19 +225,19 @@ where
         use super::telemetry::phase;
         use std::time::Instant;
         let tel = super::telemetry::ClusterTelemetry::new(street);
-        tracing::info!(%street, phase = phase::HYDRATE, "kmeans phase begin");
+        tracing::debug!(%street, phase = phase::HYDRATE, "kmeans phase begin");
         let t = Instant::now();
-        let mut layer = Self::build(street, client).await;
+        let mut layer = Box::pin(Self::build(street, client)).await;
         tel.phase(t, phase::HYDRATE);
-        tracing::info!(%street, phase = phase::INIT, "kmeans phase begin");
+        tracing::debug!(%street, phase = phase::INIT, "kmeans phase begin");
         let t = Instant::now();
         **layer.centroids_mut() = layer.init_centroids();
         tel.phase(t, phase::INIT);
-        tracing::info!(%street, phase = phase::BOUND, "kmeans phase begin");
+        tracing::debug!(%street, phase = phase::BOUND, "kmeans phase begin");
         let t = Instant::now();
         *layer.boundings_mut() = layer.init_bounds();
         tel.phase(t, phase::BOUND);
-        tracing::info!(%street, phase = phase::ITERATE, "kmeans phase begin");
+        tracing::debug!(%street, phase = phase::ITERATE, "kmeans phase begin");
         let iterate = Instant::now();
         let total = layer.t();
         let mut iter = layer
@@ -258,10 +258,10 @@ where
             step.frozen()
                 .then_some(step.index())
                 .inspect(|_| tel.early_terminated())
-                .inspect(|i| tracing::info!(%street, iter = i + 1, total, "kmeans freeze"));
+                .inspect(|i| tracing::debug!(%street, iter = i + 1, total, "kmeans freeze"));
         }
         tel.phase(iterate, phase::ITERATE);
-        tracing::info!(%street, phase = phase::LOOKUP, "kmeans phase begin");
+        tracing::debug!(%street, phase = phase::LOOKUP, "kmeans phase begin");
         let t = Instant::now();
         iter.settle();
         drop(iter);
@@ -289,7 +289,7 @@ where
         } else {
             Self {
                 street,
-                metric: Box::new(Metric::from_street(client, street.next()).await),
+                metric: Box::new(Box::pin(Metric::from_street(client, street.next())).await),
                 kmeans: Box::new(std::array::from_fn(|_| Histogram::empty(street.next()))),
                 bounds: Box::default(),
                 points: Lookup::from_street(client, street.next())

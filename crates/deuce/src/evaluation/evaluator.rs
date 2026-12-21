@@ -1,12 +1,12 @@
 use crate::*;
 
 #[cfg(not(feature = "shortdeck"))]
-const WHEEL: u16 = 0b_1000000001111;
+const WHEEL: u16 = 0b1_0000_0000_1111;
 #[cfg(not(feature = "shortdeck"))]
 const LOWEST_STRAIGHT_RANK: Rank = Rank::Five;
 
 #[cfg(feature = "shortdeck")]
-const WHEEL: u16 = 0b_1000011110000;
+const WHEEL: u16 = 0b1_0000_1111_0000;
 #[cfg(feature = "shortdeck")]
 const LOWEST_STRAIGHT_RANK: Rank = Rank::Nine;
 
@@ -51,7 +51,7 @@ impl Evaluator {
     /// Every ranking draws from the whole hand except a flush, whose kickers
     /// have to come from the flush suit — drawing from the whole hand would let
     /// an off-suit card outrank a card that is actually in the flush.
-    fn eligible(&self, value: Ranking) -> u16 {
+    fn eligible(self, value: Ranking) -> u16 {
         value.mask()
             & match value {
                 Ranking::Flush(_) => self.find_suit_of_flush().map_or(0, |suit| u16::from(self.0.of(&suit))),
@@ -67,23 +67,23 @@ impl Evaluator {
         bits
     }
 
-    fn find_1_oak(&self) -> Option<Ranking> {
+    fn find_1_oak(self) -> Option<Ranking> {
         self.find_rank_of_n_oak(1).map(Ranking::HighCard)
     }
 
-    fn find_2_oak(&self) -> Option<Ranking> {
+    fn find_2_oak(self) -> Option<Ranking> {
         self.find_rank_of_n_oak(2).map(Ranking::OnePair) // unreachable
     }
 
-    fn find_3_oak(&self) -> Option<Ranking> {
+    fn find_3_oak(self) -> Option<Ranking> {
         self.find_rank_of_n_oak(3).map(Ranking::ThreeOAK)
     }
 
-    fn find_4_oak(&self) -> Option<Ranking> {
+    fn find_4_oak(self) -> Option<Ranking> {
         self.find_rank_of_n_oak(4).map(Ranking::FourOAK)
     }
 
-    fn find_2_oak_2_oak(&self) -> Option<Ranking> {
+    fn find_2_oak_2_oak(self) -> Option<Ranking> {
         self.find_rank_of_n_oak(2).and_then(|hi| {
             self.find_rank_of_n_oak_skip(2, Some(hi))
                 .map(|lo| Ranking::TwoPair(hi, lo))
@@ -91,18 +91,18 @@ impl Evaluator {
         })
     }
 
-    fn find_3_oak_2_oak(&self) -> Option<Ranking> {
+    fn find_3_oak_2_oak(self) -> Option<Ranking> {
         self.find_rank_of_n_oak(3).and_then(|triple| {
             self.find_rank_of_n_oak_skip(2, Some(triple))
                 .map(|paired| Ranking::FullHouse(triple, paired))
         })
     }
 
-    fn find_straight(&self) -> Option<Ranking> {
-        self.find_rank_of_straight(self.0).map(Ranking::Straight)
+    fn find_straight(self) -> Option<Ranking> {
+        Self::find_rank_of_straight(self.0).map(Ranking::Straight)
     }
 
-    fn find_flush(&self) -> Option<Ranking> {
+    fn find_flush(self) -> Option<Ranking> {
         self.find_suit_of_flush().map(|suit| {
             let bits = u16::from(self.0.of(&suit));
             let rank = Rank::from(bits);
@@ -110,12 +110,12 @@ impl Evaluator {
         })
     }
 
-    fn find_straight_flush(&self) -> Option<Ranking> {
+    fn find_straight_flush(self) -> Option<Ranking> {
         self.find_suit_of_flush()
             .and_then(|suit| self.find_rank_of_straight_flush(suit).map(Ranking::StraightFlush))
     }
 
-    fn find_rank_of_straight(&self, hand: Hand) -> Option<Rank> {
+    fn find_rank_of_straight(hand: Hand) -> Option<Rank> {
         let wheel = WHEEL;
         let ranks = u16::from(hand);
         let mut bits = ranks;
@@ -132,26 +132,26 @@ impl Evaluator {
         }
     }
 
-    fn find_rank_of_straight_flush(&self, suit: Suit) -> Option<Rank> {
+    fn find_rank_of_straight_flush(self, suit: Suit) -> Option<Rank> {
         let hand = self.0.of(&suit);
-        self.find_rank_of_straight(hand)
+        Self::find_rank_of_straight(hand)
     }
 
-    fn find_suit_of_flush(&self) -> Option<Suit> {
+    fn find_suit_of_flush(self) -> Option<Suit> {
         Suit::all()
             .map(u64::from)
             .map(|u| u64::from(self.0) & u)
-            .map(|n| n.count_ones() as u8)
+            .map(u64::count_ones)
             .iter()
             .position(|&n| n >= 5)
-            .map(|i| Suit::from(i as u8))
+            .map(|i| Suit::all()[i])
     }
 
-    fn find_rank_of_n_oak(&self, n: usize) -> Option<Rank> {
+    fn find_rank_of_n_oak(self, n: u32) -> Option<Rank> {
         self.find_rank_of_n_oak_skip(n, None)
     }
 
-    fn find_rank_of_n_oak_skip(&self, n: usize, skip: Option<Rank>) -> Option<Rank> {
+    fn find_rank_of_n_oak_skip(self, n: u32, skip: Option<Rank>) -> Option<Rank> {
         let mut high = u64::from(Rank::Ace) << 4;
         while high > 0 {
             high >>= 4;
@@ -165,7 +165,7 @@ impl Evaluator {
             }
             let mine = u64::from(self.0);
             let mine = high & mine;
-            let mine = mine.count_ones() >= n as u32;
+            let mine = mine.count_ones() >= n;
             if mine {
                 return Some(Rank::lo(high));
             }

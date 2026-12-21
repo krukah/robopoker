@@ -60,11 +60,11 @@ impl ClusterTelemetry {
         self.handles().kmeans_iterations().add(1, self.labels());
         self.handles()
             .kmeans_drift_max()
-            .record(drift.max() as f64, self.labels());
+            .record(f64::from(drift.max()), self.labels());
         drift
             .as_array()
             .iter()
-            .for_each(|&d| self.handles().kmeans_drift_dist().record(d as f64, self.labels()));
+            .for_each(|&d| self.handles().kmeans_drift_dist().record(f64::from(d), self.labels()));
     }
 
     /// Records the per-iter reassignment fraction (fraction of points whose cluster assignment
@@ -82,8 +82,8 @@ impl ClusterTelemetry {
     /// Records one `cluster_size` per cluster. Empty clusters are derivable from the
     /// histogram's `le=0` bucket, so no separate gauge is emitted.
     pub(crate) fn cluster_sizes(&self, sizes: &[u64]) {
-        sizes
-            .iter()
-            .for_each(|&s| self.handles().kmeans_cluster_size().record(s, self.labels()));
+        for &s in sizes {
+            self.handles().kmeans_cluster_size().record(s, self.labels());
+        }
     }
 }

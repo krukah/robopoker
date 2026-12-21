@@ -342,7 +342,6 @@ checksum = "a23eb6b1614318a8071c9b2521f36b424b2c83db5eb3a0fead4a6c0809af6e61"
 name = "arena"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "bouncer",
  "const_format",
  "daybook",
@@ -354,6 +353,7 @@ dependencies = [
  "pokerkit",
  "rand 0.9.1",
  "serde",
+ "thiserror 2.0.17",
  "tokio-postgres",
  "uuid",
 ]
@@ -553,7 +553,6 @@ dependencies = [
 name = "bout"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "async-trait",
  "bouncer",
  "daybook",
@@ -1041,10 +1040,10 @@ dependencies = [
 name = "deuce"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "pokerkit",
  "rand 0.9.1",
  "serde",
+ "thiserror 2.0.17",
  "tokio-postgres",
 ]
 
@@ -2004,13 +2003,13 @@ dependencies = [
 name = "kicker"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "deuce",
  "petgraph",
  "pokerkit",
  "rand 0.9.1",
  "serde",
  "serde_json",
+ "thiserror 2.0.17",
  "tokio-postgres",
  "tracing",
  "uuid",
@@ -2089,7 +2088,6 @@ checksum = "241eaef5fd12c88705a01fc1066c48c4b36e0dd4377dcdc7ec3942cea7a69956"
 name = "litmus"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "async-trait",
  "chrono",
  "deuce",
@@ -2097,19 +2095,20 @@ dependencies = [
  "pokerkit",
  "serde",
  "serde_json",
+ "thiserror 2.0.17",
 ]
 
 [[package]]
 name = "litmus-cli"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "clap",
  "daybook",
  "kicker",
  "litmus",
  "pokerkit",
  "portal",
+ "thiserror 2.0.17",
  "tokio",
  "tracing-subscriber",
 ]
@@ -2203,13 +2202,13 @@ dependencies = [
  "async-trait",
  "futures",
  "kicker",
- "libc",
  "monge",
  "petgraph",
  "pokerkit",
  "rand 0.9.1",
  "rayon",
  "rustc-hash",
+ "rustix",
  "smallvec",
  "vitals",
 ]
@@ -2228,7 +2227,6 @@ dependencies = [
 name = "mechinterp"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "clap",
  "daybook",
  "deuce",
@@ -2342,7 +2340,6 @@ dependencies = [
 name = "nlhe"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "async-trait",
  "const_format",
  "daybook",
@@ -2724,11 +2721,11 @@ dependencies = [
 name = "phh"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "deuce",
  "kicker",
  "pokerkit",
  "rand 0.9.1",
+ "thiserror 2.0.17",
  "toml",
 ]
 
@@ -2736,7 +2733,6 @@ dependencies = [
 name = "phh-cli"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "clap",
  "daybook",
  "deuce",
@@ -2748,6 +2744,7 @@ dependencies = [
  "pokerkit",
  "reqwest",
  "serde_json",
+ "thiserror 2.0.17",
  "tokio",
 ]
 
@@ -2809,7 +2806,6 @@ dependencies = [
  "actix-cors",
  "actix-web",
  "actix-ws",
- "anyhow",
  "arena",
  "async-trait",
  "bouncer",
@@ -2831,6 +2827,7 @@ dependencies = [
  "robopoker-rosetta",
  "serde",
  "serde_json",
+ "thiserror 2.0.17",
  "tokio",
  "tokio-postgres",
  "tracing",
@@ -3358,10 +3355,10 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 name = "scoreboard"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "clap",
  "daybook",
  "serde_json",
+ "thiserror 2.0.17",
  "tokio",
  "vitals",
 ]
@@ -3577,7 +3574,6 @@ dependencies = [
 name = "spar"
 version = "3.0.0"
 dependencies = [
- "anyhow",
  "async-trait",
  "bout",
  "deuce",
@@ -3588,6 +3584,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "thiserror 2.0.17",
  "tracing",
 ]
 
