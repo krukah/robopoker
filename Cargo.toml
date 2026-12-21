@@ -133,63 +133,63 @@ unused_self                        = "deny"
 # Chains over statements: a bool's .then(..), .for_each, .inspect, a lazy default
 # and a unit closure stay expressions; clippy never turns a chain into if/for.
 # keep-sorted start
-filter_map_bool_then               = "allow"
-inspect_for_each                   = "allow"
-let_unit_value                     = "allow"
-needless_for_each                  = "allow"
-obfuscated_if_else                 = "allow"
-option_map_unit_fn                 = "allow"
-unit_arg                           = "allow"
-unnecessary_lazy_evaluations       = "allow"
+filter_map_bool_then         = "allow"
+inspect_for_each             = "allow"
+let_unit_value               = "allow"
+needless_for_each            = "allow"
+obfuscated_if_else           = "allow"
+option_map_unit_fn           = "allow"
+unit_arg                     = "allow"
+unnecessary_lazy_evaluations = "allow"
 # keep-sorted end
 
 # Branches read in the order that means something: `if x.not()` and an else
 # after a return are fine, and arms that coincide today stay separate.
 # keep-sorted start
-if_not_else                        = "allow"
-match_same_arms                    = "allow"
-needless_continue                  = "allow"
-redundant_else                     = "allow"
+if_not_else       = "allow"
+match_same_arms   = "allow"
+needless_continue = "allow"
+redundant_else    = "allow"
 # keep-sorted end
 
 # A lossy `as` is the numeric spelling; try_from(..).unwrap_or is noise, and
 # .expect adds a panic. (Lossless widening is T::from: cast_lossless gates.)
 # Exact float comparison is deliberate.
 # keep-sorted start
-cast_possible_truncation           = "allow"
-cast_possible_wrap                 = "allow"
-cast_precision_loss                = "allow"
-cast_sign_loss                     = "allow"
-float_cmp                          = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap       = "allow"
+cast_precision_loss      = "allow"
+cast_sign_loss           = "allow"
+float_cmp                = "allow"
 # keep-sorted end
 
 # Alignment: padded and grouped literals line up columns.
 # keep-sorted start
-inconsistent_digit_grouping        = "allow"
-unreadable_literal                 = "allow"
-unusual_byte_groupings             = "allow"
-zero_prefixed_literal              = "allow"
+inconsistent_digit_grouping = "allow"
+unreadable_literal          = "allow"
+unusual_byte_groupings      = "allow"
+zero_prefixed_literal       = "allow"
 # keep-sorted end
 
 # Layout and naming the house style chooses.
 # keep-sorted start
-assert_is_empty                    = "allow" # a bare assert!(x.is_empty()) over assert_eq!(x, [])
-enum_glob_use                      = "allow" # glob the vocabulary
-explicit_into_iter_loop            = "allow" # `for x in v.iter()` reads like the chain it could be
-explicit_iter_loop                 = "allow"
-many_single_char_names             = "allow" # math reads a, b, c
-module_inception                   = "allow"
-module_name_repetitions            = "allow" # one type per file names the file after the type
-similar_names                      = "allow" # coupled names share a length (rows, cols)
-suspicious_arithmetic_impl         = "allow" # an Add for a vector space may subtract
-toplevel_ref_arg                   = "allow"
-wildcard_imports                   = "allow" # glob the vocabulary
+assert_is_empty            = "allow" # a bare assert!(x.is_empty()) over assert_eq!(x, [])
+enum_glob_use              = "allow" # glob the vocabulary
+explicit_into_iter_loop    = "allow" # `for x in v.iter()` reads like the chain it could be
+explicit_iter_loop         = "allow"
+many_single_char_names     = "allow" # math reads a, b, c
+module_inception           = "allow"
+module_name_repetitions    = "allow" # one type per file names the file after the type
+similar_names              = "allow" # coupled names share a length (rows, cols)
+suspicious_arithmetic_impl = "allow" # an Add for a vector space may subtract
+toplevel_ref_arg           = "allow"
+wildcard_imports           = "allow" # glob the vocabulary
 # keep-sorted end
 
 # Docs: a /// is capped at five lines, so no # Errors / # Panics sections.
 # keep-sorted start
-missing_errors_doc                 = "allow"
-missing_panics_doc                 = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
 # keep-sorted end
 
 [workspace.lints.rustdoc]
