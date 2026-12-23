@@ -94,6 +94,7 @@ impl ParseState {
             Self::real(above) / Self::real(denom)
         }
     }
+
     /// Advance through a slumbot action string prefix.
     fn advance(&mut self, actions: &str) {
         let mut rest = actions;
@@ -124,6 +125,7 @@ impl ParseState {
             }
         }
     }
+
     /// Parse a single Slumbot action token.
     fn parse_one(&mut self, token: &str, game: &Game) -> Result<(Action, usize), SparError> {
         let Some(&head) = token.as_bytes().first() else {

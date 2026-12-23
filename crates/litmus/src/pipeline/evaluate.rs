@@ -75,25 +75,20 @@ impl Evaluate {
             detail,
             observed,
         };
-
         let Some(hand_ref) = case.hand() else {
             return outcome(Status::Error, "single/exists kind requires `hand` field".into(), vec![]);
         };
-
         let prob = match Evaluate::lookup_prob(ops, catalog, hand_ref, case.history(), case.edge()).await {
             Ok(p) => p,
             Err(e) => return outcome(Status::Error, format!("{e}"), vec![]),
         };
-
         let observed = vec![(hand_ref.to_string(), prob)];
         let Some(prob) = prob else {
             return outcome(Status::Skip, "no policy (state unvisited / empty blueprint)".into(), observed);
         };
-
         let expect = Evaluate::merged_expect(catalog, case);
         let max = expect.acceptable_max();
         let min = expect.acceptable_min();
-
         if let Some(m) = max
             && prob > m
         {
@@ -112,7 +107,6 @@ impl Evaluate {
                 observed,
             );
         }
-
         let bound = match (max, min) {
             (Some(mx), Some(mn)) => format!("in [{}, {}]", Evaluate::fmt_pct(Some(mn)), Evaluate::fmt_pct(Some(mx))),
             (Some(mx), None) => format!("≤{}", Evaluate::fmt_pct(Some(mx))),
@@ -132,14 +126,12 @@ impl Evaluate {
             detail,
             observed,
         };
-
         let Some(hands) = case.hands() else {
             return mk(Status::Error, "pair_diff requires `hands` (length 2)".into(), vec![]);
         };
         if hands.len() != 2 {
             return mk(Status::Error, format!("pair_diff requires exactly 2 hands, got {}", hands.len()), vec![]);
         }
-
         let mut observed = Vec::with_capacity(2);
         for h in hands {
             let prob = match Evaluate::lookup_prob(ops, catalog, h, case.history(), case.edge()).await {
@@ -148,7 +140,6 @@ impl Evaluate {
             };
             observed.push((h.clone(), prob));
         }
-
         let missing = observed
             .iter()
             .filter(|(_, p)| p.is_none())
@@ -157,7 +148,6 @@ impl Evaluate {
         if !missing.is_empty() {
             return mk(Status::Skip, format!("missing data: {}", missing.join(", ")), observed);
         }
-
         let a = observed[0].1.unwrap();
         let b = observed[1].1.unwrap();
         let diff = (a - b).abs();
@@ -165,7 +155,6 @@ impl Evaluate {
         let Some(bound) = expect.max_abs_diff() else {
             return mk(Status::Error, "pair_diff missing max_abs_diff".into(), observed);
         };
-
         let obs_str = format!(
             "{}={}  {}={}",
             observed[0].0,
@@ -197,7 +186,6 @@ impl Evaluate {
             detail,
             observed,
         };
-
         // Either N hands at one history, or one hand across N histories.
         // Tuple shape: (display_label, hand_ref, history_ref).
         let points: Vec<(String, String, String)> = match (case.hands(), case.histories(), case.hand()) {
@@ -217,7 +205,6 @@ impl Evaluate {
                 );
             }
         };
-
         let mut observed = Vec::with_capacity(points.len());
         for (label, hand_ref, history_ref) in &points {
             let prob = match Evaluate::lookup_prob(ops, catalog, hand_ref, history_ref, case.edge()).await {
@@ -226,7 +213,6 @@ impl Evaluate {
             };
             observed.push((label.clone(), prob));
         }
-
         let missing = observed
             .iter()
             .filter(|(_, p)| p.is_none())
@@ -235,7 +221,6 @@ impl Evaluate {
         if !missing.is_empty() {
             return mk(Status::Skip, format!("missing data: {}", missing.join(", ")), observed);
         }
-
         let probs = observed.iter().map(|(_, p)| p.unwrap()).collect::<Vec<f32>>();
         let expect = Evaluate::merged_expect(catalog, case);
         let direction = expect.direction().unwrap_or(Direction::Increasing);
@@ -248,7 +233,6 @@ impl Evaluate {
             Direction::Increasing => "increasing",
             Direction::Decreasing => "decreasing",
         };
-
         let obs_str = observed
             .iter()
             .map(|(l, p)| format!("{l}={}", Evaluate::fmt_pct(*p)))

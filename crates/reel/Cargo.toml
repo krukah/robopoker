@@ -9,6 +9,15 @@ description  = "Frame-function reel: one tree geometry, two orientations, many f
 license      = "MIT"
 repository   = "https://github.com/krukah/robopoker"
 
+[lib]
+test    = false
+doctest = false
+
+[[bin]]
+name = "reel"
+path = "src/main.rs"
+test = false
+
 [features]
 default = ["kuhn"]
 kuhn    = ["dep:kuhn"]

@@ -29,26 +29,32 @@ impl Action {
     pub fn is_choice(&self) -> bool {
         !self.is_chance()
     }
+
     /// True if this is a card deal (chance node).
     pub fn is_chance(&self) -> bool {
         matches!(self, Action::Draw(_))
     }
+
     /// True if this is a raise or shove (aggressive action).
     pub fn is_aggro(&self) -> bool {
         matches!(self, Action::Raise(_) | Action::Shove(_))
     }
+
     /// True if this is an all-in bet.
     pub fn is_shove(&self) -> bool {
         matches!(self, Action::Shove(_))
     }
+
     /// True if this is a raise (not all-in).
     pub fn is_raise(&self) -> bool {
         matches!(self, Action::Raise(_))
     }
+
     /// True if this is a blind post.
     pub fn is_blind(&self) -> bool {
         matches!(self, Action::Blind(_))
     }
+
     /// True if this is a fold or check (no chips added).
     pub fn is_passive(&self) -> bool {
         matches!(self, Action::Fold | Action::Check)
@@ -60,6 +66,7 @@ impl Action {
     pub fn hand(self) -> Option<Hand> {
         if let Action::Draw(hand) = self { Some(hand) } else { None }
     }
+
     /// Extracts the chip amount from betting actions.
     pub fn amount(&self) -> Option<Chips> {
         match *self {
@@ -69,6 +76,7 @@ impl Action {
             _ => None,
         }
     }
+
     /// Compact symbol for path serialization (e.g., "C100", "R50").
     pub fn symbol(&self) -> String {
         match self {
@@ -166,6 +174,7 @@ impl From<Action> for u32 {
         }
     }
 }
+
 impl TryFrom<&str> for Action {
     type Error = NotationError;
 
@@ -203,6 +212,7 @@ impl TryFrom<&str> for Action {
         }
     }
 }
+
 impl serde::Serialize for Action {
     fn serialize<S>(&self, s: S) -> Result<S::Ok, S::Error>
     where
@@ -211,6 +221,7 @@ impl serde::Serialize for Action {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Action {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where
@@ -238,21 +249,3 @@ impl std::fmt::Display for Action {
 // SQL codec via the packed i32 representation.
 #[cfg(feature = "sql")]
 pokerkit::codec!(Action as i32, |a: &Action| u32::from(*a).cast_signed(), |v: i32| Action::from(v.cast_unsigned()));
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bijective_u32() {
-        for action in [
-            Action::Raise(1),
-            Action::Blind(2),
-            Action::Call(32767),
-            Action::Shove(1738),
-            Action::Draw(Hand::try_from("2c Th As").unwrap()),
-        ] {
-            assert_eq!(action, Action::from(u32::from(action)));
-        }
-    }
-}

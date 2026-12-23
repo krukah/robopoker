@@ -23,6 +23,7 @@ impl Street {
     pub const fn all() -> [Self; 4] {
         [Self::Pref, Self::Flop, Self::Turn, Self::Rive]
     }
+
     /// Single-character abbreviation for serialization.
     pub const fn symbol(&self) -> &'static str {
         match self {
@@ -32,6 +33,7 @@ impl Street {
             Self::Rive => "R",
         }
     }
+
     /// Human-readable name.
     pub const fn label(&self) -> &'static str {
         match self {
@@ -41,6 +43,7 @@ impl Street {
             Self::Rive => "River",
         }
     }
+
     /// The following street. Panics on river.
     #[must_use]
     pub const fn next(&self) -> Self {
@@ -51,6 +54,7 @@ impl Street {
             Self::Rive => panic!("terminal"),
         }
     }
+
     /// The preceding street. Panics on preflop.
     #[must_use]
     pub const fn prev(&self) -> Self {
@@ -61,6 +65,7 @@ impl Street {
             Self::Rive => Self::Turn,
         }
     }
+
     /// Number of k-means clusters for this street's abstraction.
     pub const fn k(&self) -> usize {
         match self {
@@ -70,6 +75,7 @@ impl Street {
             Self::Rive => 0,
         }
     }
+
     /// Total cards visible to a player (hole + board).
     pub const fn n_observed(&self) -> usize {
         match self {
@@ -79,6 +85,7 @@ impl Street {
             Self::Rive => 7,
         }
     }
+
     /// Number of community board cards visible at this street.
     pub const fn n_board(&self) -> usize {
         match self {
@@ -88,6 +95,7 @@ impl Street {
             Self::Rive => 5,
         }
     }
+
     /// Cards revealed when transitioning to this street.
     pub const fn n_revealed(&self) -> usize {
         match self {
@@ -96,6 +104,7 @@ impl Street {
             Self::Turn | Self::Rive => 1,
         }
     }
+
     /// Number of abstract buckets used for this street.
     pub const fn n_abstractions(&self) -> usize {
         match self {
@@ -116,6 +125,7 @@ impl Street {
             Self::Rive => panic!("terminal"),
         }
     }
+
     /// Strategically-distinct situations after suit isomorphism.
     pub const fn n_isomorphisms(&self) -> usize {
         match self {
@@ -125,6 +135,7 @@ impl Street {
             Self::Rive => 0_123_156_254,
         }
     }
+
     /// Total (hole, board) combinations without suit reduction.
     pub const fn n_observations(&self) -> usize {
         match self {
@@ -247,6 +258,7 @@ impl serde::Serialize for Street {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Street {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where

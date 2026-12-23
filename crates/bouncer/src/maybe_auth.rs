@@ -17,6 +17,7 @@ impl MaybeAuth {
         self.0.as_ref().map(super::claims::Claims::user)
     }
 }
+
 impl FromRequest for MaybeAuth {
     type Error = actix_web::Error;
     type Future = Pin<Box<dyn Future<Output = Result<Self, Self::Error>>>>;

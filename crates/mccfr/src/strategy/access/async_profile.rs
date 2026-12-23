@@ -16,13 +16,16 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
     fn temperature(&self) -> Entropy {
         SamplingHyperParams::get().temperature()
     }
+
     fn smoothing(&self) -> Energy {
         SamplingHyperParams::get().smoothing()
     }
+
     /// Exploration floor.
     fn curiosity(&self) -> Probability {
         SamplingHyperParams::get().curiosity()
     }
+
     /// Current iteration strategy via regret matching.
     async fn policy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy>;
     /// Exploration-adjusted sampling distribution.
@@ -50,6 +53,7 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
             });
         cf / sm
     }
+
     /// Recursive DFS accumulating reach during descent. Fetches policy (+ sample
     /// if non-walker) once per internal node, then `.density(edge)` per child.
     async fn recursed_value(
@@ -74,6 +78,7 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
         }
         total
     }
+
     /// Fused regret + EV per infoset: one `ancestor_reach` and one policy fetch
     /// per root, then `recursed_value` per edge — no second tree traversal.
     async fn dfs(&self, infoset: &InfoSet<Self::F>) -> (Over<EdgeOf<Self>, Regret>, Utility) {
@@ -98,6 +103,7 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
         }
         (regrets.into_iter().collect(), payoff)
     }
+
     /// Policy-weighted expected utility at this node.
     async fn expected_value(&self, root: &Node<'_, Self::F>) -> Utility {
         debug_assert_eq!(self.traverser(), root.game().turn());
@@ -109,6 +115,7 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
         }
         reach * total
     }
+
     /// Counterfactual value of taking an action at a node.
     async fn cfactual_value(&self, root: &Node<'_, Self::F>, edge: &EdgeOf<Self>) -> Utility {
         debug_assert_eq!(self.traverser(), root.game().turn());
@@ -116,14 +123,17 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
         let child = root.step(edge).expect("edge belongs to outgoing branches");
         reach * self.recursed_value(root, &child, 1.0, 1.0).await
     }
+
     /// Expected value of an information set under current strategy.
     async fn infoset_value(&self, infoset: &InfoSet<Self::F>) -> Utility {
         self.dfs(infoset).await.1
     }
+
     /// Regret gains for all edges in an information set.
     async fn regret_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Regret> {
         self.dfs(infoset).await.0
     }
+
     async fn policy_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Policy> {
         self.policy(&infoset.info()).await
     }

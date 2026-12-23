@@ -61,6 +61,7 @@ impl<const K: usize> Drift<K> {
 impl<const K: usize> IntoIterator for Drift<K> {
     type Item = Energy;
     type IntoIter = std::array::IntoIter<Energy, K>;
+
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()
     }
@@ -69,6 +70,7 @@ impl<const K: usize> IntoIterator for Drift<K> {
 impl<'drift, const K: usize> IntoIterator for &'drift Drift<K> {
     type Item = &'drift Energy;
     type IntoIter = std::slice::Iter<'drift, Energy>;
+
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter()
     }

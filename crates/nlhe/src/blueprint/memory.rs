@@ -23,6 +23,7 @@ impl Memory {
     pub fn data(&self) -> &[(Edge, Probability, Utility, Utility, u32)] {
         &self.data
     }
+
     /// Weight for edge, defaulting to `Edge::policy().0`.
     pub fn weight(&self, edge: &Edge) -> Probability {
         self.data()
@@ -30,6 +31,7 @@ impl Memory {
             .find(|(e, _, _, _, _)| e == edge)
             .map_or_else(|| edge.policy().0, |(_, w, _, _, _)| *w)
     }
+
     /// Regret for edge, defaulting to `Edge::regret().1` — which preserves the
     /// fold bias.
     pub fn regret(&self, edge: &Edge) -> Utility {
@@ -38,6 +40,7 @@ impl Memory {
             .find(|(e, _, _, _, _)| e == edge)
             .map_or_else(|| edge.regret().1, |(_, _, r, _, _)| *r)
     }
+
     /// EV for edge, defaulting to 0.0.
     pub fn payoff(&self, edge: &Edge) -> Utility {
         self.data()
@@ -46,6 +49,7 @@ impl Memory {
             .map(|(_, _, _, v, _)| *v)
             .unwrap_or_default()
     }
+
     /// Visits for edge, defaulting to 0.
     pub fn visits(&self, edge: &Edge) -> u32 {
         self.data()

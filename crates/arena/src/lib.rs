@@ -14,6 +14,9 @@ mod correction;
 mod metrics;
 mod replay;
 mod repository;
+
+#[cfg(test)]
+mod tests;
 pub use aivat::*;
 pub use arena_error::*;
 pub use correction::*;

@@ -17,6 +17,7 @@ pub struct Recap {
     street: Street,
     actions: Vec<(Street, Action)>,
 }
+
 impl Recap {
     #[expect(clippy::too_many_arguments, reason = "memberwise constructor: one argument per private field")]
     pub fn new(

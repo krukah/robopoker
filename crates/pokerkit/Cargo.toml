@@ -10,6 +10,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "types", "constants"]
 categories   = ["game-development"]
 
+[lib]
+doctest = false
+
 [features]
 default = []
 server  = ["tracing", "tokio"]

@@ -4,6 +4,9 @@ mod memories;
 mod reservoir;
 mod sample;
 
+#[cfg(test)]
+mod tests;
+
 pub use memories::*;
 pub use reservoir::*;
 pub use sample::*;

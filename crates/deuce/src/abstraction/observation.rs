@@ -24,6 +24,7 @@ impl Observation {
             .map(|reveal| Hand::add(*self.public(), reveal))
             .map(|public| Self::from((*self.pocket(), public)))
     }
+
     /// Exact equity against the uniform distribution of opponent hands: the
     /// fraction of all villain holdings we beat, ties counted half. River only.
     pub fn equity(self) -> Probability {
@@ -41,10 +42,12 @@ impl Observation {
             });
         Probability::from(won) / Probability::from(sum)
     }
+
     /// Monte Carlo equity estimation (not yet implemented).
     pub fn simulate(&self, _: usize) -> Probability {
         todo!("run out some number of simulations and take equity as average")
     }
+
     /// Equity of `self` vs a specific villain pocket on the shared board:
     /// `trials` Monte Carlo runouts to the river, wins (ties = 0.5) over
     /// trials. On the river the comparison is exact and `trials` is ignored.
@@ -78,18 +81,22 @@ impl Observation {
             .sum::<Probability>();
         total / trials as Probability
     }
+
     /// Infers the street from total observed cards.
     pub fn street(&self) -> Street {
         Street::from(self.public().size() + self.pocket().size())
     }
+
     /// The player's hole cards.
     pub fn pocket(&self) -> &Hand {
         &self.pocket
     }
+
     /// The community board cards.
     pub fn public(&self) -> &Hand {
         &self.public
     }
+
     /// All possible opponent observations: same board, hole cards drawn from
     /// what hero cannot see. Equal implicit weight each, so this is the
     /// uniform prior over villain holdings — C(45, 2) = 990 on the river.
@@ -101,6 +108,7 @@ impl Observation {
     /// String separator between hole and board in display format.
     pub const SEPARATOR: &'static str = "~";
 }
+
 /// i64 isomorphism: packs all cards in order from the LSBs up. Interchangeable
 /// with u64, and what the database stores.
 impl From<Observation> for i64 {
@@ -239,6 +247,7 @@ impl serde::Serialize for Observation {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Observation {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where
@@ -246,26 +255,5 @@ impl<'de> serde::Deserialize<'de> for Observation {
     {
         let s: String = serde::Deserialize::deserialize(d)?;
         Self::try_from(s.as_str()).map_err(serde::de::Error::custom)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bijective_i64() {
-        let random = Observation::random();
-        assert_eq!(random, Observation::from(i64::from(random)));
-    }
-
-    /// Counts assume the full 52-card deck.
-    #[cfg(not(feature = "shortdeck"))]
-    #[test]
-    fn opponents_count() {
-        assert_eq!(Observation::from(Street::Rive).opponents().count(), 0990); // C(45, 2)
-        assert_eq!(Observation::from(Street::Turn).opponents().count(), 1035); // C(46, 2)
-        assert_eq!(Observation::from(Street::Flop).opponents().count(), 1081); // C(47, 2)
-        assert_eq!(Observation::from(Street::Pref).opponents().count(), 1225); // C(50, 2)
     }
 }

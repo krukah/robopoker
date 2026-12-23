@@ -18,6 +18,7 @@ impl Aivat {
     pub fn new(client: Arc<Client>) -> Self {
         Self(client)
     }
+
     /// Compute AIVAT-adjusted value for a single hand from one player's perspective.
     pub async fn evaluate(
         &self,
@@ -38,6 +39,7 @@ impl Aivat {
             chance_corrections: chance,
         })
     }
+
     /// Compute AIVAT delta from a batch of results and a precomputed summary.
     pub fn summarize(summary: &Summary, results: &[AivatResult]) -> AivatDelta {
         let series = results.iter().map(AivatResult::adjusted).collect::<Vec<Utility>>();
@@ -56,6 +58,7 @@ impl Aivat {
             pvalue: if stderr > 0.0 { 2.0 * Numeric::erf(-mean.abs() / stderr) } else { 1.0 },
         }
     }
+
     /// Compute corrections at hero actions, villain actions, and chance nodes.
     async fn corrections(
         &self,
@@ -134,6 +137,7 @@ impl Aivat {
         }
         Ok((hero_total, villain_total, chance_total))
     }
+
     /// Chance-node correction using SQL CTE for batch computation.
     ///
     /// Enumerates all possible deals, maps each to an abstraction bucket via
@@ -180,6 +184,7 @@ impl Aivat {
         let delta = Correction::chance_correction(avg, obs);
         Ok(Some(if hero_acts_next { delta } else { -delta }))
     }
+
     /// Look up blueprint strategy at a decision point and compute the action correction.
     async fn action_node_correction(
         &self,

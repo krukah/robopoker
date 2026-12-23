@@ -11,6 +11,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "benchmark", "harness"]
 categories   = ["game-development"]
 
+[lib]
+doctest = false
+
 [dependencies]
 pokerkit       = { workspace = true }
 deuce          = { workspace = true }

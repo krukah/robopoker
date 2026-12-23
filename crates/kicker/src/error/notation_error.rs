@@ -25,6 +25,7 @@ impl NotationError {
             input: input.to_string(),
         }
     }
+
     /// The numeric `notation` component failed to parse.
     pub fn number(notation: Notation) -> impl FnOnce(std::num::ParseIntError) -> Self {
         move |source| Self::Number { notation, source }

@@ -10,6 +10,9 @@ mod table;
 mod toml_key;
 mod toml_shape;
 
+#[cfg(test)]
+mod tests;
+
 pub use bridge::*;
 pub use node::*;
 pub use outcome::*;

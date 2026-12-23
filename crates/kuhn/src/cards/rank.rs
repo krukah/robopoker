@@ -5,6 +5,7 @@ pub enum Rank {
     Q,
     K,
 }
+
 impl std::fmt::Display for Rank {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{self:?}")

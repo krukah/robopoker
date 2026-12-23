@@ -51,6 +51,7 @@ impl ObservationIterator {
     pub fn combinations(&self) -> usize {
         self.outer().combinations() * self.inner().combinations()
     }
+
     /// The street being enumerated.
     pub fn street(&self) -> Street {
         self.street
@@ -101,43 +102,5 @@ impl ObservationIterator {
                     .map(|public| Observation::from((pocket, public)))
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[ignore = "slow: exhaustive iteration"]
-    fn n_pref() {
-        let street = Street::Pref;
-        let iter = ObservationIterator::from(street);
-        assert_eq!(iter.combinations(), street.n_observations());
-        assert_eq!(iter.combinations(), iter.count());
-    }
-    #[test]
-    #[ignore = "slow: exhaustive iteration"]
-    fn n_flop() {
-        let street = Street::Flop;
-        let iter = ObservationIterator::from(street);
-        assert_eq!(iter.combinations(), street.n_observations());
-        assert_eq!(iter.combinations(), iter.count());
-    }
-    #[test]
-    #[ignore = "slow: exhaustive iteration"]
-    fn n_turn() {
-        let street = Street::Turn;
-        let iter = ObservationIterator::from(street);
-        assert_eq!(iter.combinations(), street.n_observations());
-        assert_eq!(iter.combinations(), iter.count());
-    }
-    #[test]
-    #[ignore = "slow: exhaustive iteration"]
-    fn n_rive() {
-        let street = Street::Rive;
-        let iter = ObservationIterator::from(street);
-        assert_eq!(iter.combinations(), street.n_observations());
-        assert_eq!(iter.combinations(), iter.count());
     }
 }

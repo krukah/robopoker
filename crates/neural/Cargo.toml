@@ -33,3 +33,4 @@ workspace = true
 
 [lib]
 name = "neural"
+doctest = false

@@ -11,6 +11,12 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "phh", "hand-history", "pluribus", "evaluation"]
 categories   = ["game-development", "parser-implementations"]
 
+[lib]
+doctest = false
+
+[features]
+fixtures = [] # test constructors, for suites in other crates
+
 [dependencies]
 pokerkit  = { workspace = true }
 deuce     = { workspace = true }

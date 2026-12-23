@@ -10,6 +10,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["optimal-transport", "sinkhorn", "emd", "wasserstein"]
 categories   = ["algorithms", "mathematics"]
 
+[lib]
+test    = false
+doctest = false
+
 [dependencies]
 
 [lints]

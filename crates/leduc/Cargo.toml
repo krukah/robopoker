@@ -11,6 +11,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["leduc", "cfr", "game-theory", "poker", "solver"]
 categories   = ["algorithms", "mathematics", "game-development"]
 
+[lib]
+doctest = false
+
 [dependencies]
 pokerkit = { workspace = true }
 mccfr    = { workspace = true }

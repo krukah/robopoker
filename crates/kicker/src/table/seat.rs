@@ -35,22 +35,27 @@ impl Seat {
     pub fn stack(&self) -> Chips {
         self.stack
     }
+
     /// Chips committed this street.
     pub fn stake(&self) -> Chips {
         self.stake
     }
+
     /// Current betting status.
     pub fn state(&self) -> State {
         self.state
     }
+
     /// Total chips committed this hand.
     pub fn spent(&self) -> Chips {
         self.spent
     }
+
     /// Hole cards (private information).
     pub fn cards(&self) -> Hole {
         self.cards
     }
+
     /// Adds winnings to stack.
     pub fn win(&mut self, win: Chips) {
         *self = Self {
@@ -58,6 +63,7 @@ impl Seat {
             ..*self
         };
     }
+
     /// Commits chips from stack to pot.
     pub fn bet(&mut self, bet: Chips) {
         *self = Self {

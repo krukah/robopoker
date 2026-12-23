@@ -31,10 +31,12 @@ where
     pub fn new(members: BTreeMap<Y, World>, weights: [Probability; W]) -> Self {
         Self { members, weights }
     }
+
     /// Which world does this secret belong to?
     pub fn world(&self, secret: &Y) -> Option<World> {
         self.members().get(secret).copied()
     }
+
     /// Does this secret belong to the target world?
     ///
     /// Returns false if the secret is unclassified...but... Returns true if the belief has no
@@ -42,6 +44,7 @@ where
     pub fn remember(&self, secret: &Y, world: World) -> bool {
         self.members().is_empty() || self.world(secret).is_some_and(|w| w == world)
     }
+
     /// Per-world weight array for `SubProfile` construction.
     pub fn weights(&self) -> [Probability; W] {
         self.weights

@@ -10,6 +10,7 @@ use mccfr::*;
 /// `Payoffs::uniform(...)` explicitly.
 pub trait DepthSampler<const D: usize>: Encoding {
     type Blueprint: Profile<F = Self::F>;
+
     fn blueprint(&self) -> &Self::Blueprint;
     /// Frontier EV matrix given the authoritative walk that led here.
     ///

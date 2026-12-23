@@ -137,110 +137,106 @@ where
     }
 }
 
-#[cfg(test)]
-mod verify {
-    use super::*;
-
-    #[test]
-    #[ignore = "flaky: stochastic kmeans"]
-    /// RMS should be non-increasing across Elkan iterations (modulo empty-cluster heal).
-    fn elkan_rms_decreases() {
-        let mut km = TestLayer::default();
-        let mut rms = vec![km.rms()];
-        for _ in 0..km.t() {
-            km.step();
-            rms.push(km.rms());
-        }
-        for window in rms.windows(2) {
-            assert!(window[0] >= window[1], "RMS increasing: {} -> {}", window[0], window[1]);
-        }
-    }
-
-    #[test]
-    #[ignore = "flaky: stochastic kmeans"]
-    /// RMS should be roughly converged after `t()` iterations.
-    fn elkan_rms_converges() {
-        let mut km = TestLayer::default();
-        for _ in 0..km.t() {
-            km.step();
-        }
-        let r1 = km.rms();
+// lint:allow(test-ignore) random k-means, not a gate
+#[test]
+#[ignore = "flaky: stochastic kmeans"]
+/// RMS should be non-increasing across Elkan iterations (modulo empty-cluster heal).
+fn elkan_rms_decreases() {
+    let mut km = TestLayer::default();
+    let mut rms = vec![km.rms()];
+    for _ in 0..km.t() {
         km.step();
-        let r2 = km.rms();
-        assert!((r1 - r2).abs() <= 0.01, "RMS is unlikely large: {r1} -> {r2}");
+        rms.push(km.rms());
     }
-
-    #[test]
-    /// After the last step, the bounds-pruned assignment lands every point on a nearest centroid.
-    fn elkan_assign_matches_neighbor() {
-        let mut km = TestLayer::default();
-        let mut bounds = km.boundings().clone();
-        for _ in 0..km.t() {
-            *km.centroids_mut() = Elkan::step_elkan(&km, &mut bounds).0;
-        }
-        km.assign(&mut bounds);
-        bounds
-            .iter()
-            .enumerate()
-            .for_each(|(i, b)| assert_eq!(km.distance(km.centroid(b.j()), km.point(i)), km.neighbor(i).1));
+    for window in rms.windows(2) {
+        assert!(window[0] >= window[1], "RMS increasing: {} -> {}", window[0], window[1]);
     }
+}
 
-    #[test]
-    /// Hamerly's pruned assignment also lands every point on a nearest centroid.
-    fn hamerly_assign_matches_neighbor() {
-        let mut km = TestLayer::default().recast::<Hamerly<K>>();
-        let mut bounds = *km.boundings();
-        for _ in 0..km.t() {
-            *km.centroids_mut() = Elkan::step_elkan(&km, &mut bounds).0;
-        }
-        km.assign(&mut bounds);
-        bounds
-            .iter()
-            .enumerate()
-            .for_each(|(i, b)| assert_eq!(km.distance(km.centroid(b.j()), km.point(i)), km.neighbor(i).1));
+// lint:allow(test-ignore) random k-means, not a gate
+#[test]
+#[ignore = "flaky: stochastic kmeans"]
+/// RMS should be roughly converged after `t()` iterations.
+fn elkan_rms_converges() {
+    let mut km = TestLayer::default();
+    for _ in 0..km.t() {
+        km.step();
     }
+    let r1 = km.rms();
+    km.step();
+    let r2 = km.rms();
+    assert!((r1 - r2).abs() <= 0.01, "RMS is unlikely large: {r1} -> {r2}");
+}
 
-    #[test]
-    /// Both bounds schemes prune only what cannot change, so they walk the same centroids.
-    fn hamerly_elkan_equivalence() {
-        let mut elkan = TestLayer::default();
-        let mut hamerly = elkan.recast::<Hamerly<K>>();
-        let mut e = elkan.boundings().clone();
-        let mut h = *hamerly.boundings();
-        for _ in 0..elkan.t() {
-            *elkan.centroids_mut() = Elkan::step_elkan(&elkan, &mut e).0;
-            *hamerly.centroids_mut() = Elkan::step_elkan(&hamerly, &mut h).0;
-            assert_eq!(elkan.centroids(), hamerly.centroids());
-        }
+#[test]
+/// After the last step, the bounds-pruned assignment lands every point on a nearest centroid.
+fn elkan_assign_matches_neighbor() {
+    let mut km = TestLayer::default();
+    let mut bounds = km.boundings().clone();
+    for _ in 0..km.t() {
+        *km.centroids_mut() = Elkan::step_elkan(&km, &mut bounds).0;
     }
+    km.assign(&mut bounds);
+    bounds
+        .iter()
+        .enumerate()
+        .for_each(|(i, b)| assert_eq!(km.distance(km.centroid(b.j()), km.point(i)), km.neighbor(i).1));
+}
 
-    #[test]
-    /// A `Kmeans` run hands the layer its bounds back, settled on nearest centroids.
-    fn kmeans_returns_settled_bounds() {
-        let mut layer = Layer::<K, N, Hamerly<K>>::random();
-        **layer.centroids_mut() = layer.init_centroids();
-        *layer.boundings_mut() = layer.init_bounds();
-        let mut iter = layer.kmeans().with_bound(4);
-        iter.by_ref().count();
-        iter.settle();
-        drop(iter);
-        (0..N).for_each(|i| {
-            assert_eq!(layer.distance(layer.centroid(layer.bound(i).j()), layer.point(i)), layer.neighbor(i).1);
-        });
+#[test]
+/// Hamerly's pruned assignment also lands every point on a nearest centroid.
+fn hamerly_assign_matches_neighbor() {
+    let mut km = TestLayer::default().recast::<Hamerly<K>>();
+    let mut bounds = *km.boundings();
+    for _ in 0..km.t() {
+        *km.centroids_mut() = Elkan::step_elkan(&km, &mut bounds).0;
     }
+    km.assign(&mut bounds);
+    bounds
+        .iter()
+        .enumerate()
+        .for_each(|(i, b)| assert_eq!(km.distance(km.centroid(b.j()), km.point(i)), km.neighbor(i).1));
+}
 
-    #[test]
-    #[ignore = "slow: full naive comparison"]
-    /// Elkan must be bit-identical to naive k-means at every iteration.
-    fn elkan_naive_equivalence() {
-        let km = TestLayer::default();
-        let mut elkan = km.clone();
-        let mut naive = km.clone();
-        for _ in 0..km.t() {
-            elkan.step();
-            naive.naive();
-            assert_eq!(elkan.rms(), naive.rms());
-            assert_eq!(elkan.centroids(), naive.centroids());
-        }
+#[test]
+/// Both bounds schemes prune only what cannot change, so they walk the same centroids.
+fn hamerly_elkan_equivalence() {
+    let mut elkan = TestLayer::default();
+    let mut hamerly = elkan.recast::<Hamerly<K>>();
+    let mut e = elkan.boundings().clone();
+    let mut h = *hamerly.boundings();
+    for _ in 0..elkan.t() {
+        *elkan.centroids_mut() = Elkan::step_elkan(&elkan, &mut e).0;
+        *hamerly.centroids_mut() = Elkan::step_elkan(&hamerly, &mut h).0;
+        assert_eq!(elkan.centroids(), hamerly.centroids());
+    }
+}
+
+#[test]
+/// A `Kmeans` run hands the layer its bounds back, settled on nearest centroids.
+fn kmeans_returns_settled_bounds() {
+    let mut layer = Layer::<K, N, Hamerly<K>>::random();
+    **layer.centroids_mut() = layer.init_centroids();
+    *layer.boundings_mut() = layer.init_bounds();
+    let mut iter = layer.kmeans().with_bound(4);
+    iter.by_ref().count();
+    iter.settle();
+    drop(iter);
+    (0..N).for_each(|i| {
+        assert_eq!(layer.distance(layer.centroid(layer.bound(i).j()), layer.point(i)), layer.neighbor(i).1);
+    });
+}
+
+#[test]
+/// Elkan must be bit-identical to naive k-means at every iteration.
+fn elkan_naive_equivalence() {
+    let km = TestLayer::default();
+    let mut elkan = km.clone();
+    let mut naive = km.clone();
+    for _ in 0..km.t() {
+        elkan.step();
+        naive.naive();
+        assert_eq!(elkan.rms(), naive.rms());
+        assert_eq!(elkan.centroids(), naive.centroids());
     }
 }

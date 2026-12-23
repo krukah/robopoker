@@ -21,6 +21,7 @@ impl Suit {
     pub const fn all() -> [Suit; 4] {
         [Suit::C, Suit::D, Suit::H, Suit::S]
     }
+
     /// Unicode suit symbol for display.
     pub fn ascii(&self) -> char {
         match self {
@@ -44,6 +45,7 @@ impl From<u8> for Suit {
         }
     }
 }
+
 impl From<Suit> for u8 {
     fn from(s: Suit) -> u8 {
         s as u8
@@ -85,24 +87,5 @@ impl std::fmt::Display for Suit {
             Suit::H => write!(f, "h"),
             Suit::S => write!(f, "s"),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bijective_u8() {
-        let suit = Suit::D;
-        assert_eq!(suit, Suit::from(u8::from(suit)));
-    }
-
-    #[test]
-    fn injective_u64() {
-        assert_eq!(u64::from(Suit::C), 0b0001000100010001000100010001000100010001000100010001);
-        assert_eq!(u64::from(Suit::D), 0b0010001000100010001000100010001000100010001000100010);
-        assert_eq!(u64::from(Suit::H), 0b0100010001000100010001000100010001000100010001000100);
-        assert_eq!(u64::from(Suit::S), 0b1000100010001000100010001000100010001000100010001000);
     }
 }

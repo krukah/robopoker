@@ -24,18 +24,22 @@ impl Strategy {
     pub fn info(&self) -> &NlheInfo {
         &self.info
     }
+
     /// Raw accumulated probability mass per action.
     pub fn accumulated(&self) -> &BTreeMap<Edge, Probability> {
         &self.accumulated
     }
+
     /// Encounter visits per action.
     pub fn visits(&self) -> &BTreeMap<Edge, u32> {
         &self.visits
     }
+
     /// Expected value of this information set, stored as an incremental mean.
     pub fn payoff(&self) -> f32 {
         self.payoff
     }
+
     /// Normalized action probabilities, floored so no weight is zero.
     pub fn policy(&self) -> BTreeMap<Edge, Probability> {
         let denom = self
@@ -48,6 +52,7 @@ impl Strategy {
             .map(|(&edge, &policy)| (edge, policy.max(EPSILON) / denom))
             .collect()
     }
+
     /// Dirac-sharpened copy: all mass onto the highest-mass edge. Pure
     /// post-processing — visits and payoff describe the underlying training
     /// and stay untouched.
@@ -163,111 +168,15 @@ impl Strategy {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use pokerkit::Arbitrary;
-
-    impl Strategy {
-        fn build(data: &[(Action, Probability)]) -> Self {
-            Self {
-                info: NlheInfo::random(),
-                accumulated: data.iter().map(|(a, p)| (Edge::from(*a), *p)).collect(),
-                visits: data.iter().map(|(a, _)| (Edge::from(*a), 0u32)).collect(),
-                payoff: 0.0,
-            }
-        }
-
-        fn sums(&self) -> Probability {
-            self.policy().values().sum()
-        }
-
-        fn close(a: Probability, b: Probability) -> bool {
-            (a - b).abs() < 1e-6
-        }
-    }
-
-    #[test]
-    fn unitarity() {
-        let s = Strategy::build(&[(Action::Fold, 10.0), (Action::Check, 20.0), (Action::Call(10), 30.0)]);
-        assert!(Strategy::close(s.sums(), 1.0));
-    }
-
-    #[test]
-    fn epsilons() {
-        let s = Strategy::build(&[(Action::Fold, 0.0), (Action::Check, 0.0), (Action::Call(10), 100.0)]);
-        let p = s.policy();
-        assert!(Strategy::close(s.sums(), 1.0));
-        assert!(p[&Edge::from(Action::Call(10))] > 0.99);
-    }
-
-    #[test]
-    fn clamping() {
-        let s = Strategy::build(&[(Action::Fold, 0.0), (Action::Check, 0.0)]);
-        let p = s.policy();
-        assert!(Strategy::close(s.sums(), 1.0));
-        assert!(Strategy::close(p[&Edge::from(Action::Fold)], 0.5));
-        assert!(Strategy::close(p[&Edge::from(Action::Check)], 0.5));
-    }
-
-    #[test]
-    fn proportionality() {
-        let s = Strategy::build(&[(Action::Fold, 25.0), (Action::Check, 75.0)]);
-        let p = s.policy();
-        assert!(Strategy::close(p[&Edge::from(Action::Fold)], 0.25));
-        assert!(Strategy::close(p[&Edge::from(Action::Check)], 0.75));
-    }
-
-    #[test]
-    fn density() {
-        let s = Strategy::build(&[(Action::Fold, 10.0), (Action::Check, 30.0), (Action::Call(10), 60.0)]);
-        let p = s.policy();
-        for (e, v) in &p {
-            assert!(Strategy::close(s.density(&NlheEdge::from(*e)), *v));
-        }
-    }
-
-    #[test]
-    fn unsupported() {
-        let s = Strategy::build(&[(Action::Fold, 50.0), (Action::Check, 50.0)]);
-        assert_eq!(s.density(&NlheEdge::from(Action::Call(10))), 0.0);
-    }
-
-    #[test]
-    fn construction() {
-        let i = NlheInfo::random();
-        let d: Vec<Decision<NlheEdge>> = i
-            .choices()
-            .into_iter()
-            .map(NlheEdge::from)
-            .enumerate()
-            .map(|(idx, edge)| Decision::new(edge, (idx + 1).to_f32() * 10.0, idx as u32, 0.0))
-            .collect();
-        let expected = d.len();
-        let s = Strategy::from((i, d));
-        assert_eq!(s.info(), &i);
-        assert_eq!(s.accumulated().len(), expected);
-        assert_eq!(s.visits().len(), expected);
-        assert!(Strategy::close(s.sums(), 1.0));
-    }
-
-    #[test]
-    fn singularity() {
-        let s = Strategy::build(&[(Action::Fold, 42.0)]);
-        assert!(Strategy::close(s.policy()[&Edge::from(Action::Fold)], 1.0));
-    }
-
-    #[test]
-    fn support() {
-        let s = Strategy::build(&[(Action::Fold, 1.0), (Action::Check, 1.0), (Action::Call(10), 1.0)]);
-        assert_eq!(s.support().count(), 3);
-    }
-
-    #[test]
-    fn positivity() {
-        let s = Strategy::build(&[(Action::Fold, 5.0), (Action::Check, 15.0), (Action::Call(10), 80.0)]);
-        for &p in s.policy().values() {
-            assert!(p > 0.0 && p <= 1.0);
+#[cfg(any(test, feature = "fixtures"))]
+impl Strategy {
+    /// A strategy of exactly these masses, at a random information set.
+    pub fn build(data: &[(Action, Probability)]) -> Self {
+        Self {
+            info: NlheInfo::random(),
+            accumulated: data.iter().map(|(a, p)| (Edge::from(*a), *p)).collect(),
+            visits: data.iter().map(|(a, _)| (Edge::from(*a), 0u32)).collect(),
+            payoff: 0.0,
         }
     }
 }

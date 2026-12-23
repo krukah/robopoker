@@ -22,6 +22,7 @@ impl Histogram {
     pub const fn new(street: Street) -> Self {
         Self::empty(street)
     }
+
     /// Creates an empty histogram with zero weight.
     pub const fn empty(street: Street) -> Self {
         match street {
@@ -31,6 +32,7 @@ impl Histogram {
             Street::Rive => Histogram::Rive(Bins::new(street)),
         }
     }
+
     /// Sets the count for a specific abstraction bucket.
     pub fn set(&mut self, abs: Abstraction, count: usize) {
         match self {
@@ -40,6 +42,7 @@ impl Histogram {
             Histogram::Rive(b) => b.set(abs, count),
         }
     }
+
     /// the weight of a given Abstraction. returns 0 if the Abstraction was never witnessed.
     pub fn density(&self, x: &Abstraction) -> Probability {
         match self {
@@ -49,6 +52,7 @@ impl Histogram {
             Histogram::Rive(b) => b.density(x),
         }
     }
+
     /// all witnessed Abstractions in the support
     pub fn support(&self) -> impl Iterator<Item = Abstraction> + '_ {
         match self {
@@ -58,6 +62,7 @@ impl Histogram {
             Histogram::Rive(b) => IterWrap::Rive(b.support()),
         }
     }
+
     /// size of the support
     pub fn n(&self) -> usize {
         match self {
@@ -67,6 +72,7 @@ impl Histogram {
             Histogram::Rive(b) => b.n(),
         }
     }
+
     /// the street of abstractions contained in this histogram
     pub fn street(&self) -> Street {
         match self {
@@ -76,6 +82,7 @@ impl Histogram {
             Histogram::Rive(b) => b.street(),
         }
     }
+
     /// insert the Abstraction into our support, incrementing its local weight
     /// and our global norm.
     #[must_use]
@@ -88,6 +95,7 @@ impl Histogram {
         }
         self
     }
+
     /// absorb the other histogram into this one.
     #[must_use]
     pub fn absorb(mut self, other: &Self) -> Self {
@@ -104,6 +112,7 @@ impl Histogram {
             _ => panic!("mismatched histogram streets in engulf"),
         }
     }
+
     /// Any Abstraction in the support — EMD dispatch needs to know whether
     /// this Histogram holds `::Equity` or `::Random` variants.
     pub fn peek(&self) -> Abstraction {
@@ -114,6 +123,7 @@ impl Histogram {
             Histogram::Rive(b) => b.peek(),
         }
     }
+
     /// exhaustive over all possible Rivers and Showdowns, naive to strategy.
     pub fn equity(&self) -> Probability {
         match self {
@@ -123,6 +133,7 @@ impl Histogram {
             Histogram::Rive(b) => b.equity(),
         }
     }
+
     /// Posterior equity distribution at `Street::Turn` — the only street where
     /// we can compute Probability -> Probability (rather than
     /// Probability -> Abstraction), hence a distribution over showdown equities.
@@ -134,6 +145,7 @@ impl Histogram {
             Histogram::Rive(b) => b.pdf(),
         }
     }
+
     /// Abstractions and their densities, most likely first.
     pub fn distribution(&self) -> Vec<(Abstraction, Probability)> {
         match self {

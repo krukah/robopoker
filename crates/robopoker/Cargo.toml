@@ -10,6 +10,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "mccfr", "gto", "solver", "holdem"]
 categories   = ["game-development", "algorithms", "mathematics"]
 
+[lib]
+test    = false
+doctest = false
+
 [dependencies]
 pokerkit = { version = "3.0", path = "../pokerkit" }
 monge    = { version = "3.0", path = "../monge" }

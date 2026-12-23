@@ -13,6 +13,7 @@ pub struct Replayer {
     board: Vec<Card>,
     cursor: usize,
 }
+
 impl Replayer {
     /// Build a replayer from database records.
     ///
@@ -37,10 +38,12 @@ impl Replayer {
         };
         Ok(Self { game, board, cursor: 0 })
     }
+
     /// Current game state.
     pub fn game(&self) -> &Game {
         &self.game
     }
+
     /// Advance through chance nodes, then apply the given action.
     /// Returns the street the action was taken on.
     pub fn advance(&mut self, action: Action) -> Result<Street, ArenaError> {
@@ -49,15 +52,18 @@ impl Replayer {
         self.apply(action)?;
         Ok(street)
     }
+
     /// Apply a single action without dealing through chance nodes.
     pub fn apply(&mut self, action: Action) -> Result<(), ArenaError> {
         *self.game_mut() = self.game().try_apply(action)?;
         Ok(())
     }
+
     /// Advance through any remaining chance nodes to reach terminal.
     pub fn finish(&mut self) -> Result<(), ArenaError> {
         self.deal()
     }
+
     /// Advance past all chance nodes.
     pub fn deal(&mut self) -> Result<(), ArenaError> {
         while self.game().turn() == Turn::Chance {
@@ -65,10 +71,12 @@ impl Replayer {
         }
         Ok(())
     }
+
     /// Peek at the cards about to be dealt at a chance node.
     pub fn peek_deal(&self) -> Option<Hand> {
         (self.game().turn() == Turn::Chance).then(|| self.upcoming())
     }
+
     /// Advance exactly one chance node (one street's deal).
     pub fn deal_one(&mut self) -> Result<(), ArenaError> {
         if self.game().turn() == Turn::Chance {
@@ -81,6 +89,7 @@ impl Replayer {
         }
         Ok(())
     }
+
     /// Is the game terminal?
     pub fn terminal(&self) -> bool {
         self.game().turn() == Turn::Terminal

@@ -36,6 +36,7 @@ impl Equity {
             .sum::<Energy>()
             / Numeric::count(Abstraction::size())
     }
+
     /// Euclidean (L2) distance between PMF vectors.
     pub fn euclidean(x: &Histogram, y: &Histogram) -> Energy {
         Abstraction::range()
@@ -44,6 +45,7 @@ impl Equity {
             .sum::<Energy>()
             .sqrt()
     }
+
     /// Chi-square divergence (asymmetric).
     pub fn chisquare(x: &Histogram, y: &Histogram) -> Energy {
         Abstraction::range()
@@ -51,6 +53,7 @@ impl Equity {
             .map(|(x, y)| (x - y).powi(2) / (x + y))
             .sum::<Energy>()
     }
+
     /// Total variation distance (L1 between PMFs, not CDFs).
     pub fn divergent(x: &Histogram, y: &Histogram) -> Energy {
         Abstraction::range()

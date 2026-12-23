@@ -17,6 +17,7 @@ pub struct Node {
     alive: usize,
     step: Step,
 }
+
 impl Node {
     #[expect(clippy::too_many_arguments, reason = "memberwise constructor: one argument per private field")]
     pub fn new(

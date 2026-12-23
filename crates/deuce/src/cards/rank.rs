@@ -26,11 +26,13 @@ impl Rank {
     const fn mask() -> u16 {
         0b1111111111111
     }
+
     /// Extracts the lowest rank from a Hand's u64 representation.
     pub fn lo(bits: u64) -> Self {
         let rank = bits.trailing_zeros() as u8 / 4;
         Rank::from(rank)
     }
+
     /// Extracts the highest rank from a Hand's u64 representation.
     pub fn hi(bits: u64) -> Self {
         let rank = (64 - 1 - bits.leading_zeros()) as u8 / 4;
@@ -59,6 +61,7 @@ impl From<u8> for Rank {
         }
     }
 }
+
 impl From<Rank> for u8 {
     fn from(r: Rank) -> u8 {
         r as u8
@@ -74,6 +77,7 @@ impl From<u16> for Rank {
         Rank::from(msb)
     }
 }
+
 impl From<Rank> for u16 {
     fn from(r: Rank) -> u16 {
         1 << u8::from(r)
@@ -128,27 +132,5 @@ impl std::fmt::Display for Rank {
             Rank::King => write!(f, "K"),
             Rank::Ace => write!(f, "A"),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bijective_u8() {
-        let rank = Rank::Five;
-        assert_eq!(rank, Rank::from(u8::from(rank)));
-    }
-
-    #[test]
-    fn bijective_u16() {
-        let rank = Rank::Five;
-        assert_eq!(rank, Rank::from(u16::from(rank)));
-    }
-
-    #[test]
-    fn injective_u64() {
-        assert_eq!(u64::from(Rank::Five), 0b1111000000000000);
     }
 }

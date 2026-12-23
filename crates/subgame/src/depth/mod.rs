@@ -6,12 +6,12 @@
 //! At depth-limited frontiers (e.g. street boundaries in poker), instead of a single heuristic
 //! value, each player simultaneously chooses from D biased continuation strategies.
 
-#[cfg(test)]
-mod fixture;
 mod frontier;
 mod solve;
-mod tests;
 mod tree;
+
+#[cfg(test)]
+mod tests;
 
 pub use frontier::*;
 pub use solve::*;

@@ -12,6 +12,7 @@ pub struct KuhnGame {
     hole: [Card; 2],
     node: Node,
 }
+
 impl KuhnGame {
     fn hole(&self) -> [Card; 2] {
         self.hole
@@ -66,6 +67,7 @@ impl KuhnGame {
         })
     }
 }
+
 impl CfrGame for KuhnGame {
     type E = KuhnEdge;
     type T = KuhnTurn;
@@ -88,6 +90,7 @@ impl CfrGame for KuhnGame {
             Node::Check | Node::Bet => KuhnTurn::Player(1),
         }
     }
+
     #[rustfmt::skip]
     fn apply(&self, edge: Self::E) -> Self {
         if let (Node::Start, KuhnEdge::Deal(c)) = (&self.node(), edge) {

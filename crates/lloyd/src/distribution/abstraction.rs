@@ -14,11 +14,13 @@ impl From<Abstraction> for ClusterAbs {
         Self(abs)
     }
 }
+
 impl From<ClusterAbs> for Abstraction {
     fn from(wrapper: ClusterAbs) -> Self {
         wrapper.0
     }
 }
+
 impl std::ops::Deref for ClusterAbs {
     type Target = Abstraction;
 

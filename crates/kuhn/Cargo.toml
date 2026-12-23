@@ -11,6 +11,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["kuhn", "cfr", "game-theory", "poker", "solver"]
 categories   = ["algorithms", "mathematics", "game-development"]
 
+[lib]
+doctest = false
+
 [features]
 default = ["server"]
 server  = ["mccfr/server"]

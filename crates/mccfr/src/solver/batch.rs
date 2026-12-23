@@ -78,6 +78,7 @@ where
     {
         rayon::spawn(move || drop(self));
     }
+
     #[cfg(not(feature = "server"))]
     pub fn release(self) {}
 }

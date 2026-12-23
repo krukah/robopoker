@@ -10,6 +10,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "cards", "hand-evaluation", "nlhe"]
 categories   = ["game-development", "algorithms"]
 
+[lib]
+doctest = false
+
 [features]
 default   = []
 shortdeck = []

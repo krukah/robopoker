@@ -35,14 +35,17 @@ where
         *self.0.entry(private).or_insert(0.0) += prob;
         self
     }
+
     /// Mutable accumulate for fold patterns.
     pub fn accumulate(&mut self, private: P, prob: Probability) {
         *self.0.entry(private).or_insert(0.0) += prob;
     }
+
     /// Total probability mass in the distribution.
     pub fn total(&self) -> Probability {
         self.0.values().sum()
     }
+
     /// Normalizes to sum to 1.
     #[must_use]
     pub fn normalize(mut self) -> Self {
@@ -54,6 +57,7 @@ where
             }
         }
     }
+
     /// Projects to coarser granularity via a mapping function.
     pub fn project<Q, F>(self, f: F) -> Posterior<Q>
     where

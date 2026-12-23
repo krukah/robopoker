@@ -8,6 +8,7 @@ pub trait RegretSchedule {
     fn gain(net: Utility, new: Utility, epoch: usize) -> Utility {
         Self::accumulate(net, new, epoch).max(Self::floor())
     }
+
     /// Returns the regret floor (minimum regret value).
     fn floor() -> Utility {
         crate::TrainingHyperParams::get().regret_min()

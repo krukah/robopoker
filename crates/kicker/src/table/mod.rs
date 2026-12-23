@@ -5,6 +5,9 @@ mod position_name;
 mod seat;
 mod state;
 mod turn;
+
+#[cfg(test)]
+mod tests;
 pub use game::*;
 pub use geometry::*;
 pub use position_name::*;

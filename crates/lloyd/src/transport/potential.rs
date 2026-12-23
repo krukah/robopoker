@@ -32,6 +32,7 @@ impl Potential {
             Histogram::Rive(b) => Potential::Rive(Phi::zeroes(b)),
         }
     }
+
     /// Creates a uniform potential (log(1/n) at each support element).
     pub fn uniform(h: &Histogram) -> Self {
         match h {
@@ -41,6 +42,7 @@ impl Potential {
             Histogram::Rive(b) => Potential::Rive(Phi::uniform(b)),
         }
     }
+
     /// Creates a potential from histogram densities.
     pub fn derive(h: &Histogram) -> Self {
         match h {
@@ -50,6 +52,7 @@ impl Potential {
             Histogram::Rive(b) => Potential::Rive(Phi::derive(b)),
         }
     }
+
     /// Gets potential value at an abstraction.
     pub fn density(&self, x: &Abstraction) -> Entropy {
         match self {
@@ -59,6 +62,7 @@ impl Potential {
             Potential::Rive(p) => p.density(x),
         }
     }
+
     /// Iterates over abstractions in the support.
     pub fn support(&self) -> impl Iterator<Item = Abstraction> + '_ {
         match self {
@@ -68,6 +72,7 @@ impl Potential {
             Potential::Rive(p) => IterWrap::Rive(p.support(Street::Rive)),
         }
     }
+
     /// Adds delta to potential value at x.
     pub fn increment(&mut self, x: &Abstraction, delta: Entropy) {
         match self {
@@ -77,6 +82,7 @@ impl Potential {
             Potential::Rive(p) => p.increment(x, delta),
         }
     }
+
     /// Sets potential value at x.
     pub fn set(&mut self, x: &Abstraction, value: Entropy) {
         match self {
@@ -86,6 +92,7 @@ impl Potential {
             Potential::Rive(p) => p.set(x, value),
         }
     }
+
     /// Iterates over non-absent potential values.
     pub fn values(&self) -> impl Iterator<Item = Entropy> + '_ {
         match self {

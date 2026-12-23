@@ -5,6 +5,7 @@ use super::*;
 pub struct Calibration {
     cells: Vec<Cell>,
 }
+
 impl Calibration {
     pub fn new(cells: Vec<Cell>) -> Self {
         Self { cells }

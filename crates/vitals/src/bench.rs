@@ -14,6 +14,7 @@ pub struct Bench {
     errors: Counter   <u64>,
     hand_bb: Histogram <f64>,
 }
+
 impl Bench {
     /// `service` is the canonical token from `pokerkit::Adversary::service`;
     /// it is the only thing that varies between families.
@@ -49,6 +50,7 @@ impl Bench {
         }
     }
 }
+
 impl Bench {
     pub fn hands(&self) -> &Counter<u64> {
         &self.hands

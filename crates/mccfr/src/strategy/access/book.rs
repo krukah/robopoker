@@ -88,6 +88,7 @@ pub trait Store: CfrSpec + Sized {
         use rayon::iter::ParallelIterator;
         shards.into_par_iter().map(|shard| shard.fold::<R, W>(epoch)).collect()
     }
+
     #[cfg(not(feature = "server"))]
     fn folds<R, W>(
         shards: Vec<Shard<'_, Self::F>>,

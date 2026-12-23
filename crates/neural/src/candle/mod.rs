@@ -11,6 +11,9 @@ mod mlp;
 mod net;
 mod trainer;
 
+#[cfg(test)]
+mod tests;
+
 pub use architecture::*;
 pub use backend::*;
 pub use cpu::*;

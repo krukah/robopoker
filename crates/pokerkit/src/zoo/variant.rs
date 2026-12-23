@@ -41,6 +41,7 @@ impl Variant {
             Self::Bot { depth: true,  world: true,  dirac: true  } => "depth+world+dirac",
         }
     }
+
     /// `Some(Config)` for cube cells, `None` for fish.
     pub fn config(self) -> Option<Config> {
         match self {
@@ -48,6 +49,7 @@ impl Variant {
             Self::Bot { depth, world, dirac } => Some(Config { depth, world, dirac }),
         }
     }
+
     /// One-line description for UI tooltips and history filter rows.
     #[rustfmt::skip]
     pub fn description(self) -> &'static str {
@@ -63,24 +65,29 @@ impl Variant {
             Self::Bot { depth: true,  world: true,  dirac: true  } => "Full subgame solver",
         }
     }
+
     /// Stable username for DB identity. `bot:<label>`.
     pub fn username(self) -> String {
         format!("bot:{}", self.label())
     }
+
     /// Deterministic UUID v5 derived from the username.
     pub fn uuid(self) -> uuid::Uuid {
         uuid::Uuid::new_v5(&VARIANT_NAMESPACE, self.username().as_bytes())
     }
+
     /// True if this variant needs an in-memory blueprint to play.
     pub fn requires_blueprint(self) -> bool {
         matches!(self, Self::Bot { .. })
     }
+
     /// True if this variant can be chosen as the hero's opponent in a
     /// live game. Currently every variant is spawnable locally except
     /// the slumbot.com adversary which lives outside the zoo.
     pub fn live_spawnable(self) -> bool {
         true
     }
+
     /// All variants in canonical UI display order: 8 cube cells first
     /// (by axis triple), then fish.
     #[rustfmt::skip]
@@ -97,6 +104,7 @@ impl Variant {
             Self::Fish,
         ]
     }
+
     /// Parse one CLI / wire token. Returns `None` on unknown tokens;
     /// caller decides between hard-fail and skip.
     pub fn parse(token: &str) -> Option<Self> {

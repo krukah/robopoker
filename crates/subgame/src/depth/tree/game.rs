@@ -42,6 +42,7 @@ where
     pub fn internal(&self) -> G::T {
         self.internal
     }
+
     /// The other player (derived from `internal` in a 2-player game).
     fn external(&self) -> G::T {
         (0..G::T::players())
@@ -50,6 +51,7 @@ where
             .find(|t| t != &self.internal())
             .expect("two-player game")
     }
+
     /// Transition from Delegate to Frontier with computed payoffs.
     #[must_use]
     pub fn to_frontier(self, payoffs: Payoffs<D>) -> Self {
@@ -58,6 +60,7 @@ where
             ..self
         }
     }
+
     /// True iff the base game is at a chance node beyond the origin depth.
     /// Returns `false` when `origin` is `None` (frontier detection disabled).
     pub fn at_frontier(&self) -> bool {
@@ -65,6 +68,7 @@ where
             && self.inner().turn().is_chance()
             && self.origin().is_some_and(|o| self.inner().depth() > o)
     }
+
     /// True iff in the middle of the frontier normal-form game (not yet resolved).
     pub fn is_choosing(&self) -> bool {
         matches!(self.phase(), DepthPhase::Frontier(_) | DepthPhase::Internal(_, _))

@@ -11,6 +11,7 @@ pub struct Snapshot {
     payoffs: [Utility; 3],
     visits: [u32; 3],
 }
+
 impl Snapshot {
     pub fn new(
         epoch: usize,

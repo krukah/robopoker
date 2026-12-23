@@ -32,7 +32,6 @@ async fn main() -> Result<(), CliError> {
     let scenarios = Schema::load(cli.scenarios())?;
     let catalog = Catalog::new(&scenarios);
     let cases = Compose::resolve(&scenarios)?;
-
     let mut rows = Vec::new();
     for case in &cases {
         let hands = case
@@ -51,7 +50,6 @@ async fn main() -> Result<(), CliError> {
             }
         }
     }
-
     let mut by_verdict: BTreeMap<&'static str, usize> = BTreeMap::new();
     for row in &rows {
         let key = match row.verdict() {
@@ -61,7 +59,6 @@ async fn main() -> Result<(), CliError> {
         };
         *by_verdict.entry(key).or_default() += 1;
     }
-
     let mut out = std::io::stdout().lock();
     writeln!(out, "# Litmus scenario audit (action grid)\n")?;
     writeln!(out, "**API**: `rbp-{} {}`\n", pokerkit::Regime::current(), pokerkit::Version::current())?;
@@ -70,7 +67,6 @@ async fn main() -> Result<(), CliError> {
         writeln!(out, "- **{k}**: {n}")?;
     }
     writeln!(out, "- **total queries**: {}\n", rows.len())?;
-
     for verdict_label in ["off-tree", "off-grid", "on-grid"] {
         let filtered = rows
             .iter()
@@ -106,7 +102,6 @@ async fn main() -> Result<(), CliError> {
         }
         writeln!(out)?;
     }
-
     Ok(())
 }
 

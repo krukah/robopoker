@@ -5,6 +5,9 @@ mod live_game;
 mod message;
 mod reason;
 mod snapshot;
+
+#[cfg(test)]
+mod tests;
 pub use completed::*;
 pub use live::*;
 pub use live_game::*;

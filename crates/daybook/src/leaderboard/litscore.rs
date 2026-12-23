@@ -6,6 +6,7 @@ pub struct Litscore {
     pub(crate) skip: i64,
     pub(crate) error: i64,
 }
+
 impl Litscore {
     /// Fraction of decisive (pass + fail) cases that passed. Skips and
     /// errors are excluded — they measure catalog coverage, not quality.

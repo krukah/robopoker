@@ -7,6 +7,7 @@ impl Hands {
         Self(game)
     }
 }
+
 impl Iterator for Hands {
     type Item = Game;
 

@@ -15,6 +15,7 @@ impl Card {
     pub fn rank(&self) -> Rank {
         Rank::from(self.0 / 4)
     }
+
     /// Extracts the suit component (clubs, diamonds, hearts, spades).
     pub fn suit(&self) -> Suit {
         Suit::from(self.0 % 4)
@@ -38,6 +39,7 @@ impl From<Card> for u8 {
         c.0
     }
 }
+
 impl From<u8> for Card {
     fn from(n: u8) -> Self {
         Self(n)
@@ -56,6 +58,7 @@ impl From<Card> for u32 {
         rank | suit
     }
 }
+
 impl From<u32> for Card {
     fn from(n: u32) -> Self {
         let rank = Rank::from(n as u16);
@@ -97,6 +100,7 @@ impl TryFrom<&str> for Card {
         }
     }
 }
+
 impl Card {
     /// Parses a string of concatenated card notations into a vector of cards.
     ///
@@ -121,6 +125,7 @@ impl serde::Serialize for Card {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Card {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where
@@ -128,30 +133,5 @@ impl<'de> serde::Deserialize<'de> for Card {
     {
         let s: String = serde::Deserialize::deserialize(d)?;
         Self::try_from(s.as_str()).map_err(serde::de::Error::custom)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bijective_rank_suit() {
-        let card = Deck::new().draw(&mut rand::rng());
-        let suit = card.suit();
-        let rank = card.rank();
-        assert_eq!(card, Card::from((rank, suit)));
-    }
-
-    #[test]
-    fn bijective_u8() {
-        let card = Deck::new().draw(&mut rand::rng());
-        assert_eq!(card, Card::from(u8::from(card)));
-    }
-
-    #[test]
-    fn bijective_u32() {
-        let card = Deck::new().draw(&mut rand::rng());
-        assert_eq!(card, Card::from(u32::from(card)));
     }
 }

@@ -14,10 +14,12 @@ impl Live {
     pub const fn count(&self) -> usize {
         self.0.count_ones() as usize
     }
+
     /// Whether the player at `offset` from the button is live.
     pub const fn contains(&self, offset: Position) -> bool {
         self.0 & (1 << offset) != 0
     }
+
     /// Live offsets from the button, ascending (button = 0).
     pub fn seats(&self) -> impl Iterator<Item = Position> + '_ {
         (0..u16::BITS as Position).filter(|&offset| self.contains(offset))

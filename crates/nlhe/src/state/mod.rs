@@ -7,6 +7,9 @@ mod rules;
 mod secret;
 mod turn;
 
+#[cfg(test)]
+mod tests;
+
 pub use edge::*;
 pub use game::*;
 pub use grid::*;

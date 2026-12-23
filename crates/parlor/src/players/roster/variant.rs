@@ -53,6 +53,7 @@ impl VariantExt for Variant {
     fn user(self) -> User {
         User::Auth(self.member())
     }
+
     /// OTLP labels for slumbot benchmark / room metrics. Bot variants
     /// emit the cube coordinates; fish emits axis values of `"n/a"` so
     /// every series carries the same label cardinality.
@@ -67,6 +68,7 @@ impl VariantExt for Variant {
             ],
         }
     }
+
     /// Build the concrete `Player` for this variant. Consumes `self` —
     /// each Variant materializes exactly one player.
     fn into_player(self, flagship: Option<&'static nlhe::Flagship>) -> Box<dyn Player> {

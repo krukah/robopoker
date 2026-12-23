@@ -19,11 +19,13 @@ impl From<Hand> for Hole {
         Self(hand)
     }
 }
+
 impl From<Hole> for Hand {
     fn from(hole: Hole) -> Self {
         hole.0
     }
 }
+
 impl IntoIterator for Hole {
     type Item = Card;
     type IntoIter = <Hand as IntoIterator>::IntoIter;
@@ -68,6 +70,7 @@ impl serde::Serialize for Hole {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Hole {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where

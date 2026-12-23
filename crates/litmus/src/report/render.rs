@@ -36,7 +36,6 @@ impl Render {
             let exp = s.exploit().map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
             writeln!(out, "**Blueprint**: epoch={}  infosets={}  sum_regret={exp}\n", s.epoch(), s.infosets())?;
         }
-
         let mut pass = 0usize;
         let mut fail = 0usize;
         let mut skip = 0usize;
@@ -57,13 +56,11 @@ impl Render {
             writeln!(out, "- **ERROR**: {error}")?;
         }
         writeln!(out, "- **Total**: {}\n", outcomes.len())?;
-
         // Group by category
         let mut by_cat: BTreeMap<&str, Vec<&Outcome>> = BTreeMap::new();
         for o in outcomes {
             by_cat.entry(o.case().category()).or_default().push(o);
         }
-
         for (cat, items) in &by_cat {
             writeln!(out, "## Category: `{cat}`\n")?;
             if let Some(meta) = scenarios.categories().get(*cat) {
@@ -84,19 +81,16 @@ impl Render {
                 )?;
             }
             out.push('\n');
-
             for o in items {
                 if !matches!(o.status(), Status::Pass) {
                     Render::render_failure_block(o, &mut out)?;
                 }
             }
         }
-
         if let Some(rows) = grid_usage {
             Render::render_grid_usage(rows, &mut out)?;
             Render::render_grid_census(rows, &mut out)?;
         }
-
         out.push_str("## Methodology\n\n");
         out.push_str(
             "See [`scripts/litmus/README.md`](../scripts/litmus/README.md) and \
@@ -195,7 +189,7 @@ impl Render {
     }
 
     /// Human-readable name for an edge glyph.
-    fn edge_label(glyph: &str) -> String {
+    pub(super) fn edge_label(glyph: &str) -> String {
         match glyph {
             "?" => "deal".to_string(),
             "F" => "fold".to_string(),
@@ -204,35 +198,5 @@ impl Render {
             "!" => "jam".to_string(),
             size => size.to_string(),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Regression: `O` is `Edge::Check`. Printing it bare reads as "open",
-    /// which inverts how every `flop_cbet` / `flop_air` assertion scans.
-    #[test]
-    fn check_glyph_does_not_read_as_open() {
-        assert_eq!(Render::edge_label("O"), "check");
-        assert_eq!(Render::edge_label("!"), "jam");
-        assert_eq!(Render::edge_label("F"), "fold");
-    }
-
-    /// Sizes are self-describing and must survive verbatim.
-    #[test]
-    fn sizes_pass_through() {
-        assert_eq!(Render::edge_label("2bb"), "2bb");
-        assert_eq!(Render::edge_label("1:2"), "1:2");
-    }
-
-    /// The labels must agree with the parser they claim to describe.
-    #[test]
-    fn labels_agree_with_parse_edge() {
-        use kicker::Edge;
-        assert_eq!(crate::Catalog::parse_edge("O").unwrap(), Edge::Check);
-        assert_eq!(crate::Catalog::parse_edge("!").unwrap(), Edge::Shove);
-        assert_eq!(crate::Catalog::parse_edge("F").unwrap(), Edge::Fold);
     }
 }

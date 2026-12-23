@@ -10,7 +10,11 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "nlhe", "mccfr", "pluribus"]
 categories   = ["game-development", "algorithms"]
 
+[lib]
+doctest = false
+
 [features]
+fixtures = [] # test constructors, for suites in other crates
 default = []
 server = [
   "tokio-postgres",

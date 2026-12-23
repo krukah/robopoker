@@ -10,6 +10,9 @@ mod pipeline;
 mod report;
 mod scenarios;
 mod schema;
+
+#[cfg(test)]
+mod tests;
 pub use cases::*;
 pub use library::*;
 pub use litmus_error::*;

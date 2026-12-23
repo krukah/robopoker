@@ -16,6 +16,7 @@ pub struct Score {
     aconf: Option<f64>,
     stamped: i64,
 }
+
 impl Score {
     /// A run scored by the chips that actually moved. Stamped now — the
     /// timestamp is what makes this row the latest for its key.

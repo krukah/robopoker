@@ -32,6 +32,7 @@ impl ApiSolved {
         self.elapsed_ms
     }
 }
+
 impl ApiSolved {
     /// Constructor for the cheap blueprint path — DB lookup, 1 iter,
     /// `elapsed` from the request handler's timer.

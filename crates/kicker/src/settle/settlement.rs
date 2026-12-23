@@ -18,6 +18,7 @@ impl Settlement {
     pub fn new(revealed: PnL, strength: Strength) -> Self {
         Self { revealed, strength }
     }
+
     /// Public profit/loss information.
     pub fn pnl(&self) -> &PnL {
         &self.revealed
@@ -26,14 +27,17 @@ impl Settlement {
     fn pnl_mut(&mut self) -> &mut PnL {
         &mut self.revealed
     }
+
     /// Hand strength for showdown comparison.
     pub fn strength(&self) -> &Strength {
         &self.strength
     }
+
     /// Net chips won (reward - risked).
     pub fn won(&self) -> Chips {
         self.pnl().won()
     }
+
     /// Adds chips to the reward (for pot distribution).
     pub fn add(&mut self, amount: Chips) {
         self.pnl_mut().add(amount);

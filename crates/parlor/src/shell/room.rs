@@ -97,6 +97,7 @@ impl Room {
             }
         }
     }
+
     /// Returns whether the human player actively decided at least once.
     async fn play_hand(&mut self, engine: &mut Engine<Dealing>) -> bool {
         let mut acted = false;

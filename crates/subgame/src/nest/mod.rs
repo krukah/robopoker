@@ -1,7 +1,5 @@
 #![doc = include_str!("doc/nest.md")]
 
-#[cfg(test)]
-mod fixture;
 mod seam;
 mod solve;
 #[cfg(test)]

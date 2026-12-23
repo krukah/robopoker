@@ -10,6 +10,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["postgres", "database", "storage", "serialization"]
 categories   = ["database"]
 
+[lib]
+test    = false
+doctest = false
+
 [features]
 default = []
 

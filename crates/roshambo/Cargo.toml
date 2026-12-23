@@ -11,9 +11,13 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["rps", "cfr", "game-theory", "solver"]
 categories   = ["algorithms", "mathematics", "game-development"]
 
+[lib]
+doctest = false
+
 [[bin]]
 name = "rps"
 path = "src/main.rs"
+test = false
 
 [features]
 default = ["server"]

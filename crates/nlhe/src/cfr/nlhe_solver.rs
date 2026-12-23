@@ -41,12 +41,14 @@ pub trait NlheSolver:
         let prefix = NlheGrid::subgame(recall);
         DepthSolver::new(self, prefix, internal, entry)
     }
+
     /// Safe subgame solver: [`Self::adapt_full`]'s setup, but [`WorldSolver`]
     /// expands to terminal nodes instead of cutting off at a depth limit.
     fn adapt_safe(&self, recall: &Witness) -> WorldSolver<'_, { pokerkit::N_WORLDS }, Book<NlheInfo>, NlheEncoder> {
         let (external, partition, recall) = self.setup(recall);
         WorldSolver::new(self.encoder(), self.profile(), external, partition, recall)
     }
+
     /// Combined safe + depth-limited subgame solver. The opponent posterior is
     /// partitioned into K worlds; the partition drives rejection sampling of
     /// card deals so the tree conditions on the selected world.
@@ -57,6 +59,7 @@ pub trait NlheSolver:
         let (external, partition, recall) = self.setup(recall);
         SubGameSolver::new(self, external, partition, recall)
     }
+
     /// Common setup for safe solvers: external identity, belief partition, recall.
     fn setup(&self, recall: &Witness) -> (NlheTurn, Belief<NlheSecret, { pokerkit::N_WORLDS }>, CfrRecall<NlheGame>) {
         let external = NlheTurn::opponent(recall);
@@ -66,6 +69,7 @@ pub trait NlheSolver:
         let game = NlheGame::from(recall.head());
         (external, partition, CfrRecall::new(path, game))
     }
+
     /// Reach for one complete-info history along `subject`'s decision nodes — the product of
     /// the blueprint's averaged policy at every node where `subject` was to act.
     fn reach(&self, case: Perfect, subject: NlheTurn) -> Probability {

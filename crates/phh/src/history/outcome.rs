@@ -11,6 +11,7 @@ pub struct Outcome {
     showdown: bool,
     odd_chips: bool,
 }
+
 impl Outcome {
     pub fn new(
         finishing: Vec<Halves>,

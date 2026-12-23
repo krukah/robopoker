@@ -20,6 +20,7 @@ pub enum Step {
     /// `p<i> sm` with cards withheld — muck at showdown, forfeiting the pot.
     Muck(usize),
 }
+
 impl Step {
     /// The seat this step belongs to, or `None` for dealer events.
     pub fn seat(&self) -> Option<usize> {
@@ -33,6 +34,7 @@ impl Step {
             Self::Board(_) => None,
         }
     }
+
     /// True for steps that consume a betting-round turn.
     pub fn is_decision(&self) -> bool {
         matches!(self, Self::Fold(_) | Self::CheckCall(_) | Self::BetTo(_, _))

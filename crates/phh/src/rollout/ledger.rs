@@ -8,6 +8,7 @@ use pokerkit::*;
 pub struct Ledger {
     duels: Vec<Duel>,
 }
+
 impl FromIterator<Duel> for Ledger {
     fn from_iter<T>(iter: T) -> Self
     where
@@ -18,6 +19,7 @@ impl FromIterator<Duel> for Ledger {
         }
     }
 }
+
 impl Ledger {
     pub fn duels(&self) -> &[Duel] {
         &self.duels

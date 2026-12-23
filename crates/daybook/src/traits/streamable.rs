@@ -31,6 +31,7 @@ pub trait Streamable: Schema + Sized + Send {
         })
         .await;
     }
+
     /// Creates indices (including any derived-column population SQL the
     /// implementation folds in) and optimizes the table for read-heavy
     /// access. Call once after all data has been uploaded.
