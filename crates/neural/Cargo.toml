@@ -32,5 +32,5 @@ roshambo = { path = "../roshambo" }
 workspace = true
 
 [lib]
-name = "neural"
+name    = "neural"
 doctest = false

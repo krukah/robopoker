@@ -11,8 +11,8 @@ repository   = "https://github.com/krukah/robopoker"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
-test    = false
-doctest = false
+test       = false
+doctest    = false
 
 [dependencies]
 pokerkit     = { workspace = true, features = ["client"] }

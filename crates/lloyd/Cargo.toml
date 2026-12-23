@@ -14,9 +14,9 @@ categories   = ["algorithms", "mathematics"]
 doctest = false
 
 [features]
-fixtures = [] # test constructors, for suites in other crates
-default = []
-server  = ["daybook", "tokio-postgres", "const_format", "async-trait", "deuce/sql", "kicker/sql"]
+fixtures = []                                                                                      # test constructors, for suites in other crates
+default  = []
+server   = ["daybook", "tokio-postgres", "const_format", "async-trait", "deuce/sql", "kicker/sql"]
 
 [dependencies]
 tracing        = { workspace = true }
