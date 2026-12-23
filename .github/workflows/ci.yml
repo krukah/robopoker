@@ -75,8 +75,8 @@ jobs:
       - uses: taiki-e/install-action@nextest
       - name: Clippy
         run: cargo clippy --workspace --all-features --all-targets -- -D warnings
-      - name: Test (unit)
-        run: cargo nextest run --workspace --lib
+      - name: Test
+        run: cargo nextest run --workspace
 
   compile:
     name: Compile (${{ matrix.features }})
