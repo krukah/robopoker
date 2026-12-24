@@ -12,6 +12,7 @@ pub struct Harvested<E> {
     visits: BTreeMap<E, u32>,
     regret: Utility,
 }
+
 impl<E> Harvested<E> {
     pub fn new(refined: BTreeMap<E, Probability>, visits: BTreeMap<E, u32>, regret: Utility) -> Self {
         Self {

@@ -8,6 +8,7 @@ pub trait Measure {
     type X: Support;
     /// Target support space.
     type Y: Support;
+
     /// Returns the cost of transporting mass from `x` to `y`.
     fn distance(&self, x: &Self::X, y: &Self::Y) -> f32;
 }

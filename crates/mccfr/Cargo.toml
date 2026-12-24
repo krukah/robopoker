@@ -10,6 +10,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["mccfr", "cfr", "game-theory", "nash-equilibrium", "solver"]
 categories   = ["algorithms", "mathematics", "game-development"]
 
+[lib]
+doctest = false
+
 [features]
 default = ["server"]
 server  = ["pokerkit/server", "rayon", "vitals"]

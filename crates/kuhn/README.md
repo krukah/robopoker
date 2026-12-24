@@ -6,7 +6,7 @@ Part of the [robopoker](https://github.com/krukah/robopoker) workspace — see t
 
 ## Nash equilibrium reference
 
-`KuhnNash` (`src/cfr/nash.rs`): the reference the solver tests in `src/cfr/solver.rs` and `neural`'s Deep CFR tests check against.
+`KuhnNash` (`src/cfr/nash.rs`): the reference the solver tests in `src/cfr/tests.rs` and `neural`'s Deep CFR tests check against.
 
 The convergence tests use 2^18 iterations. 6-card Kuhn ({J,Q,K} × {♠,♥}) has 12 info
 sets and 30 deals; same-rank deals (J♠ vs J♥) tie at showdown, shifting the

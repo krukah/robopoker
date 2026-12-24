@@ -19,12 +19,14 @@ impl<const N: usize> Phi<N> {
     pub const fn empty() -> Self {
         Self([ABSENT; N])
     }
+
     /// Creates a potential with zero values on support.
     pub fn zeroes(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
         bins.support().for_each(|a| phi.set(&a, 0.));
         phi
     }
+
     /// Creates a uniform potential (log(1/n) at each element).
     pub fn uniform(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
@@ -32,18 +34,21 @@ impl<const N: usize> Phi<N> {
         bins.support().for_each(|a| phi.set(&a, v));
         phi
     }
+
     /// Creates a potential from bin densities.
     pub fn derive(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
         bins.support().for_each(|a| phi.set(&a, bins.density(&a)));
         phi
     }
+
     /// Gets potential value at an abstraction.
     #[allow(unsafe_code)]
     pub fn density(&self, x: &Abstraction) -> Entropy {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
         unsafe { *self.0.get_unchecked(x.index()) }
     }
+
     /// Iterates over abstractions with non-absent values.
     pub fn support(&self, street: Street) -> impl Iterator<Item = Abstraction> + '_ {
         self.0
@@ -52,18 +57,21 @@ impl<const N: usize> Phi<N> {
             .filter(|(_, v)| v != &&ABSENT)
             .map(move |(i, _)| Abstraction::from((street, i)))
     }
+
     /// Adds delta to potential value.
     #[allow(unsafe_code)]
     pub fn increment(&mut self, x: &Abstraction, delta: Entropy) {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
         unsafe { self.0.get_unchecked_mut(x.index()).add_assign(delta) }
     }
+
     /// Sets potential value.
     #[allow(unsafe_code)]
     pub fn set(&mut self, x: &Abstraction, value: Entropy) {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
         unsafe { *self.0.get_unchecked_mut(x.index()) = value }
     }
+
     /// Iterates over non-absent values.
     pub fn values(&self) -> impl Iterator<Item = Entropy> + '_ {
         self.0.iter().copied().filter(|&v| v != ABSENT)

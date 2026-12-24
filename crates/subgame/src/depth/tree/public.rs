@@ -27,6 +27,7 @@ where
     X: CfrPublic,
 {
     type G = DepthGame<X::G, D>;
+
     fn menu(&self) -> impl Iterator<Item = <Self::G as CfrGame>::E> + use<X, D> {
         match self {
             Self::Game(x) => x.menu().map(DepthEdge::Game).collect::<Vec<_>>().into_iter(),

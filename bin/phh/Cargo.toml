@@ -11,6 +11,7 @@ license      = "MIT"
 [[bin]]
 name = "phh-cli"
 path = "src/main.rs"
+test = false
 
 [dependencies]
 phh        = { workspace = true }

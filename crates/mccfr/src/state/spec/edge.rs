@@ -22,6 +22,7 @@ pub trait CfrEdge:
     fn default_policy(&self) -> pokerkit::Probability {
         0.0
     }
+
     /// Default initial regret for CFR warmstart (0.0 = no bias).
     fn default_regret(&self) -> pokerkit::Utility {
         0.0

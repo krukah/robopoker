@@ -177,6 +177,7 @@ where
             .collect::<Vec<_>>()
             .into()
     }
+
     #[cfg(not(feature = "server"))]
     fn batch(&self) -> Batch<Self::F> {
         (0..Self::batch_size())

@@ -4,6 +4,7 @@ pub struct Seats {
     oop: usize,
     ip: usize,
 }
+
 impl Seats {
     pub fn new(oop: usize, ip: usize) -> Self {
         Self { oop, ip }

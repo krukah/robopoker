@@ -20,6 +20,7 @@ impl From<Lookup> for BTreeMap<Isomorphism, Abstraction> {
         lookup.0
     }
 }
+
 impl From<BTreeMap<Isomorphism, Abstraction>> for Lookup {
     fn from(map: BTreeMap<Isomorphism, Abstraction>) -> Self {
         Self(map)

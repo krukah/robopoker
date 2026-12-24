@@ -7,6 +7,7 @@ impl Session {
         Self(game)
     }
 }
+
 impl Iterator for Session {
     type Item = Action;
 

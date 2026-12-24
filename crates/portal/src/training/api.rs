@@ -13,6 +13,7 @@ impl TrainingAPI {
         Self(client)
     }
 }
+
 // status + snapshots
 impl TrainingAPI {
     pub async fn status(&self) -> Result<ApiStatus, PortalError> {
@@ -71,6 +72,7 @@ impl TrainingAPI {
             .map_err(PortalError::query(PortalQuery::Snapshots))
     }
 }
+
 // aggregate stats
 impl TrainingAPI {
     pub async fn stats(&self) -> Result<ApiBlueprintStats, PortalError> {
@@ -161,6 +163,7 @@ impl TrainingAPI {
             .map_err(PortalError::query(PortalQuery::StreetStats))
     }
 }
+
 // cold + hot infosets
 impl TrainingAPI {
     pub async fn cold(&self, limit: i64) -> Result<Vec<ApiColdInfoset>, PortalError> {
@@ -221,6 +224,7 @@ impl TrainingAPI {
             .map_err(PortalError::query(PortalQuery::HotInfosets))
     }
 }
+
 // convergence + saturation
 impl TrainingAPI {
     pub async fn convergence(&self, limit: i64) -> Result<Vec<ApiConvergence>, PortalError> {

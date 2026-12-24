@@ -9,6 +9,7 @@ pub struct Expect {
     pub max_abs_diff: Option<f32>,
     pub direction: Option<Direction>,
 }
+
 impl Expect {
     pub fn acceptable_max(&self) -> Option<f32> {
         self.acceptable_max

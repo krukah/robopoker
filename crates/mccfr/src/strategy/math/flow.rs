@@ -15,16 +15,19 @@ pub trait Flow: Profile + Clock {
     fn regret_denom(&self, info: &InfoOf<Self>) -> Utility {
         info.menu().map(|ref e| self.regret(info, e)).sum::<Utility>()
     }
+
     /// Sampling normalization constant including smoothing pseudocount.
     fn weight_denom(&self, info: &InfoOf<Self>) -> Probability {
         info.menu().map(|ref e| self.weight(info, e)).sum::<Probability>() + self.smoothing()
     }
+
     /// Unnormalized exploration weight for one edge: `max(ε, (σ(a)/τ + β) / (Σσ + β))`.
     /// `denom` is [`Self::weight_denom`], hoisted so full-infoset callers compute it once.
     /// Sums to `Z ≥ 1` over an infoset; divide by that sum to get a probability.
     fn sampling_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>, denom: Probability) -> Probability {
         ((self.weight(info, edge) / self.temperature() + self.smoothing()) / denom).max(self.curiosity())
     }
+
     /// `(denom, Z)`: [`Self::weight_denom`] and the infoset's sum of sampling weights, so any
     /// edge's sampling probability is `sampling_weight(info, edge, denom) / Z`.
     fn sampling_denoms(&self, info: &InfoOf<Self>) -> (Probability, Probability) {
@@ -35,6 +38,7 @@ pub trait Flow: Profile + Clock {
             .sum::<Probability>();
         (denom, z)
     }
+
     /// Normalized distribution over an infoset's edges that the sampler draws from.
     fn sampling_strategy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
         let (denom, z) = self.sampling_denoms(info);
@@ -42,11 +46,13 @@ pub trait Flow: Profile + Clock {
             .map(|e| (e, self.sampling_weight(info, &e, denom) / z))
             .collect()
     }
+
     /// Calculate immediate policy via regret matching for a single edge.
     /// Prefer `iterated_strategy` when multiple edges needed.
     fn instant_policy(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
         self.regret(info, edge) / self.regret_denom(info)
     }
+
     /// Normalized probability the external sampler draws `edge` — exactly what
     /// `WeightedIndex` samples from, so the correct importance term for reaches.
     /// Prefer `sampling_strategy` when multiple edges needed.
@@ -106,11 +112,13 @@ pub trait Flow: Profile + Clock {
             .into_iter()
             .collect()
     }
+
     /// Immediate policy from current regrets by regret matching:
     /// `pi(a) = max(regret(a), e) / sum max(regret, e)`.
     fn policy_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Policy> {
         self.iterated_strategy(&infoset.info())
     }
+
     /// Reach of `leaf` from `root` when every player follows the profile.
     fn relative_reach(&self, root: &Node<Self::F>, leaf: &Node<Self::F>) -> Probability {
         leaf.into_iter()
@@ -119,6 +127,7 @@ pub trait Flow: Profile + Clock {
             .map(|Ascent(incoming, parent)| self.instant_policy(parent.info(), &incoming))
             .product::<Probability>()
     }
+
     /// If, counterfactually, we had played toward this infoset, then what would be the
     /// Probability of us being in this infoset? i.e. assuming our opponents played according to
     /// distributions from Profile, but we did not.
@@ -130,6 +139,7 @@ pub trait Flow: Profile + Clock {
             .map(|choice| self.instant_policy(choice.info(), choice.edge()))
             .product::<Probability>()
     }
+
     /// In Monte Carlo CFR variants, we sample actions according to some sampling strategy q(a)
     /// (possibly in place of the current policy p(a)). To correct for this bias, we multiply
     /// regrets by p(a)/q(a). This function returns q(a), the probability that we sampled the
@@ -142,6 +152,7 @@ pub trait Flow: Profile + Clock {
             .map(|choice| self.sampling(choice.info(), choice.edge()))
             .product::<Probability>()
     }
+
     /// Constant factor for a root: `cfactual_reach` / `sampling_above`.
     /// Both products share the same path (root->tree_root) and filters
     /// (non-chance, non-walker), so we compute them in a single pass.
@@ -191,12 +202,14 @@ pub trait Flow: Profile + Clock {
             })
             .sum()
     }
+
     fn ancestor_value(&self, root: &Node<Self::F>, leaves: &[Node<Self::F>]) -> Utility {
         leaves
             .iter()
             .map(|leaf| self.relative_value(root, leaf))
             .sum::<Utility>()
     }
+
     /// Relative to the player at the root Node of this Infoset,
     /// what is the Utility contributed by this leaf Node?
     ///
@@ -205,6 +218,7 @@ pub trait Flow: Profile + Clock {
     fn relative_value(&self, root: &Node<Self::F>, leaf: &Node<Self::F>) -> Utility {
         self.terminal_value(leaf, root.game().turn()) * self.relative_reach(root, leaf) / self.sampling_reach(leaf)
     }
+
     /// Policy-weighted expected utility at this node: `V(I) = Σ_a pi(a) * Q(I,a)`.
     fn expected_value(&self, root: &Node<Self::F>) -> Utility {
         debug_assert_eq!(self.walker(), root.game().turn());
@@ -216,6 +230,7 @@ pub trait Flow: Profile + Clock {
                 .map(|(i, e)| policy.density(e) * self.recursed_value(root, &root.at(i), 1.0, 1.0))
                 .sum::<Utility>()
     }
+
     /// If, counterfactually,
     /// we had intended to get ourselves in this infoset,
     /// then what would be the expected Utility of this leaf?
@@ -225,6 +240,7 @@ pub trait Flow: Profile + Clock {
             .map(|child| self.ancestor_reach(root) * self.recursed_value(root, &child, 1.0, 1.0))
             .expect("edge belongs to outgoing branches")
     }
+
     /// Expected value of an infoset: summed over every node in its span.
     fn infoset_value(&self, infoset: &InfoSet<Self::F>) -> Utility {
         infoset.span().iter().map(|r| self.expected_value(r)).sum::<Utility>()
@@ -237,6 +253,7 @@ pub trait Flow: Profile + Clock {
         debug_assert_eq!(self.walker(), root.game().turn());
         self.cfactual_value(root, edge) - baseline
     }
+
     /// Deterministic RNG seeded by epoch, info set, and tree identity.
     /// Ensures the same edge is sampled for the same info set within
     /// a given epoch, while remaining unique across trees in a batch.

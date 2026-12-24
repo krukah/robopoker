@@ -19,14 +19,17 @@ pub trait Profile: CfrSpec {
     fn metrics(&self) -> Option<&Metrics> {
         None
     }
+
     /// Accumulated regret floored at `EPSILON`, as regret matching requires.
     fn regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
         self.cum_regret(info, edge).max(EPSILON)
     }
+
     /// Accumulated weight floored at `EPSILON`.
     fn weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
         self.cum_weight(info, edge).max(EPSILON)
     }
+
     /// Historical weighted average strategy (Nash approximation). Override to apply
     /// perturbation.
     fn averaged_strategy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
@@ -34,6 +37,7 @@ pub trait Profile: CfrSpec {
         let sum = all.iter().map(|(_, w)| *w).sum::<Probability>();
         all.into_iter().map(|(e, w)| (e, w / sum)).collect()
     }
+
     /// Current iteration strategy via regret matching.
     fn iterated_strategy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
         let raw = info.menu().map(|e| (e, self.regret(info, &e))).collect::<Vec<_>>();

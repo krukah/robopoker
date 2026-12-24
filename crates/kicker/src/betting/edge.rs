@@ -26,22 +26,27 @@ impl Edge {
     pub fn is_shove(&self) -> bool {
         matches!(self, Edge::Shove)
     }
+
     /// True if this is a raise (including opens).
     pub fn is_raise(&self) -> bool {
         matches!(self, Edge::Raise(_) | Edge::Open(_))
     }
+
     /// True if this is a fold.
     pub fn is_folded(&self) -> bool {
         matches!(self, Edge::Fold)
     }
+
     /// True if this is a chance node (card deal).
     pub fn is_chance(&self) -> bool {
         matches!(self, Edge::Draw)
     }
+
     /// True if this is aggressive (raise, open, or shove).
     pub fn is_aggro(&self) -> bool {
         self.is_raise() || self.is_shove()
     }
+
     /// True if this is a player decision.
     pub fn is_choice(&self) -> bool {
         !self.is_chance()
@@ -61,6 +66,7 @@ impl Edge {
             Edge::Draw => panic!("chance edges have no learned regret"),
         }
     }
+
     /// Initial policy bounds (currently unused).
     pub fn policy(&self) -> (Probability, Probability) {
         (Probability::default(), Probability::default())
@@ -101,6 +107,7 @@ impl Edge {
             Size::SPR(n, d) => Edge::Raise(Odds::new(n, d)),
         })
     }
+
     /// Converts edge to chip amount given pot size.
     pub fn into_chips(self, pot: Chips) -> Chips {
         match self {
@@ -134,6 +141,7 @@ impl From<Edge> for u8 {
         }
     }
 }
+
 impl From<u8> for Edge {
     fn from(value: u8) -> Self {
         match value {
@@ -254,6 +262,7 @@ impl serde::Serialize for Edge {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Edge {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where
@@ -279,74 +288,6 @@ impl Arbitrary for Edge {
                 Self::Raise(Odds::new(n, d))
             }
             _ => unreachable!(),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use deuce::Street;
-    #[test]
-    fn bijective_u8() {
-        let edges = vec![Edge::Draw, Edge::Fold, Edge::Check, Edge::Call, Edge::Shove];
-        let opens = OPENS.iter().map(|&n| Edge::Open(n));
-        let raises = RAISES.iter().map(|&(n, d)| Edge::Raise(Odds::new(n, d)));
-        for edge in edges.into_iter().chain(opens).chain(raises) {
-            assert_eq!(edge, Edge::from(u8::from(edge)), "u8 roundtrip failed for {edge:?}");
-        }
-    }
-    #[test]
-    fn bijective_u64() {
-        let edges = vec![Edge::Draw, Edge::Fold, Edge::Check, Edge::Call, Edge::Shove];
-        let opens = OPENS.iter().map(|&n| Edge::Open(n));
-        let raises = RAISES.iter().map(|&(n, d)| Edge::Raise(Odds::new(n, d)));
-        for edge in edges.into_iter().chain(opens).chain(raises) {
-            assert_eq!(edge, Edge::from(u64::from(edge)), "u64 roundtrip failed for {edge:?}");
-        }
-    }
-    #[test]
-    fn string_roundtrip() {
-        let edges = vec![
-            Edge::Draw,
-            Edge::Fold,
-            Edge::Check,
-            Edge::Call,
-            Edge::Shove,
-            Edge::Open(2),
-            Edge::Open(3),
-            Edge::Open(8),
-            Edge::Raise(Odds::new(1, 2)),
-            Edge::Raise(Odds::new(1, 1)),
-            Edge::Raise(Odds::new(3, 2)),
-            Edge::Raise(Odds::new(2, 1)),
-        ];
-        for edge in edges {
-            let s = edge.to_string();
-            let parsed = Edge::try_from(s.as_str()).unwrap();
-            assert_eq!(edge, parsed, "string roundtrip failed for {edge:?}");
-        }
-    }
-    #[test]
-    fn backwards_compat_u64_bbs() {
-        // Encoding: Edge::Open(5) = 4 | (1 << 19) | (5 << 3)
-        let bbs_5 = 4u64 | (1 << 19) | (5 << 3);
-        assert_eq!(Edge::from(bbs_5), Edge::Open(5));
-        let bbs_2 = 4u64 | (1 << 19) | (2 << 3);
-        assert_eq!(Edge::from(bbs_2), Edge::Open(2));
-    }
-    #[test]
-    fn raises_preflop_depth0_returns_opens() {
-        let edges = Edge::raises(Street::Pref, 0).collect::<Vec<_>>();
-        assert!(edges.iter().all(|e| matches!(e, Edge::Open(_))));
-        assert_eq!(edges.len(), 4);
-    }
-    #[test]
-    fn raises_postflop_returns_raises() {
-        for street in [Street::Flop, Street::Turn, Street::Rive] {
-            for depth in 0..=2 {
-                assert!(Edge::raises(street, depth).all(|e| matches!(e, Edge::Raise(_))));
-            }
         }
     }
 }

@@ -41,7 +41,7 @@ impl<T> Recall for Engine<T> {
 
 /// Phase-agnostic accessors available in any phase.
 impl<T> Engine<T> {
-    fn core(&self) -> &EngineCore {
+    pub(super) fn core(&self) -> &EngineCore {
         &self.core
     }
 
@@ -315,16 +315,5 @@ impl Engine<Showdown> {
             .map(|i| (first + i) % n)
             .filter(|i| self.core().live().game().seats()[*i].state().is_active())
             .collect()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn engine_default_is_seating() {
-        let engine = Engine::<Seating>::default();
-        assert_eq!(engine.core().live().game().pot(), Game::sblind() + Game::bblind());
     }
 }

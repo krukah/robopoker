@@ -30,6 +30,7 @@ where
             Self::Off(o) => Some(*o),
         }
     }
+
     /// The wrapped canonical edge, if this is a canonical edge.
     pub fn game(self) -> Option<E> {
         match self {
@@ -45,6 +46,7 @@ where
     Off: OffPayload,
 {
 }
+
 impl<E, Off> CfrEdge for NestEdge<E, Off>
 where
     E: CfrEdge,

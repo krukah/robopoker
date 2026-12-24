@@ -11,10 +11,12 @@ license      = "MIT"
 [[bin]]
 name = "litmus-cli"
 path = "src/main.rs"
+test = false
 
 [[bin]]
 name = "litmus-audit"
 path = "src/audit.rs"
+test = false
 
 [dependencies]
 litmus   = { path = "../../crates/litmus" }

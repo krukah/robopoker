@@ -11,6 +11,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "async", "gameroom", "multiplayer"]
 categories   = ["game-development", "asynchronous"]
 
+[lib]
+doctest = false
+
 [features]
 default = []
 server  = ["daybook", "nlhe", "mccfr", "subgame", "monge", "vitals", "deuce/sql", "kicker/sql"]

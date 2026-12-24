@@ -25,23 +25,28 @@ where
     pub fn from(index: NodeIndex, tree: &'tree Tree<F>) -> Self {
         Self { index, tree }
     }
+
     /// The petgraph index of this node.
     pub fn index(&self) -> NodeIndex {
         self.index
     }
+
     fn tree(&self) -> &'tree Tree<F> {
         self.tree
     }
+
     /// Reference to the underlying graph.
     pub fn graph(&self) -> &'tree DiGraph<(GameOf<F>, F), EdgeOf<F>> {
         self.tree.graph()
     }
+
     /// Stable identity for the tree this node belongs to, assigned at
     /// construction (see [`Tree::new`]). `Solver::batch` passes the `par_iter`
     /// index so trees within one batch sample independently.
     pub fn seed(&self) -> usize {
         self.tree.id()
     }
+
     /// Unchecked access to node weight via the `raw_nodes` slice.
     #[allow(unsafe_code)]
     fn raw(&self) -> &'tree (GameOf<F>, F) {
@@ -51,14 +56,17 @@ where
             unsafe { self.graph().raw_nodes().get_unchecked(self.index().index()) };
         weight
     }
+
     /// The game state at this node.
     pub fn game(&self) -> &'tree GameOf<F> {
         &self.raw().0
     }
+
     /// The information set identifier at this node.
     pub fn info(&self) -> &'tree F {
         &self.raw().1
     }
+
     /// Creates a node handle at a different index in the same tree.
     #[must_use]
     pub fn at(&self, index: NodeIndex) -> Node<'tree, F> {
@@ -67,6 +75,7 @@ where
             tree: self.tree(),
         }
     }
+
     /// Returns parent node and incoming edge, if not at root.
     pub fn up(&self) -> Option<(Node<'tree, F>, &'tree EdgeOf<F>)> {
         match (self.parent(), self.incoming()) {
@@ -75,6 +84,7 @@ where
             (Some(_), None) | (None, Some(_)) => unreachable!("tree property violation"),
         }
     }
+
     /// Parent node (None if this is the root).
     pub fn parent(&self) -> Option<Node<'tree, F>> {
         self.graph()
@@ -82,6 +92,7 @@ where
             .next()
             .map(|index| self.at(index))
     }
+
     /// The edge taken to reach this node from its parent.
     pub fn incoming(&self) -> Option<&'tree EdgeOf<F>> {
         self.graph()
@@ -89,12 +100,14 @@ where
             .next()
             .map(Self::weight)
     }
+
     /// Iterator over (`child_index`, &`edge_weight`) — zero allocation.
     pub fn edges(&self) -> impl Iterator<Item = (NodeIndex, &'tree EdgeOf<F>)> {
         self.graph()
             .edges_directed(self.index(), petgraph::Direction::Outgoing)
             .map(|e| (e.target(), e.weight()))
     }
+
     /// Find child by matching outgoing edge weight — no intermediate Vec.
     pub fn step(&self, edge: &EdgeOf<F>) -> Option<Node<'tree, F>> {
         self.graph()
@@ -102,6 +115,7 @@ where
             .find(|e| e.weight() == edge)
             .map(|e| self.at(e.target()))
     }
+
     /// Child reached by taking a specific edge.
     #[deprecated]
     pub fn follow(&self, edge: &EdgeOf<F>) -> Option<Node<'tree, F>> {
@@ -110,6 +124,7 @@ where
             .find(|child| edge == child.incoming().unwrap())
             .map(|child| self.at(child.index()))
     }
+
     /// All outgoing edges from this node.
     pub fn outgoing(&self) -> Vec<&'tree EdgeOf<F>> {
         self.graph()
@@ -117,9 +132,11 @@ where
             .map(Self::weight)
             .collect()
     }
+
     fn weight(edge: petgraph::graph::EdgeReference<'tree, EdgeOf<F>>) -> &'tree EdgeOf<F> {
         edge.weight()
     }
+
     /// All direct child nodes.
     pub fn children(&self) -> Vec<Node<'tree, F>> {
         self.graph()
@@ -127,6 +144,7 @@ where
             .map(|index| self.at(index))
             .collect()
     }
+
     /// All leaf nodes reachable from this node (recursive).
     pub fn descendants(&self) -> Vec<Node<'tree, F>> {
         match self.width() {
@@ -134,22 +152,26 @@ where
             _ => self.children().iter().flat_map(Self::descendants).collect(),
         }
     }
+
     /// This node's children, unbuilt: its info's menu, applied to its game on demand.
     pub fn branches(&self) -> Branches<GameOf<F>> {
         Branches::new(self.index(), *self.game(), self.info().menu())
     }
+
     /// Count of direct child nodes (no allocation).
     pub fn width(&self) -> usize {
         self.graph()
             .neighbors_directed(self.index(), petgraph::Direction::Outgoing)
             .count()
     }
+
     /// Actions on current street: count edges up to (but not including) last chance node.
     pub fn depth(&self) -> usize {
         self.into_iter()
             .take_while(|a| a.node().game().turn().is_chance().not())
             .count()
     }
+
     /// Upward walk yielding only decision points, skipping chance nodes. Dual of
     /// [`Encoding::replay`], which walks downward.
     pub fn decisions(self) -> impl Iterator<Item = Choice<F>> + 'tree
@@ -201,4 +223,5 @@ where
         self.index() == other.index()
     }
 }
+
 impl<F> Eq for Node<'_, F> where F: CfrInfo {}

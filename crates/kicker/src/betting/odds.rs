@@ -17,14 +17,17 @@ impl Odds {
     pub const fn new(n: Chips, d: Chips) -> Self {
         Self(n, d)
     }
+
     /// Numerator (pot multiplier).
     pub fn numer(&self) -> Chips {
         self.0
     }
+
     /// Denominator (pot divisor).
     pub fn denom(&self) -> Chips {
         self.1
     }
+
     /// Reduces fraction to lowest terms.
     fn gcd(a: Chips, b: Chips) -> (Chips, Chips) {
         let (mut x, mut y) = (a, b);
@@ -33,6 +36,7 @@ impl Odds {
         }
         (a / x, b / x)
     }
+
     /// Formats as "N:N" ratio for display.
     pub fn ratio(&self) -> String {
         format!("{}:{}", self.0, self.1)

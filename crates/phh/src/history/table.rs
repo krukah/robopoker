@@ -7,6 +7,7 @@ pub(crate) struct Table<'chips> {
     stakes: &'chips mut Vec<Amount>,
     pot: &'chips mut Amount,
 }
+
 impl Table<'_> {
     /// Moves `amount` (capped at the seat's stack) from stack to pot.
     pub(crate) fn wager(&mut self, seat: usize, amount: Amount) {

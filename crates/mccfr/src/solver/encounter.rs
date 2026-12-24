@@ -40,6 +40,7 @@ impl Encounter {
             visits,
         }
     }
+
     /// Legacy tuple format; `payoff` and `visits` default to zero.
     pub fn from_tuple(weight: Probability, regret: Utility) -> Self {
         Self {

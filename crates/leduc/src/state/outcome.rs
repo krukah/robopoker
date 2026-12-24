@@ -8,6 +8,7 @@ pub(crate) enum Outcome {
     FoldR2(Card, Spot, usize),
     Showdown(Card, Spot, Spot),
 }
+
 impl Outcome {
     fn pot(&self) -> [u8; 2] {
         match self {

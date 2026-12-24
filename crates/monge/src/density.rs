@@ -10,6 +10,7 @@ use std::hash::Hash;
 pub trait Density {
     /// The type of elements in the distribution's support.
     type Support: Support;
+
     /// Returns the probability mass at point `x`, or 0 if not in support.
     fn density(&self, x: &Self::Support) -> f32;
     /// Iterates over all points with positive probability mass.

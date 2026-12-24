@@ -30,6 +30,7 @@ where
             entry: false,
         }
     }
+
     /// The entry node — the one decision point whose menu is augmented.
     pub fn entry(inner: G, off: G::Off) -> Self {
         Self {
@@ -38,14 +39,17 @@ where
             entry: true,
         }
     }
+
     /// The wrapped canonical game.
     pub fn inner(&self) -> &G {
         &self.inner
     }
+
     /// The off-tree payload threaded through this subgame.
     pub fn off(&self) -> G::Off {
         self.off
     }
+
     /// Whether this node is the augmented entry.
     pub fn is_entry(&self) -> bool {
         self.entry

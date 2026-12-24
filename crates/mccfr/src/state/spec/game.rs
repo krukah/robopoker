@@ -25,6 +25,7 @@ pub trait CfrGame: Clone + Copy + Send + Sync {
     fn depth(&self) -> usize {
         0
     }
+
     /// True if this chance node should expand into continuation choices rather
     /// than be treated as a leaf — how encoders spot frontier nodes.
     ///
@@ -33,6 +34,7 @@ pub trait CfrGame: Clone + Copy + Send + Sync {
     fn is_frontier(&self) -> bool {
         false
     }
+
     /// Root node for exploitability computation.
     ///
     /// Override for games needing a different starting state — e.g. a chance

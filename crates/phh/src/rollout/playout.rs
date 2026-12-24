@@ -15,6 +15,7 @@ pub(crate) struct Playout<'spot> {
     actions: Vec<Action>,
     misses: usize,
 }
+
 impl<'spot> Playout<'spot> {
     pub(crate) fn new(spot: &'spot Spot, world: &'spot World) -> Self {
         Self {

@@ -26,6 +26,7 @@ where
     GameOf<P>: Augmentable,
 {
 }
+
 impl<P> Clone for NestView<'_, P>
 where
     P: Profile,

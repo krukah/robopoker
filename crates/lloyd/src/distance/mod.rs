@@ -5,6 +5,9 @@ mod equity;
 mod metric;
 mod pair;
 
+#[cfg(test)]
+mod tests;
+
 pub use distances::*;
 pub use equity::*;
 pub use metric::*;

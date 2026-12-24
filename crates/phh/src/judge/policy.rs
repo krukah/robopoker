@@ -75,6 +75,7 @@ impl Policy {
             .or_else(|| self.favorite())
     }
 }
+
 impl FromIterator<(Edge, Probability)> for Policy {
     fn from_iter<T>(iter: T) -> Self
     where

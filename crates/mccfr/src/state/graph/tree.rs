@@ -30,34 +30,42 @@ where
             graph: petgraph::graph::DiGraph::default(),
         }
     }
+
     /// Number of nodes in the tree.
     pub fn n(&self) -> usize {
         self.graph().node_count()
     }
+
     /// The tree's batch-local identifier (see [`Tree::new`]).
     pub fn id(&self) -> usize {
         self.id
     }
+
     /// get all Nodes in the Tree
     pub fn all(&self) -> impl Iterator<Item = Node<'_, F>> {
         self.graph().node_indices().map(|n| self.at(n))
     }
+
     /// Reference to the underlying petgraph `DiGraph`.
     pub fn graph(&self) -> &petgraph::graph::DiGraph<(GameOf<F>, F), EdgeOf<F>> {
         &self.graph
     }
+
     fn graph_mut(&mut self) -> &mut petgraph::graph::DiGraph<(GameOf<F>, F), EdgeOf<F>> {
         &mut self.graph
     }
+
     /// get a Node by index
     pub fn at(&self, index: petgraph::graph::NodeIndex) -> Node<'_, F> {
         Node::from(index, self)
     }
+
     /// seed a Tree by giving an (Info, Game) and getting a Node
     pub fn seed(&mut self, info: F, seed: GameOf<F>) -> Node<'_, F> {
         let seed = self.graph_mut().add_node((seed, info));
         self.at(seed)
     }
+
     /// extend a Tree by giving a Leaf and getting a Node
     pub fn grow(&mut self, info: F, leaf: LeafOf<F>) -> Node<'_, F> {
         let tail = self.graph_mut().add_node((leaf.game(), info));
@@ -65,6 +73,7 @@ where
         debug_assert_eq!(edge.index(), tail.index() - 1);
         self.at(tail)
     }
+
     /// group non-leaf Nodes by Info into `InfoSets`
     pub fn partition(self) -> crate::FxHashMap<F, InfoSet<F>> {
         let tree = std::sync::Arc::new(self);
@@ -84,6 +93,7 @@ where
             .iter(self.graph())
             .collect()
     }
+
     /// Nodes in postorder — leaves first, for bottom-up value propagation.
     pub fn postorder(&self) -> Vec<NodeIndex> {
         let mut result = Vec::with_capacity(self.n());
@@ -100,6 +110,7 @@ where
         }
         result
     }
+
     /// display the Tree in a human-readable format
     /// be careful because it's really big and recursive
     fn show(&self, f: &mut std::fmt::Formatter, x: NodeIndex, prefix: &str) -> std::fmt::Result {

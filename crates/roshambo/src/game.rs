@@ -12,10 +12,12 @@ pub struct RpsGame(u8);
 impl CfrGame for RpsGame {
     type E = RpsEdge;
     type T = RpsTurn;
+
     /// Creates the root game state (node 0, P1 to act).
     fn root() -> Self {
         Self(0)
     }
+
     /// Returns whose turn it is based on node index.
     fn turn(&self) -> Self::T {
         match self.0 {

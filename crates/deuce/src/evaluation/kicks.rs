@@ -15,6 +15,7 @@ impl From<Kickers> for u16 {
         k.0
     }
 }
+
 impl From<u16> for Kickers {
     fn from(n: u16) -> Self {
         Self(n)
@@ -40,6 +41,7 @@ impl From<Kickers> for Vec<Rank> {
         ranks
     }
 }
+
 impl From<Vec<Rank>> for Kickers {
     fn from(ranks: Vec<Rank>) -> Self {
         Self(ranks.into_iter().map(u16::from).fold(0u16, |a, b| a | b))

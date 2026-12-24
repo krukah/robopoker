@@ -24,10 +24,12 @@ impl<const K: usize> Bounds<K> {
     pub fn j(&self) -> usize {
         self.j
     }
+
     /// Upper bound on distance to assigned centroid.
     pub fn u(&self) -> f32 {
         self.error
     }
+
     /// Whether the upper bound may be outdated.
     pub fn stale(&self) -> bool {
         self.stale
@@ -66,6 +68,7 @@ impl<const K: usize> Bounds<K> {
         // SAFETY: j is a centroid index, and every centroid index is < K, the length of `lower`.
         unsafe { *self.lowers_mut().get_unchecked_mut(j) = value }
     }
+
     /// Checks if centroid j could be closer than current assignment.
     ///
     /// Returns true (needs checking) if all triangle inequality filters fail:
@@ -79,6 +82,7 @@ impl<const K: usize> Bounds<K> {
             self.j() != j && self.u() > self.lower(j) && self.u() > 0.5 * pairs.get_unchecked(self.j()).get_unchecked(j)
         }
     }
+
     /// Checks if this point can skip Step 3 entirely.
     /// True when u(x) ≤ s(c(x)) where s(c) = min_{c'≠c} d(c,c')/2.
     #[allow(unsafe_code)]
@@ -86,12 +90,14 @@ impl<const K: usize> Bounds<K> {
         // SAFETY: self.j() is the assigned centroid index, < K, the length of `midpoints`.
         unsafe { self.u() <= *midpoints.get_unchecked(self.j()) }
     }
+
     /// Refreshes upper bound by computing actual distance.
     pub fn refresh(&mut self, distance: f32) {
         self.set_lower(self.j(), distance);
         *self.error_mut() = distance;
         *self.stale_mut() = false;
     }
+
     /// Records distance to centroid j, reassigning if closer.
     pub fn witness(&mut self, distance: f32, j: usize) {
         self.set_lower(j, distance);

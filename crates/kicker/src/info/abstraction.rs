@@ -21,14 +21,17 @@ impl Abstraction {
     pub const DELIM: &'static str = "::";
     /// Maximum bucket index (for river equity buckets).
     pub const N: usize = pokerkit::KMEANS_EQTY_CLUSTER_COUNT - 1;
+
     /// Number of equity buckets.
     pub const fn size() -> usize {
         pokerkit::KMEANS_EQTY_CLUSTER_COUNT
     }
+
     /// Iterates over all river abstractions (equity buckets).
     pub fn range() -> impl Iterator<Item = Self> {
         (0..=Self::N).map(|i| Self::from((Street::Rive, i)))
     }
+
     /// Extracts the street from the packed representation.
     pub const fn street(&self) -> Street {
         match (self.0 & STREET_MASK) >> STREET_BITS {
@@ -39,10 +42,12 @@ impl Abstraction {
             _ => panic!("invalid street"),
         }
     }
+
     /// Extracts the bucket index.
     pub const fn index(&self) -> usize {
         (self.0 & INDEX_MASK) as usize
     }
+
     /// All abstractions for a given street.
     pub fn all(street: Street) -> Vec<Self> {
         if street == Street::Rive {
@@ -52,11 +57,11 @@ impl Abstraction {
         }
     }
 
-    fn quantize(p: Probability) -> usize {
+    pub(super) fn quantize(p: Probability) -> usize {
         (p * Numeric::count(Self::N)).round() as usize
     }
 
-    fn floatize(q: usize) -> Probability {
+    pub(super) fn floatize(q: usize) -> Probability {
         Numeric::count(q) / Numeric::count(Self::N)
     }
 }
@@ -171,6 +176,7 @@ impl serde::Serialize for Abstraction {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Abstraction {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where
@@ -184,51 +190,3 @@ impl<'de> serde::Deserialize<'de> for Abstraction {
 // SQL codec: a `SMALLINT` column via the packed i16 representation.
 #[cfg(feature = "sql")]
 pokerkit::codec!(Abstraction as i16, |a: &Abstraction| i16::from(*a), Abstraction::from);
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use pokerkit::Arbitrary;
-    #[test]
-    fn is_quantize_inverse_floatize() {
-        for p in (0..=100u8).map(|x| Probability::from(x) / 100.) {
-            let q = Abstraction::quantize(p);
-            let f = Abstraction::floatize(q);
-            assert!((p - f).abs() < 1. / Numeric::count(Abstraction::N));
-        }
-    }
-    #[test]
-    fn is_floatize_inverse_quantize() {
-        for q in 0..=Abstraction::N {
-            let p = Abstraction::floatize(q);
-            let i = Abstraction::quantize(p);
-            assert_eq!(q, i);
-        }
-    }
-    #[test]
-    fn bijective_u16_random() {
-        let random = Abstraction::random();
-        assert_eq!(random, Abstraction::from(u16::from(random)));
-    }
-    #[test]
-    fn bijective_u16_equity() {
-        let equity = Abstraction::from(Observation::from(Street::Rive).equity());
-        assert_eq!(equity, Abstraction::from(u16::from(equity)));
-    }
-    #[test]
-    fn bijective_str() {
-        let abs = Abstraction::random();
-        let str = format!("{abs}");
-        assert_eq!(abs, Abstraction::try_from(str.as_str()).unwrap());
-    }
-    #[test]
-    fn street_index_roundtrip() {
-        for street in Street::all() {
-            for i in 0..street.n_abstractions() {
-                let abs = Abstraction::from((street, i));
-                assert_eq!(abs.street(), street);
-                assert_eq!(abs.index(), i);
-            }
-        }
-    }
-}

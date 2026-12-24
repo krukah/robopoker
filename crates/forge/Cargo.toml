@@ -11,6 +11,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["training", "mccfr", "automation", "pipeline"]
 categories   = ["algorithms", "command-line-utilities"]
 
+[lib]
+test    = false
+doctest = false
+
 [features]
 default = []
 

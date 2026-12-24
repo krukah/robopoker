@@ -17,6 +17,7 @@ impl<T> ID<T> {
     pub fn inner(&self) -> uuid::Uuid {
         self.inner
     }
+
     /// Cast `ID<T>` to `ID<U>` while preserving the underlying UUID.
     pub fn cast<U>(self) -> ID<U> {
         ID::from(self.inner())
@@ -28,6 +29,7 @@ impl<T> From<ID<T>> for uuid::Uuid {
         id.inner()
     }
 }
+
 impl<T> From<uuid::Uuid> for ID<T> {
     fn from(inner: uuid::Uuid) -> Self {
         Self {
@@ -65,6 +67,7 @@ impl<T> Ord for ID<T> {
         self.inner().cmp(&other.inner())
     }
 }
+
 impl<T> PartialOrd for ID<T> {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
@@ -85,6 +88,7 @@ impl<T> Debug for ID<T> {
         f.debug_tuple("ID").field(&self.inner()).finish()
     }
 }
+
 impl<T> Display for ID<T> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         Display::fmt(&self.inner(), f)

@@ -7,6 +7,9 @@ mod public;
 mod secret;
 mod solver;
 
+#[cfg(test)]
+mod tests;
+
 pub use embedder::*;
 pub use encoder::*;
 pub use history::*;

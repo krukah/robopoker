@@ -14,6 +14,7 @@ pub enum PositionName {
     HJ,
     CO,
 }
+
 impl PositionName {
     /// Computes the position name for a seat relative to the dealer.
     pub fn from_seat(seat: usize, dealer: usize, table: usize) -> Self {
@@ -45,6 +46,7 @@ impl PositionName {
         }
     }
 }
+
 impl std::fmt::Display for PositionName {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

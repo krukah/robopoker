@@ -11,6 +11,7 @@ license      = "MIT"
 [[bin]]
 name = "slumbot"
 path = "src/main.rs"
+test = false
 
 [features]
 # `database` is a no-op alias kept so external invocations that still pass

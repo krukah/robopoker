@@ -1,8 +1,10 @@
 //! Wrapper-machinery tests on a toy `Augmentable` game — the payoff of going
 //! generic: the nest bookkeeping is exercised with no blueprint, no DB, no NLHE.
-#![cfg(test)]
+
+mod fixture;
+
 use super::*;
-use crate::nest::fixture::*;
+use crate::nest::tests::fixture::*;
 use crate::*;
 use mccfr::*;
 

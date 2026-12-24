@@ -63,6 +63,7 @@ impl Metric {
             Street::Rive => Metric::Rive,
         }
     }
+
     /// The street this metric measures distances for.
     pub fn street(&self) -> Street {
         match self {
@@ -72,6 +73,7 @@ impl Metric {
             Metric::Rive => Street::Rive,
         }
     }
+
     /// Looks up precomputed distance between two abstractions.
     fn lookup(&self, x: Abstraction, y: Abstraction) -> Energy {
         let pair = Pair::from((&x, &y));
@@ -82,6 +84,7 @@ impl Metric {
             Metric::Rive => unreachable!("no metric over Histogram<River>"),
         }
     }
+
     /// Sets distance value for a pair of abstractions.
     pub fn set(&mut self, pair: Pair, value: Energy) {
         match self {
@@ -91,6 +94,7 @@ impl Metric {
             Metric::Rive => unreachable!("no metric over Histogram<River>"),
         }
     }
+
     /// Earth Mover's Distance between two histograms. Flop/turn use the
     /// Sinkhorn divergence (debiased entropic OT) so `emd(μ, μ) = 0` despite
     /// finite temperature; river uses total variation (integrated CDF diff).
@@ -101,6 +105,7 @@ impl Metric {
             Street::Pref => unreachable!("no preflop emd"),
         }
     }
+
     /// Normalize all distances by the maximum value.
     pub fn normalize(&mut self) {
         match self {
@@ -236,32 +241,5 @@ impl Metric {
             .map(|(tri, dx)| (Pair::from(tri), dx))
             .for_each(|(pair, dx)| metric.set(pair, dx));
         metric
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn pair_triangular_roundtrip() {
-        for k in [10, 50, 100] {
-            for i in 0..k {
-                for j in (i + 1)..k {
-                    let pair = Pair::new(Street::Flop, i, j);
-                    let (ri, rj) = pair.indices();
-                    assert_eq!((i, j), (ri, rj), "roundtrip failed for ({i}, {j})");
-                }
-            }
-        }
-    }
-    #[test]
-    fn pair_abstractions_roundtrip() {
-        let street = Street::Flop;
-        let a = Abstraction::from((street, 5));
-        let b = Abstraction::from((street, 10));
-        let pair = Pair::from((&a, &b));
-        let (ra, rb) = pair.abstractions();
-        assert_eq!(a, ra);
-        assert_eq!(b, rb);
     }
 }

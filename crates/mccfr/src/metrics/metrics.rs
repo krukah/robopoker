@@ -32,32 +32,39 @@ impl Metrics {
             prior: Mutex::new((now, 0)),
         }
     }
+
     /// Increments the thread-local epoch counter; call once per iteration.
     pub fn inc_epoch(&self) {
         LOCAL_EPOCH.with(|c| c.set(c.get() + 1));
     }
+
     /// Atomically adds to the global node count.
     pub fn add_nodes(&self, n: usize) {
         self.nodes_ref().fetch_add(n, Ordering::Relaxed);
     }
+
     /// Atomically adds to the global info set count.
     pub fn add_infos(&self, n: usize) {
         self.infos_ref().fetch_add(n, Ordering::Relaxed);
     }
+
     /// Atomically folds a worker thread's consumed CPU time into the batch total.
     /// Summed across Rayon workers, `cpu() / (elapsed * workers)` is CPU utilization.
     pub fn add_cpu(&self, cpu: Duration) {
         self.cpu_ref().fetch_add(cpu.as_nanos() as u64, Ordering::Relaxed);
     }
+
     /// Total CPU time consumed across all worker threads.
     pub fn cpu(&self) -> Duration {
         Duration::from_nanos(self.cpu_ref().load(Ordering::Relaxed))
     }
+
     /// Flushes the thread-local epoch count into the shared atomic; must precede
     /// any read of `epoch`.
     pub fn flush(&self) {
         LOCAL_EPOCH.with(|c| self.epoch_ref().fetch_add(c.replace(0), Ordering::Relaxed));
     }
+
     /// Stats, but only once the checkpoint interval has elapsed.
     ///
     /// The reported rate is per-interval (I/sec since the last checkpoint),

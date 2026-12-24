@@ -12,6 +12,9 @@ mod network;
 mod profile;
 mod solver;
 
+#[cfg(test)]
+mod tests;
+
 pub use batch::*;
 pub use candle::*;
 pub use cfr::*;

@@ -20,6 +20,7 @@ pub struct Standing {
     pub(crate) litmus: Option<Litscore>,
     pub(crate) stamped: i64,
 }
+
 impl Standing {
     /// Render the ranked leaderboard as an aligned text table: `(regime, version,
     /// opponent, variant)` ordered by bb/100 descending, with the opponent's

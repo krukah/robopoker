@@ -46,6 +46,7 @@ where
     Off: OffPayload,
 {
     type G = NestGame<X::G>;
+
     fn menu(&self) -> impl Iterator<Item = <Self::G as CfrGame>::E> + use<X, Off> {
         match self {
             Self::Game(x) | Self::Augmented(x) => x.menu().map(NestEdge::Game).collect::<Vec<_>>().into_iter(),

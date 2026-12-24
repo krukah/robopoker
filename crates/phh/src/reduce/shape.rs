@@ -13,6 +13,7 @@ pub enum Shape {
     /// Heads-up on the flop, in heads-up action order.
     HeadsUp(Seats),
 }
+
 impl Shape {
     /// The two seats, when the hand reduces.
     pub fn seats(&self) -> Option<Seats> {

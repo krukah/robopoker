@@ -36,14 +36,12 @@ impl Compose {
             // No matrix → produce a single case.
             return Ok(vec![Compose::instantiate(family, &HashMap::new())?]);
         }
-
         // Compute Cartesian product over matrix axes.
         let keys = matrix.keys().collect::<Vec<&String>>();
         let value_lists = keys
             .iter()
             .map(|k| &matrix[*k])
             .collect::<Vec<&Vec<serde_json::Value>>>();
-
         let mut cases = Vec::new();
         for combo in Compose::cartesian(&value_lists) {
             let assignments = keys
@@ -166,13 +164,11 @@ impl Compose {
     /// in the template using the per-instance assignments and resolved case fields.
     fn render_name(template: &str, assignments: &HashMap<&str, &serde_json::Value>, case: &Case) -> String {
         let mut out = template.to_string();
-
         if let Some(h) = assignments.get("hand").copied().and_then(serde_json::Value::as_str) {
             out = out.replace("{hand}", h);
         } else if let Some(h) = case.hand() {
             out = out.replace("{hand}", h);
         }
-
         // {hands_a}, {hands_b}, {hands}
         if let Some(pair_v) = assignments.get("hand_pair") {
             if let Some(arr) = pair_v.as_array()
@@ -190,7 +186,6 @@ impl Compose {
             }
             out = out.replace("{hands}", &hands.join(","));
         }
-
         // {history} — last segment after dot
         let history_full = assignments
             .get("history")
@@ -199,14 +194,12 @@ impl Compose {
             .unwrap_or(case.history());
         let history_short = history_full.rsplit('.').next().unwrap_or(history_full);
         out = out.replace("{history}", history_short);
-
         let edge = assignments
             .get("edge")
             .copied()
             .and_then(serde_json::Value::as_str)
             .unwrap_or(case.edge());
         out = out.replace("{edge}", edge);
-
         out
     }
 }

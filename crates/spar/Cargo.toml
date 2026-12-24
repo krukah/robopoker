@@ -11,6 +11,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "benchmark", "slumbot"]
 categories   = ["game-development"]
 
+[lib]
+test    = false
+doctest = false
+
 [dependencies]
 bout        = { workspace = true }
 pokerkit    = { workspace = true }

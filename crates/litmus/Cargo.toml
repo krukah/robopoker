@@ -12,8 +12,9 @@ keywords     = ["poker", "testing", "validation", "nlhe"]
 categories   = ["game-development", "development-tools"]
 
 [lib]
-name = "litmus"
-path = "src/lib.rs"
+name    = "litmus"
+path    = "src/lib.rs"
+doctest = false
 
 [features]
 default = []

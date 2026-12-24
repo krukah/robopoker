@@ -10,6 +10,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["subgame", "cfr", "game-theory", "pluribus"]
 categories   = ["algorithms", "mathematics", "game-development"]
 
+[lib]
+doctest = false
+
 [dependencies]
 tracing  = { workspace = true }
 pokerkit = { workspace = true }

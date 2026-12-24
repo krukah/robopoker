@@ -13,18 +13,22 @@ impl NlheTurn {
     pub fn is_choice(&self) -> bool {
         self.0.is_choice()
     }
+
     /// Returns the terminal turn indicator.
     pub fn terminal() -> Self {
         Self(Turn::Terminal)
     }
+
     /// The recall's own seat — subject of the *signalled* range.
     pub fn narrator(recall: &Witness) -> Self {
         Self::from(recall.turn())
     }
+
     /// The seat opposite the recall's — subject of the *opponent* range.
     pub fn opponent(recall: &Witness) -> Self {
         Self::narrator(recall).other()
     }
+
     /// The other seat in a two-player game. Panics on chance/terminal turns.
     fn other(self) -> Self {
         match self.0 {
@@ -55,16 +59,19 @@ impl From<Turn> for NlheTurn {
         Self(turn)
     }
 }
+
 impl From<NlheTurn> for Turn {
     fn from(turn: NlheTurn) -> Self {
         turn.0
     }
 }
+
 impl AsRef<Turn> for NlheTurn {
     fn as_ref(&self) -> &Turn {
         &self.0
     }
 }
+
 impl From<usize> for NlheTurn {
     fn from(player: usize) -> Self {
         Self(Turn::from(player))

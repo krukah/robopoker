@@ -15,10 +15,12 @@ impl Hand {
     pub fn empty() -> Self {
         Self(0)
     }
+
     /// Union of two hands. Allows overlap (idempotent).
     pub fn or(lhs: Self, rhs: Self) -> Self {
         lhs + rhs
     }
+
     /// Union of two disjoint hands. Panics if hands overlap. Distinct
     /// from `Add::add` (which is bitwise OR with no disjointness check).
     #[expect(clippy::should_implement_trait, reason = "disjoint union, distinct from Add's unchecked bitwise OR")]
@@ -26,15 +28,18 @@ impl Hand {
         debug_assert_eq!((lhs.0 & rhs.0), 0);
         lhs + rhs
     }
+
     /// All cards not in this hand.
     #[must_use]
     pub fn complement(&self) -> Self {
         Self(self.0 ^ Self::mask())
     }
+
     /// Number of cards in the hand.
     pub fn size(&self) -> usize {
         self.0.count_ones() as usize
     }
+
     /// Cards of a specific suit only.
     #[must_use]
     pub fn of(&self, suit: &Suit) -> Hand {
@@ -42,6 +47,7 @@ impl Hand {
         let mask = u64::from(*suit);
         Self::from(this & mask)
     }
+
     /// Lowest rank in the hand, if non-empty.
     pub fn min_rank(&self) -> Option<Rank> {
         match self.size() {
@@ -49,6 +55,7 @@ impl Hand {
             _ => Some(Rank::lo(self.0)),
         }
     }
+
     /// Highest rank in the hand, if non-empty.
     pub fn max_rank(&self) -> Option<Rank> {
         match self.size() {
@@ -56,20 +63,24 @@ impl Hand {
             _ => Some(Rank::hi(self.0)),
         }
     }
+
     /// Removes a card from the hand in place.
     pub fn remove(&mut self, card: Card) {
         let card = u8::from(card);
         let mask = !(1 << card);
         self.0 &= mask;
     }
+
     /// Tests whether the hand contains a specific card.
     pub fn contains(&self, card: &Card) -> bool {
         self.0 & (1 << u8::from(*card)) != 0
     }
+
     /// Tests whether two hands share any cards.
     pub fn overlaps(a: &Hand, b: &Hand) -> bool {
         a.0 & b.0 != 0
     }
+
     /// Returns the cards in random order.
     pub fn shuffle(&self) -> Vec<Card> {
         use rand::seq::SliceRandom;
@@ -78,6 +89,7 @@ impl Hand {
         cards.shuffle(rng);
         cards
     }
+
     /// Collapses suit information into a 13-bit rank bitmask — one bit per
     /// rank present. Pure bit manipulation, no iteration.
     pub fn ranks(&self) -> u16 {
@@ -101,11 +113,13 @@ impl Hand {
         y |= (x >> 36) & 0b_1000000000000;
         y as u16
     }
+
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(not(feature = "shortdeck"))]
     pub const fn mask() -> u64 {
         0x000FFFFFFFFFFFFF
     }
+
     /// Bitmask for all valid card positions (52 bits for standard, 36 for short deck).
     #[cfg(feature = "shortdeck")]
     pub const fn mask() -> u64 {
@@ -140,6 +154,7 @@ impl From<u64> for Hand {
         Self(n & Self::mask())
     }
 }
+
 impl From<Hand> for u64 {
     fn from(h: Hand) -> Self {
         h.0
@@ -152,6 +167,7 @@ impl From<Hand> for Vec<Card> {
         h.collect()
     }
 }
+
 impl From<Vec<Card>> for Hand {
     fn from(cards: Vec<Card>) -> Self {
         cards.into_iter().collect()
@@ -224,6 +240,7 @@ impl serde::Serialize for Hand {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Hand {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where
@@ -237,41 +254,3 @@ impl<'de> serde::Deserialize<'de> for Hand {
 // SQL codec via the packed i64 representation.
 #[cfg(feature = "sql")]
 pokerkit::codec!(Hand as i64, |h: &Hand| u64::from(*h).cast_signed(), |v: i64| Hand::from(v.cast_unsigned()));
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bijective_u64() {
-        let hand = Hand::random();
-        assert_eq!(hand, Hand::from(u64::from(hand)));
-    }
-
-    #[test]
-    fn card_iteration() {
-        let mut iter = Hand::try_from("Jc Ts 2c Js").unwrap().into_iter();
-        assert_eq!(iter.next(), Some(Card::try_from("2c").unwrap()));
-        assert_eq!(iter.next(), Some(Card::try_from("Ts").unwrap()));
-        assert_eq!(iter.next(), Some(Card::try_from("Jc").unwrap()));
-        assert_eq!(iter.next(), Some(Card::try_from("Js").unwrap()));
-        assert_eq!(iter.next(), None);
-    }
-    #[test]
-    fn vec_from_matches_iterator() {
-        let hand = Hand::try_from("Jc Ts 2c Js").unwrap();
-        let from_vec = Vec::<Card>::from(hand);
-        let from_iter = hand.collect::<Vec<Card>>();
-        assert_eq!(from_vec, from_iter);
-    }
-
-    #[test]
-    #[cfg(not(feature = "shortdeck"))]
-    fn ranks_in_suit() {
-        let hand = Hand::try_from("2c 3d 4h 5s 6c 7d 8h 9s Tc Jd Qh Ks Ac").unwrap();
-        assert_eq!(u16::from(hand.of(&Suit::C)), 0b000_1000100010001); // C (2c, 6c, Tc, Ac)
-        assert_eq!(u16::from(hand.of(&Suit::D)), 0b000_0001000100010); // D (3d, 7d, Jd)
-        assert_eq!(u16::from(hand.of(&Suit::H)), 0b000_0010001000100); // H (4h, 8h, Qh)
-        assert_eq!(u16::from(hand.of(&Suit::S)), 0b000_0100010001000); // S (5s, 9s, Ks)
-    }
-}

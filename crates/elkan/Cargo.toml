@@ -10,6 +10,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["kmeans", "clustering", "elkan", "unsupervised"]
 categories   = ["algorithms", "mathematics"]
 
+[lib]
+test    = false
+doctest = false
+
 [dependencies]
 rayon = { workspace = true }
 

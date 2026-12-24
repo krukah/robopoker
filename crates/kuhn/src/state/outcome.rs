@@ -7,6 +7,7 @@ pub(crate) enum Outcome {
     Fold(usize),
     Showdown { raised: bool },
 }
+
 impl Outcome {
     pub(crate) fn payoff(&self, player: usize, hole: [Card; 2]) -> Utility {
         match self {

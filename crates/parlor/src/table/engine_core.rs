@@ -19,6 +19,7 @@ pub(crate) struct EngineCore {
     disconnected: HashSet<usize>,
     showoffs: HashSet<usize>,
 }
+
 impl EngineCore {
     pub(crate) fn new(tx: UnboundedSender<Inbox>, rx: UnboundedReceiver<Inbox>) -> Self {
         Self {
@@ -128,6 +129,7 @@ impl EngineCore {
         }
     }
 }
+
 impl Recall for EngineCore {
     fn root(&self) -> Game {
         *self.live().root()

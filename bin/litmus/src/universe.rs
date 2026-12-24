@@ -14,9 +14,11 @@ impl Universe {
     fn regime(self) -> Option<Regime> {
         self.regime
     }
+
     fn version(self) -> Option<Version> {
         self.version
     }
+
     /// Must run inside a tokio runtime: the signal handlers spawn onto it.
     pub(crate) fn boot(self) {
         tracing_subscriber::fmt::init();

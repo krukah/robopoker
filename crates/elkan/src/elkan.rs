@@ -11,6 +11,7 @@ pub trait Elkan<const K: usize, const N: usize>: Sync {
     type P: Absorb + Copy + Sync + Send;
     /// Per-point bounds that prune distance calls.
     type B: Prune<K>;
+
     /// Returns the data points to cluster.
     fn points(&self) -> &[Self::P; N];
     /// Returns current centroid positions.
@@ -36,18 +37,22 @@ pub trait Elkan<const K: usize, const N: usize>: Sync {
     fn point(&self, i: usize) -> &Self::P {
         &self.points()[i]
     }
+
     /// Gets centroid by index.
     fn centroid(&self, j: usize) -> &Self::P {
         &self.centroids()[j]
     }
+
     /// Gets bounds for point by index.
     fn bound(&self, i: usize) -> &Self::B {
         &self.boundings()[i]
     }
+
     /// Number of iterations to run.
     fn t(&self) -> usize {
         1024
     }
+
     /// Finds nearest centroid for a point (O(K) distance calls).
     fn neighbor(&self, i: usize) -> (usize, f32) {
         let x = self.point(i);

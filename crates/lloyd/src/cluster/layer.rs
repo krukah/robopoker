@@ -183,13 +183,13 @@ where
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "fixtures"))]
 impl<const K: usize, const N: usize, B> Layer<K, N, B>
 where
     B: Prune<K>,
 {
     /// An in-memory turn layer over random hands, for driving `Kmeans` without Postgres.
-    pub(crate) fn random() -> Self {
+    pub fn random() -> Self {
         Self {
             street: Street::Turn,
             metric: Box::new(Metric::default()),

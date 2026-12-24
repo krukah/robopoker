@@ -10,16 +10,19 @@ pub trait Player: Send {
     fn alive(&self) -> bool {
         true
     }
+
     /// Whether this player voluntarily shows at showdown. Defaults to false (mucks when
     /// allowed); bots override to true.
     fn shows(&self) -> bool {
         false
     }
+
     /// Post-decision delay for pacing. CPU players override this to simulate thinking time;
     /// human/network players return ZERO (their latency IS the delay).
     fn pace(&self) -> Duration {
         Duration::ZERO
     }
+
     /// Decide when it is this player's turn. Recall holds everything visible to them.
     async fn decide(&mut self, recall: &Witness) -> Action;
     /// Public actions and private events relevant to this player — for UI, logging, or local

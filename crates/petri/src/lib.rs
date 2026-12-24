@@ -1,9 +1,9 @@
 //! Deep CFR on Kuhn and RPS in the browser: the `neural` training loop, compiled to WebAssembly.
 //! See `README.md`.
 
-#[path = "../../neural/src/network/kuhn.rs"]
+#[path = "../../neural/src/tests/fixture/kuhn.rs"]
 mod kuhnembed;
-#[path = "../../neural/src/network/rps.rs"]
+#[path = "../../neural/src/tests/fixture/rps.rs"]
 mod rpsembed;
 
 mod frame;

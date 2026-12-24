@@ -10,6 +10,9 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "game-engine", "nlhe"]
 categories   = ["game-development"]
 
+[lib]
+doctest = false
+
 [features]
 default = []
 # SQL codecs (ToSql/FromSql) directly on domain types (Path, Field, Edge),

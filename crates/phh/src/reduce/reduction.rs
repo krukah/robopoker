@@ -15,6 +15,7 @@ pub struct Reduction {
     /// Smaller of the two stacks behind at the flop.
     effective: Amount,
 }
+
 impl Reduction {
     pub fn new(
         seats: Seats,
@@ -75,8 +76,8 @@ impl Reduction {
     }
 
     /// Hand-built reduction, for tests that need one without a whole hand.
-    #[cfg(test)]
-    pub(crate) fn sample(oop: usize, ip: usize, pot: Amount, depth: usize, aggressor: Option<usize>) -> Self {
+    #[cfg(any(test, feature = "fixtures"))]
+    pub fn sample(oop: usize, ip: usize, pot: Amount, depth: usize, aggressor: Option<usize>) -> Self {
         Self {
             seats: Seats::new(oop, ip),
             pot,

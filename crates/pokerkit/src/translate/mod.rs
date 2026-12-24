@@ -9,6 +9,9 @@ mod scalar;
 mod translated;
 mod translation;
 
+#[cfg(test)]
+mod tests;
+
 pub use anchor::*;
 pub use axis::*;
 pub use bracket::*;

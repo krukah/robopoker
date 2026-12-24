@@ -24,6 +24,7 @@ pub struct Ascent<E, T>(pub E, pub T);
 pub trait Jump: Copy {
     type N: Copy;
     type E: Copy;
+
     fn node(self) -> Self::N;
     fn edge(self) -> Self::E;
 }
@@ -35,9 +36,11 @@ where
 {
     type N = N;
     type E = E;
+
     fn node(self) -> N {
         self.0
     }
+
     fn edge(self) -> E {
         self.1
     }
@@ -50,9 +53,11 @@ where
 {
     type N = N;
     type E = E;
+
     fn node(self) -> N {
         self.1
     }
+
     fn edge(self) -> E {
         self.0
     }
@@ -63,37 +68,4 @@ where
     S: IntoIterator,
     S::Item: Jump,
 {
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::state::fixture::E;
-
-    #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-    struct T(u8);
-
-    #[test]
-    fn descent_accessors() {
-        let d = Descent(T(7), E(1));
-        assert_eq!(d.node(), T(7));
-        assert_eq!(d.edge(), E(1));
-    }
-
-    #[test]
-    fn ascent_accessors() {
-        let a = Ascent(E(1), T(7));
-        assert_eq!(a.node(), T(7));
-        assert_eq!(a.edge(), E(1));
-    }
-
-    #[test]
-    fn edges_projection_direction_blind() {
-        let descents = vec![Descent(T(0), E(1)), Descent(T(1), E(2))];
-        let ascents = vec![Ascent(E(1), T(0)), Ascent(E(2), T(1))];
-        let from_desc: Vec<E> = descents.edges().collect();
-        let from_asc: Vec<E> = ascents.edges().collect();
-        assert_eq!(from_desc, vec![E(1), E(2)]);
-        assert_eq!(from_asc, vec![E(1), E(2)]);
-    }
 }

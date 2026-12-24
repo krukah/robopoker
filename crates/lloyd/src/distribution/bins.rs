@@ -39,6 +39,7 @@ impl<const N: usize> Bins<N> {
             counts: [0; N],
         }
     }
+
     fn weight(&self) -> usize {
         self.weight
     }
@@ -62,24 +63,29 @@ impl<const N: usize> Bins<N> {
         unsafe { *self.tally_mut().get_unchecked_mut(abs.index()) = count }
         *self.weight_mut() += count;
     }
+
     /// Number of non-zero bins (support size).
     pub fn n(&self) -> usize {
         self.tally().iter().filter(|&&c| c > 0).count()
     }
+
     /// Probability mass at a specific abstraction.
     #[allow(unsafe_code)]
     pub fn density(&self, x: &Abstraction) -> Probability {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
         Numeric::count(unsafe { *self.tally().get_unchecked(x.index()) }) / Numeric::count(self.weight())
     }
+
     /// Iterates over (index, count) pairs.
     pub fn counts(&self) -> impl Iterator<Item = (usize, &usize)> + '_ {
         self.tally().iter().enumerate()
     }
+
     /// The street these bins represent.
     pub fn street(&self) -> Street {
         self.street
     }
+
     /// Increments the count for an abstraction by 1.
     #[allow(unsafe_code)]
     pub fn increment(&mut self, abs: Abstraction) {
@@ -87,6 +93,7 @@ impl<const N: usize> Bins<N> {
         // SAFETY: an Abstraction of this street indexes one of its N buckets, so abs.index() < N.
         unsafe { self.tally_mut().get_unchecked_mut(abs.index()).add_assign(1usize) }
     }
+
     /// Merges another bin array into this one.
     pub fn merge<const M: usize>(&mut self, other: &Bins<M>) {
         debug_assert_eq!(N, M);
@@ -96,22 +103,26 @@ impl<const N: usize> Bins<N> {
             .zip(other.tally())
             .for_each(|(a, b)| a.add_assign(b));
     }
+
     /// Iterates over abstractions with non-zero counts.
     pub fn support(&self) -> impl Iterator<Item = Abstraction> + '_ {
         self.counts()
             .filter(|&(_, &count)| count > 0)
             .map(|(i, _)| Abstraction::from((self.street(), i)))
     }
+
     /// First abstraction in the support (for type inference).
     pub fn peek(&self) -> Abstraction {
         self.support().next().expect("non empty histogram")
     }
+
     /// Expected equity. Only valid on River, over Equity abstractions.
     pub fn equity(&self) -> Probability {
         debug_assert!(matches!(self.street(), Street::Rive));
         debug_assert!(matches!(self.peek().street(), Street::Rive));
         self.pdf().iter().map(|(x, y)| x * y).sum()
     }
+
     /// (equity, probability) pairs, the equity abstraction converted to its
     /// `[0,1]` value.
     pub fn pdf(&self) -> Vec<(Probability, Probability)> {
@@ -124,6 +135,7 @@ impl<const N: usize> Bins<N> {
             .map(|(k, v)| (Probability::from(k), Probability::from(v)))
             .collect()
     }
+
     /// (abstraction, density) pairs, densest first.
     pub fn distribution(&self) -> Vec<(Abstraction, Probability)> {
         let mut distribution = self.support().map(|abs| (abs, self.density(&abs))).collect::<Vec<_>>();

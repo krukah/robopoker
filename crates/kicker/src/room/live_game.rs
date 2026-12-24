@@ -15,6 +15,7 @@ pub struct LiveGame {
     settlements: Vec<Settlement>,
     epoch: u64,
 }
+
 impl Default for LiveGame {
     fn default() -> Self {
         Self {
@@ -27,6 +28,7 @@ impl Default for LiveGame {
         }
     }
 }
+
 /// State-mutation surface. Each method captures one transition; preconditions
 /// are documented per-method. Phase derives from state — no method writes it.
 impl LiveGame {
@@ -60,6 +62,7 @@ impl LiveGame {
         *self.settlements_mut() = settlements;
     }
 }
+
 impl LiveGame {
     pub fn game(&self) -> Game {
         self.actions().iter().copied().fold(
@@ -168,6 +171,7 @@ impl LiveGame {
         self.phase() == Phase::Settled
     }
 }
+
 /// Recall reconstruction.
 impl LiveGame {
     /// Reconstruct perfect-recall history from visible state at a given seat.
@@ -210,6 +214,7 @@ impl LiveGame {
         *self.actions_mut() = rebuilt;
     }
 }
+
 impl Recall for LiveGame {
     fn root(&self) -> Game {
         self.root

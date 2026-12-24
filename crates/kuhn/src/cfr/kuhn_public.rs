@@ -12,6 +12,7 @@ pub struct KuhnPublic {
     acting: bool,
     node: History,
 }
+
 impl KuhnPublic {
     pub fn new(acting: bool, node: History) -> Self {
         Self { acting, node }
@@ -21,6 +22,7 @@ impl KuhnPublic {
         self.node
     }
 }
+
 impl KuhnPublic {
     /// Current-phase edge history. Inherent rather than a `CfrPublic`
     /// member: the generic key needs identity and a menu, not a transcript.
@@ -33,6 +35,7 @@ impl KuhnPublic {
         }
     }
 }
+
 impl CfrPublic for KuhnPublic {
     type G = KuhnGame;
 
@@ -48,6 +51,7 @@ impl CfrPublic for KuhnPublic {
         2
     }
 }
+
 impl std::fmt::Display for KuhnPublic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for edge in self.subgame() {

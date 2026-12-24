@@ -14,6 +14,9 @@ pub mod simplex;
 mod solver;
 mod turn;
 
+#[cfg(test)]
+mod tests;
+
 pub use edge::*;
 pub use encoder::*;
 pub use game::*;

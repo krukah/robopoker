@@ -24,5 +24,8 @@ pub use profile::*;
 #[cfg(feature = "server")]
 mod lexicon;
 
+#[cfg(test)]
+mod tests;
+
 #[cfg(feature = "server")]
 pub use lexicon::*;

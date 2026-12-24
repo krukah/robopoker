@@ -9,6 +9,9 @@ mod nlhe_solver;
 mod retrace;
 mod solver;
 
+#[cfg(test)]
+mod tests;
+
 #[cfg(feature = "server")]
 pub use adapt::*;
 pub use encoder::*;

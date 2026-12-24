@@ -11,6 +11,7 @@ license      = "MIT"
 [[bin]]
 name = "trainer"
 path = "src/main.rs"
+test = false
 
 [features]
 default = []

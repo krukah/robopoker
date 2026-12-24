@@ -14,14 +14,17 @@ impl NlheGame {
     pub fn street(&self) -> Street {
         self.0.street()
     }
+
     /// Current observation (hole cards + board).
     pub fn sweat(&self) -> Observation {
         self.0.sweat()
     }
+
     /// Observation from a specific player's perspective.
     pub fn sweat_at(&self, position: usize) -> Observation {
         self.0.sweat_at(position)
     }
+
     /// Button-anchored [`Field`] at the current decision node.
     pub fn field(&self) -> Field {
         self.0.field()
@@ -82,11 +85,13 @@ impl From<Game> for NlheGame {
         Self(game)
     }
 }
+
 impl From<NlheGame> for Game {
     fn from(game: NlheGame) -> Self {
         game.0
     }
 }
+
 impl AsRef<Game> for NlheGame {
     fn as_ref(&self) -> &Game {
         &self.0

@@ -11,6 +11,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["server", "api", "poker", "backend", "websocket"]
 categories   = ["web-programming::http-server", "game-development"]
 
+[lib]
+test    = false
+doctest = false
+
 [dependencies]
 # Internal crates
 pokerkit = { workspace = true }

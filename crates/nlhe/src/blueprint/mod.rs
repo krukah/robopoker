@@ -8,6 +8,9 @@ mod memory;
 mod record;
 mod strategy;
 
+#[cfg(test)]
+mod tests;
+
 #[cfg(feature = "server")]
 pub use lazy::*;
 #[cfg(feature = "server")]

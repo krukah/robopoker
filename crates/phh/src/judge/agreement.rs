@@ -7,6 +7,7 @@ use kicker::*;
 pub struct Agreement {
     verdicts: Vec<Verdict>,
 }
+
 impl FromIterator<Verdict> for Agreement {
     fn from_iter<T>(iter: T) -> Self
     where
@@ -17,6 +18,7 @@ impl FromIterator<Verdict> for Agreement {
         }
     }
 }
+
 impl Agreement {
     pub fn verdicts(&self) -> &[Verdict] {
         &self.verdicts

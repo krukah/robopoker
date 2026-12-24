@@ -6,6 +6,9 @@ mod phi;
 mod potential;
 mod sinkhorn;
 
+#[cfg(test)]
+mod tests;
+
 pub use emd::*;
 pub use heuristic::*;
 pub use phi::*;

@@ -11,6 +11,7 @@ pub struct Cell {
     observed: Vec<f64>,
     shoves: usize,
 }
+
 impl Cell {
     pub fn new(
         street: Street,

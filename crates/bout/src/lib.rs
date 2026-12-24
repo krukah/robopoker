@@ -10,6 +10,9 @@ pub mod runtime;
 pub mod stats;
 pub mod throttle;
 
+#[cfg(test)]
+mod tests;
+
 pub use benchmark::*;
 pub use lineup::*;
 pub use mode::*;

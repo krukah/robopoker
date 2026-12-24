@@ -19,6 +19,7 @@ pub trait Coupling {
     type P: Density<Support = Self::X>;
     /// Target probability distribution.
     type Q: Density<Support = Self::Y>;
+
     /// Minimize total transport cost — EMD under an L1 ground metric.
     #[must_use]
     fn minimize(self) -> Self;

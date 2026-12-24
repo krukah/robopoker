@@ -12,6 +12,7 @@ pub struct Wager {
     worlds: usize,
     misses: usize,
 }
+
 impl Wager {
     pub fn new(total: f64, weight: f64, worlds: usize, misses: usize) -> Self {
         Self {
@@ -53,6 +54,7 @@ impl Wager {
         }
     }
 }
+
 impl std::ops::Add for Wager {
     type Output = Self;
 
@@ -65,6 +67,7 @@ impl std::ops::Add for Wager {
         }
     }
 }
+
 impl std::iter::Sum for Wager {
     fn sum<I>(iter: I) -> Self
     where

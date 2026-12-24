@@ -20,6 +20,7 @@ pub enum Ranking {
     StraightFlush(Rank),
     MAX,
 }
+
 /// Poker hand category from high card to straight flush.
 ///
 /// Each variant carries the primary rank(s) that define the hand. Kickers are tracked
@@ -109,6 +110,7 @@ impl Ranking {
         }
     }
 }
+
 impl std::fmt::Display for Ranking {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {

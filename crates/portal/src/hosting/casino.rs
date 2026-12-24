@@ -85,6 +85,7 @@ impl Casino {
         tracing::debug!(room = %id, variant = variant.label(), "created room");
         Ok(id)
     }
+
     /// Closes a room and removes it from the casino.
     pub async fn close(&self, id: ID<Room>) -> Result<(), PortalError> {
         self.rooms()
@@ -95,6 +96,7 @@ impl Casino {
             .map(RoomHandle::abort)
             .ok_or(PortalError::RoomNotFound)
     }
+
     /// Gets channel endpoints and start signal for WebSocket bridging.
     pub async fn channels(
         &self,
@@ -107,6 +109,7 @@ impl Casino {
             .map(|h| (h.tx(), h.rx(), h.skip(), h.start(), h.pacing()))
             .ok_or(PortalError::RoomNotFound)
     }
+
     /// Spawns WebSocket bridge between client and room channels.
     /// Sends start signal to room when first client connects.
     pub async fn bridge(

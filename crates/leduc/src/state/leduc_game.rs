@@ -12,6 +12,7 @@ pub struct LeducGame {
     hole: [Card; 2],
     node: Node,
 }
+
 impl LeducGame {
     fn hole(&self) -> [Card; 2] {
         self.hole
@@ -79,6 +80,7 @@ impl LeducGame {
         })
     }
 }
+
 impl CfrGame for LeducGame {
     type E = LeducEdge;
     type T = LeducTurn;
@@ -100,6 +102,7 @@ impl CfrGame for LeducGame {
             Node::R1(spot) | Node::R2(_, _, spot) => LeducTurn::Player(spot.actor()),
         }
     }
+
     #[rustfmt::skip]
     fn apply(&self, edge: Self::E) -> Self {
         if let (Node::Start, LeducEdge::Deal(c)) = (&self.node(), edge) {

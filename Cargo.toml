@@ -127,6 +127,7 @@ match_bool                         = "deny"
 print_stderr                       = "deny"
 print_stdout                       = "deny"
 redundant_closure_for_method_calls = "deny"
+single_char_lifetime_names         = "deny"                            # name what is borrowed: 'blueprint, not 'a
 undocumented_unsafe_blocks         = "deny"
 unused_self                        = "deny"
 

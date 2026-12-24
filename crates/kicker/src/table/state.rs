@@ -9,12 +9,14 @@ pub enum State {
     Shoving,
     Folding,
 }
+
 impl State {
     /// True if player is still competing for the pot.
     pub fn is_active(&self) -> bool {
         matches!(self, Self::Betting | Self::Shoving)
     }
 }
+
 impl TryFrom<&str> for State {
     type Error = NotationError;
 
@@ -27,6 +29,7 @@ impl TryFrom<&str> for State {
         }
     }
 }
+
 impl std::fmt::Display for State {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {

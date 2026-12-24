@@ -3,6 +3,9 @@ mod context;
 mod repository;
 #[cfg(feature = "server")]
 mod room;
+
+#[cfg(test)]
+mod tests;
 #[cfg(feature = "server")]
 use super::*;
 pub use context::*;

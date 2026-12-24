@@ -6,6 +6,7 @@ pub enum Status {
     Skip,
     Error,
 }
+
 impl Status {
     pub fn label(self) -> &'static str {
         match self {

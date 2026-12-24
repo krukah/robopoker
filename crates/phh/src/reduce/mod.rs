@@ -7,6 +7,9 @@ mod seats;
 mod shape;
 mod spot;
 
+#[cfg(test)]
+mod tests;
+
 pub use project::*;
 pub use projection::*;
 pub use reduction::*;

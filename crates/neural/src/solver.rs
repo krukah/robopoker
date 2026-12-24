@@ -55,6 +55,7 @@ where
                 batch
             })
     }
+
     #[cfg(not(feature = "server"))]
     fn batch(&self) -> TrainingBatch<Self::F> {
         let walker = self.profile().walker();

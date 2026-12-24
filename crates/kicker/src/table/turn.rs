@@ -17,18 +17,22 @@ impl Turn {
             _ => panic!("don't ask"),
         }
     }
+
     /// True if this is a player decision node.
     pub fn is_choice(&self) -> bool {
         matches!(self, Self::Choice(_))
     }
+
     /// True if this is a card deal node.
     pub fn is_chance(&self) -> bool {
         matches!(self, Self::Chance)
     }
+
     /// True if the hand is complete.
     pub fn is_terminal(&self) -> bool {
         matches!(self, Self::Terminal)
     }
+
     /// 1-indexed player number for display.
     pub fn display(&self) -> usize {
         match self {
@@ -36,6 +40,7 @@ impl Turn {
             _ => panic!("don't ask"),
         }
     }
+
     /// Display label (e.g., "P1", "P2").
     pub fn label(&self) -> String {
         format!("P{}", self.display())
@@ -87,6 +92,7 @@ impl serde::Serialize for Turn {
         s.serialize_str(&self.to_string())
     }
 }
+
 impl<'de> serde::Deserialize<'de> for Turn {
     fn deserialize<D>(d: D) -> Result<Self, D::Error>
     where

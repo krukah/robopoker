@@ -10,6 +10,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["poker", "telemetry", "opentelemetry", "tracing"]
 categories   = ["game-development", "development-tools::debugging"]
 
+[lib]
+test    = false
+doctest = false
+
 [dependencies]
 tracing                            = { workspace = true }
 tracing-subscriber                 = { version = "0.3", features = ["env-filter", "fmt", "json", "registry", "tracing-log"] }

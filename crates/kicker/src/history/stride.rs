@@ -17,10 +17,12 @@ impl Stride {
     pub fn turn(&self) -> Turn {
         self.turn
     }
+
     /// The state before the action, holding the cards actually dealt.
     pub fn game(&self) -> Game {
         self.game
     }
+
     /// The canonical ([`Game::edgify`]) edge for the action taken here.
     pub fn edge(&self) -> Edge {
         self.edge

@@ -24,21 +24,25 @@ impl From<Abstraction> for NlheSecret {
         Self(abs)
     }
 }
+
 impl From<NlheSecret> for Abstraction {
     fn from(secret: NlheSecret) -> Self {
         secret.0
     }
 }
+
 impl AsRef<Abstraction> for NlheSecret {
     fn as_ref(&self) -> &Abstraction {
         &self.0
     }
 }
+
 impl From<i16> for NlheSecret {
     fn from(val: i16) -> Self {
         Self(Abstraction::from(val))
     }
 }
+
 impl From<NlheSecret> for i16 {
     fn from(secret: NlheSecret) -> Self {
         i16::from(Abstraction::from(secret))

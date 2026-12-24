@@ -1,12 +1,13 @@
 #![doc = include_str!("doc/phh.md")]
 
-#[cfg(test)]
-mod fixture;
 mod history;
 mod judge;
 mod reduce;
 mod rollout;
 mod sizing;
+
+#[cfg(test)]
+mod tests;
 
 pub use history::*;
 pub use judge::*;

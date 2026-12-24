@@ -9,6 +9,7 @@ impl Perpetual {
         Self(game)
     }
 }
+
 impl Iterator for Perpetual {
     type Item = Action;
 

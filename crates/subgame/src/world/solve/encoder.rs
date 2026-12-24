@@ -70,6 +70,7 @@ where
     fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self> {
         self.inner().secret(game)
     }
+
     /// Blocks chance and terminal nodes from expanding, UNLESS
     /// the game reports `is_frontier()` (depth-limited frontier that
     /// should expand into continuation-choice nodes).

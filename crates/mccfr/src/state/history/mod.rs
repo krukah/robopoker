@@ -4,6 +4,9 @@ mod replay;
 mod story;
 mod trail;
 
+#[cfg(test)]
+mod tests;
+
 pub use prefix::*;
 pub use provenance::*;
 pub use replay::*;

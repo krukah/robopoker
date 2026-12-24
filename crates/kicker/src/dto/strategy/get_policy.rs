@@ -34,6 +34,7 @@ impl GetPolicy {
         self.stacks
     }
 }
+
 impl From<&Witness> for GetPolicy {
     fn from(recall: &Witness) -> Self {
         Self {

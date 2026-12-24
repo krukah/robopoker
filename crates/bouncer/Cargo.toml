@@ -11,6 +11,10 @@ repository   = "https://github.com/krukah/robopoker"
 keywords     = ["authentication", "jwt", "argon2", "security"]
 categories   = ["authentication", "web-programming"]
 
+[lib]
+test    = false
+doctest = false
+
 [features]
 default = []
 server  = ["tokio-postgres", "const_format", "daybook", "actix-web", "serde_json"]
