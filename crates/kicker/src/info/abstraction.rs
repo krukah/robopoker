@@ -21,6 +21,13 @@ impl Abstraction {
     /// Maximum bucket index (for river equity buckets).
     pub const N: usize = pokerkit::KMEANS_EQTY_CLUSTER_COUNT - 1;
 
+    /// Constructs an abstraction from its street and bucket index.
+    pub const fn new(street: Street, index: usize) -> Self {
+        let hi_bits = (street as u16) << STREET_BITS;
+        let lo_bits = index as u16 & INDEX_MASK;
+        Self(hi_bits | lo_bits)
+    }
+
     /// Number of equity buckets.
     pub const fn size() -> usize {
         pokerkit::KMEANS_EQTY_CLUSTER_COUNT
@@ -67,9 +74,7 @@ impl Abstraction {
 
 impl From<(Street, usize)> for Abstraction {
     fn from((street, index): (Street, usize)) -> Self {
-        let hi_bits = (street as u16) << STREET_BITS;
-        let lo_bits = index as u16 & INDEX_MASK;
-        Self(hi_bits | lo_bits)
+        Self::new(street, index)
     }
 }
 
