@@ -18,6 +18,8 @@ impl DeepSession {
     /// The NLHE preset. `DeepHyperParams::default` stays at the Kuhn values the Nash tests pin.
     fn hyperparams() -> DeepHyperParams {
         DeepHyperParams::new(1 << 10, 1 << 22, 256, 3, 1 << 11, 1 << 11, 1e-3)
+            .with_warm(true)
+            .with_strategy_fitting(1 << 13, 1 << 12, 1e-3)
     }
 
     pub fn new(dir: PathBuf) -> Self {
@@ -33,7 +35,8 @@ impl DeepSession {
     }
 
     pub fn train(mut self) {
-        tracing::debug!(hyperparams = ?DeepHyperParams::get(), dir = ?self.dir(), "training deep cfr on nlhe");
+        // lint:allow(happy-path-log) training milestone: a deep CFR run starts
+        tracing::info!(hyperparams = ?DeepHyperParams::get(), dir = ?self.dir(), "training deep cfr on nlhe");
         while !pokerkit::Signals::interrupted() {
             self.step();
             if self.saved().elapsed() >= TrainingHyperParams::get().flush_interval() {
@@ -41,14 +44,14 @@ impl DeepSession {
             }
         }
         self.save();
-        tracing::debug!(epochs = self.solver().profile().epoch(), elapsed = ?self.started().elapsed(), "deep cfr stopped");
+        // lint:allow(happy-path-log) training milestone: a deep CFR run ends
+        tracing::info!(epochs = self.solver().profile().epoch(), elapsed = ?self.started().elapsed(), "deep cfr stopped");
     }
 
     fn step(&mut self) {
         let start = Instant::now();
         self.solver_mut().step();
-        // lint:allow(happy-path-log) per-epoch progress of a long-running training job
-        tracing::info!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), "deep cfr epoch");
+        tracing::debug!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), "deep cfr epoch");
     }
 
     /// Refits the strategy net from the current memory; later epochs keep adding to that memory.
@@ -61,7 +64,8 @@ impl DeepSession {
             .save(self.dir())
             .expect("save strategy net");
         *self.saved_mut() = Instant::now();
-        tracing::debug!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), dir = ?self.dir(), "strategy net saved");
+        // lint:allow(happy-path-log) training milestone: a strategy net checkpoint is on disk
+        tracing::info!(epoch = self.solver().profile().epoch(), took = ?start.elapsed(), dir = ?self.dir(), "strategy net saved");
     }
 
     fn solver(&self) -> &FullSolver {

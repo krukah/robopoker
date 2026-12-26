@@ -26,11 +26,11 @@ impl Simplex {
 impl From<&Over<RpsEdge, Policy>> for Simplex {
     fn from(policy: &Over<RpsEdge, Policy>) -> Self {
         let mut coords = [0.0; 3];
-        for &(edge, prob) in policy {
+        for Scored(edge, prob) in policy {
             match edge {
-                RpsEdge::R => coords[0] = prob,
-                RpsEdge::P => coords[1] = prob,
-                RpsEdge::S => coords[2] = prob,
+                RpsEdge::R => coords[0] = *prob,
+                RpsEdge::P => coords[1] = *prob,
+                RpsEdge::S => coords[2] = *prob,
             }
         }
         Self(coords)

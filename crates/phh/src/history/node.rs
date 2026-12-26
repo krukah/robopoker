@@ -19,26 +19,16 @@ pub struct Node {
 }
 
 impl Node {
-    #[expect(clippy::too_many_arguments, reason = "memberwise constructor: one argument per private field")]
-    pub fn new(
-        seat: usize,
-        street: Street,
-        depth: usize,
-        pot: Amount,
-        stake: Amount,
-        top: Amount,
-        stack: Amount,
-        alive: usize,
-        step: Step,
-    ) -> Self {
+    /// The decision `step` faces at `seat`, read off the table before it acts.
+    pub(crate) fn new(seat: usize, street: Street, depth: usize, table: &Table<'_>, alive: usize, step: Step) -> Self {
         Self {
             seat,
             street,
             depth,
-            pot,
-            stake,
-            top,
-            stack,
+            pot: table.pot(),
+            stake: table.stakes()[seat],
+            top: table.stakes().iter().copied().max().unwrap_or(0),
+            stack: table.stacks()[seat],
             alive,
             step,
         }
@@ -109,13 +99,13 @@ impl Node {
     }
 
     /// Raise size on the engine's pot-fraction axis: chips in now over the pot
-    /// before the action. Mirrors `Size::translate`'s `Grid::Postflop` branch.
+    /// before the action. Mirrors `Raise::translate`'s `Grid::Raising` branch.
     pub fn pot_fraction(&self) -> f64 {
         f64::from(self.put()) / f64::from(self.pot().max(1))
     }
 
     /// Raise size on the engine's BB axis, used for preflop opens. Mirrors
-    /// `Size::translate`'s `Grid::Opening` branch, where `Edge::Open(n)` puts
+    /// `Raise::translate`'s `Grid::Opening` branch, where `Edge::Open(n)` puts
     /// in `n` big blinds.
     pub fn bb_units(&self, bblind: Amount) -> f64 {
         f64::from(self.put()) / f64::from(bblind.max(1))

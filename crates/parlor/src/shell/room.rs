@@ -79,9 +79,10 @@ impl Room {
                 showdown.end_session(showdown.final_stacks(), Reason::Idle);
                 break;
             }
-            tokio::select! {
-                () = tokio::time::sleep(showdown.timing().results()) => {},
-                () = showdown.skip().notified() => {},
+            if !showdown.rest().await {
+                tracing::debug!("next hand never asked for");
+                showdown.end_session(showdown.final_stacks(), Reason::Idle);
+                break;
             }
             if self.should_stop(&showdown) {
                 showdown.end_session(showdown.final_stacks(), Reason::Left);

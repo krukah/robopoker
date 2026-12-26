@@ -7,11 +7,17 @@
 pub struct Continuation(usize);
 
 impl Continuation {
-    pub fn all<const D: usize>() -> impl Iterator<Item = Self> {
+    pub fn all<const D: usize>() -> impl Iterator<Item = Self> + Clone {
         (0..D).map(Self)
     }
 
     pub fn index(self) -> usize {
         self.0
+    }
+}
+
+impl From<usize> for Continuation {
+    fn from(index: usize) -> Self {
+        Self(index)
     }
 }

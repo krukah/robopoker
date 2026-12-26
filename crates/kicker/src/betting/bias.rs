@@ -1,9 +1,9 @@
 use pokerkit::*;
 
-/// Initial regret seed weights (warmstart bias).
+/// Initial regret seed weights.
 ///
 /// Weights, not probabilities — only ratios matter. Read by
-/// [`crate::Edge::regret`] when seeding CFR warmstart.
+/// [`crate::Edge::bias`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BiasHyperParams {
     folds: Utility,
@@ -33,7 +33,7 @@ impl BiasHyperParams {
     }
 
     /// Initial regret weight for the all-in (Shove) edge.
-    /// Separate from `raise()` so warmstart can bias against jamming
+    /// Separate from `raise()` so training can start biased against jamming
     /// without affecting normal raise frequencies.
     pub fn shove(&self) -> Utility {
         self.shove
@@ -47,7 +47,7 @@ impl BiasHyperParams {
 
 impl Default for BiasHyperParams {
     fn default() -> Self {
-        // Scaled two orders of magnitude above per-visit regret swings so the warmstart
+        // Scaled two orders of magnitude above per-visit regret swings so the bias
         // persists for ~hundreds of visits instead of being washed out on the first update.
         Self {
             folds: 100.0,

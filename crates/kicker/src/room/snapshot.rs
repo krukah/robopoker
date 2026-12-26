@@ -18,6 +18,9 @@ pub struct Snapshot {
     pub settlements: Vec<Settlement>,
     /// Completed hands in this session, in order.
     pub history: Vec<CompletedHand>,
+    /// Milliseconds of time bank this seat holds.
+    #[serde(default)]
+    pub bank: u64,
 }
 
 impl Snapshot {
@@ -43,5 +46,13 @@ impl Snapshot {
 
     pub fn history(&self) -> &[CompletedHand] {
         &self.history
+    }
+
+    fn millis(&self) -> u64 {
+        self.bank
+    }
+
+    pub fn bank(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.millis())
     }
 }

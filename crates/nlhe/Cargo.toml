@@ -2,7 +2,7 @@
 name         = "nlhe"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "No-Limit Hold'em MCCFR solver with Pluribus-inspired abstraction"
 license      = "MIT"
@@ -14,19 +14,10 @@ categories   = ["game-development", "algorithms"]
 doctest = false
 
 [features]
-fixtures = [] # test constructors, for suites in other crates
-default = []
-server = [
-  "tokio-postgres",
-  "const_format",
-  "async-trait",
-  "daybook",
-  "futures",
-  "mccfr/server",
-  "kicker/sql",
-  "deuce/sql",
-]
-neural = ["dep:neural", "dep:rosetta"]
+fixtures = []                                                                                                 # test constructors, for suites in other crates
+default  = []
+server   = ["tokio-postgres", "async-trait", "daybook", "futures", "mccfr/server", "kicker/sql", "deuce/sql"]
+neural   = ["dep:neural", "dep:rosetta"]
 
 [dependencies]
 tracing        = { workspace = true }
@@ -39,10 +30,9 @@ subgame        = { workspace = true }
 neural         = { workspace = true, optional = true }
 rosetta        = { workspace = true, optional = true }
 daybook        = { workspace = true, optional = true }
-paste          = "1.0"
 rand           = { workspace = true }
+smallvec       = "1"
 tokio-postgres = { version = "0.7", optional = true }
-const_format   = { version = "0.2", optional = true }
 async-trait    = { version = "0.1", optional = true }
 futures        = { version = "0.3", optional = true }
 

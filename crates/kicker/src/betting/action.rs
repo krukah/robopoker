@@ -1,5 +1,3 @@
-use crate::Notation;
-use crate::NotationError;
 use deuce::*;
 use pokerkit::*;
 
@@ -58,6 +56,13 @@ impl Action {
     /// True if this is a fold or check (no chips added).
     pub fn is_passive(&self) -> bool {
         matches!(self, Action::Fold | Action::Check)
+    }
+}
+
+impl Action {
+    /// Bet payload in the u32 encoding: the chip count sign-extended to 32 bits.
+    fn pack(bets: Chips) -> u32 {
+        i32::from(bets).cast_unsigned()
     }
 }
 
@@ -125,8 +130,7 @@ impl From<u32> for Action {
     fn from(value: u32) -> Self {
         let kind = value & MASK; // Use lowest 8 bits for action type
         let data = value >> BITS; // Shift right by 8 bits for data
-        let [lo, hi, ..] = data.to_le_bytes();
-        let bets = Chips::from_le_bytes([lo, hi]);
+        let bets = data as Chips;
         match kind {
             0 => Action::Fold,
             1 => Action::Check,
@@ -141,7 +145,7 @@ impl From<u32> for Action {
                     .map(|r| data >> r)
                     .map(|x| x & MASK)
                     .filter(|&x| x > 0)
-                    .map(|x| x.to_le_bytes()[0] - 1)
+                    .map(|x| x as u8 - 1)
                     .map(Card::from)
                     .map(Hand::from)
                     .fold(Hand::empty(), Hand::add),
@@ -156,10 +160,10 @@ impl From<Action> for u32 {
         match action {
             Action::Fold => 0,
             Action::Check => 1,
-            Action::Call(bets) => 2 | (i32::from(bets).cast_unsigned() << BITS),
-            Action::Raise(bets) => 3 | (i32::from(bets).cast_unsigned() << BITS),
-            Action::Shove(bets) => 4 | (i32::from(bets).cast_unsigned() << BITS),
-            Action::Blind(bets) => 5 | (i32::from(bets).cast_unsigned() << BITS),
+            Action::Call(bets) => 2 | (Action::pack(bets) << BITS),
+            Action::Raise(bets) => 3 | (Action::pack(bets) << BITS),
+            Action::Shove(bets) => 4 | (Action::pack(bets) << BITS),
+            Action::Blind(bets) => 5 | (Action::pack(bets) << BITS),
             Action::Draw(hand) => {
                 6 | (hand
                     .into_iter()
@@ -176,12 +180,11 @@ impl From<Action> for u32 {
 }
 
 impl TryFrom<&str> for Action {
-    type Error = NotationError;
+    type Error = &'static str;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        let invalid = || NotationError::format(Notation::Action, s);
         let parts = s.split_whitespace().collect::<Vec<&str>>();
-        let head = parts.first().ok_or_else(invalid)?;
+        let head = parts.first().ok_or("empty action string")?;
         match head.to_uppercase().as_str() {
             "CHECK" => Ok(Action::Check),
             "FOLD" => Ok(Action::Fold),
@@ -189,26 +192,26 @@ impl TryFrom<&str> for Action {
                 .get(1)
                 .and_then(|n| n.parse().ok())
                 .map(Action::Call)
-                .ok_or_else(invalid),
+                .ok_or("invalid call amount"),
             "RAISE" => parts
                 .get(1)
                 .and_then(|n| n.parse().ok())
                 .map(Action::Raise)
-                .ok_or_else(invalid),
+                .ok_or("invalid raise amount"),
             "SHOVE" => parts
                 .get(1)
                 .and_then(|n| n.parse().ok())
                 .map(Action::Shove)
-                .ok_or_else(invalid),
+                .ok_or("invalid shove amount"),
             "BLIND" => parts
                 .get(1)
                 .and_then(|n| n.parse().ok())
                 .map(Action::Blind)
-                .ok_or_else(invalid),
+                .ok_or("invalid blind amount"),
             "DEAL" => Hand::try_from(parts[1..].join(" ").as_str())
                 .map(Action::Draw)
-                .map_err(NotationError::from),
-            _ => Err(invalid()),
+                .map_err(|_| "invalid deal cards"),
+            _ => Err("invalid action type"),
         }
     }
 }
@@ -248,4 +251,4 @@ impl std::fmt::Display for Action {
 
 // SQL codec via the packed i32 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Action as i32, |a: &Action| u32::from(*a).cast_signed(), |v: i32| Action::from(v.cast_unsigned()));
+pokerkit::codec!(Action as i32, |a: &Action| u32::from(*a).cast_signed(), |v| Action::from(v.cast_unsigned()));

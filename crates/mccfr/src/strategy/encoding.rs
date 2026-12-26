@@ -38,22 +38,20 @@ pub trait Encoding: CfrSpec {
         )
     }
 
-    /// Replays a path downward from root, yielding a [`Choice`] at each decision node, as
-    /// [`Node::decisions`] does walking upward.
-    fn replay<I>(&self, root: GameOf<Self>, path: I) -> Vec<Choice<Self::F>>
+    /// The [`Choice`] at each decision along `steps`, a walk down from the root given as each
+    /// state and the edge taken from it. [`Node::decisions`] yields the same walking up.
+    fn choices<I>(&self, steps: I) -> impl Iterator<Item = Choice<Self::F>>
     where
-        I: IntoIterator<Item = EdgeOf<Self>>,
+        I: IntoIterator<Item = Played<GameOf<Self>>>,
     {
-        path.into_iter()
-            .scan((root, Vec::new()), |(game, past), edge| {
-                let turn = game.turn();
-                let info = self.encode(game, past.iter().rev().copied());
+        steps
+            .into_iter()
+            .scan(smallvec::SmallVec::<[EdgeOf<Self>; 16]>::new(), |past, Played(game, edge)| {
+                let choice = Choice::new(game.turn(), self.encode(&game, past.iter().rev().copied()), edge);
                 past.push(edge);
-                *game = game.apply(edge);
-                Some((!turn.is_chance()).then_some(Choice::new(turn, info, edge)))
+                Some(choice)
             })
-            .flatten()
-            .collect()
+            .filter(|choice: &Choice<Self::F>| !choice.turn().is_chance())
     }
 
     fn branches(&self, node: &Node<Self::F>) -> Branches<GameOf<Self>> {

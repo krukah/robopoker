@@ -69,7 +69,7 @@ flowchart LR
 
 ### 2 · MCCFR training³
 
-- `kicker` — the engine sampled through: side-pot/all-in/tie settlement, `Size::SPR`/`Size::BBs` sizing, `Witness` versus `Perfect` recall
+- `kicker` — the engine sampled through: side-pot/all-in/tie settlement, pot- and blind-relative raises (`Edge::Raise`, `Edge::Open`), `Witness` versus `Perfect` recall
 - `mccfr` — game-agnostic `Encoding` → `Solver` → `Tree`, external sampling, dynamic tree construction
 - `nlhe` — `NlheEncoder` and the `Flagship` config: `mccfr::Tabular` with linear regret⁶ and weighting, Pluribus sampling with regret-based pruning⁹,¹¹
 - `forge` — `Fast` (in-memory) or `Slow` (a worker per core over PostgreSQL) orchestration, checkpointing to the database
@@ -77,13 +77,13 @@ flowchart LR
 ### 3 · Real-time search — the blueprint as prior, the spot re-solved
 
 - `DepthEdge<E, D>` — a depth-limited¹⁰ frontier with biased continuations
-- `WorldProfile` — belief partitioned into worlds for safe¹² re-solving
+- `World` — belief partitioned into worlds for safe¹² re-solving; `Exact` deals concrete hands, each by its own reach
 - `SubGameSolver` — composes both; off-grid bets reach the tree through `pokerkit`'s `Lattice`⁷,⁸
 
 ### 4 · Deep CFR¹³ — networks in place of the tables
 
 - `neural` — `RegretNet` and `StrategyNet` behind a `DeepProfile` that implements `mccfr`'s `Profile`, so `Flow`, `Equilibrium`, and every sampling scheme run on networks unchanged
-- `CfrNet` — a candle advantage net per player, refit from fresh weights every epoch on reservoir memory; one strategy net, fit once at the end
+- `CfrNet` — a candle advantage net per player, refit every epoch on reservoir memory from its last weights; one strategy net, fit once at the end
 - `nlhe` — the `neural` feature: `FullInfo` + `NlheEmbedder`, raw cards and `rosetta`'s predicates in, the static bet grid out; no abstraction tables, no database (`trainer --deep`)
 - `petri` — the same loop on Kuhn and RPS, compiled to WebAssembly and drawn live in a browser
 
@@ -99,7 +99,7 @@ Nine variants, played through [`bout`](crates/bout): `depth` = depth-limited sub
 | `depth+dirac` | 86.2 K |     −25.3 | ± 14.3 |
 | `dirac`       |  480 K |     −28.4 |  ± 6.0 |
 
-<sub><b>Table 1.</b> 1.96·σ/√n over per-hand pnl. Every `dirac` variant beats every non-`dirac` one: sampling temperature, not search, is the dominant loss.</sub>
+<sub><b>Table 1.</b> 1.96·σ/√n over per-hand pnl. Every `dirac` variant beats every non-`dirac` one: sampling temperature, not search, is the dominant loss. The `depth`-only and `world`-only solvers are since retired; the live search is `depth+world`.</sub>
 
 ### In shape — the litmus suite
 

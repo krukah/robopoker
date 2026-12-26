@@ -76,7 +76,7 @@ pub trait EvaluationRepository {
     async fn eval_count_human_against(&self, user: ID<Member>, bots: &[uuid::Uuid]) -> Result<i64, PgErr>;
     async fn eval_policy(
         &self,
-        past: Subgame,
+        past: nlhe::Past,
         present: NlheSecret,
         choices: Path,
         context: Field,
@@ -85,7 +85,7 @@ pub trait EvaluationRepository {
     async fn eval_chance_correction(
         &self,
         isos: &[Isomorphism],
-        past: Subgame,
+        past: nlhe::Past,
         choices: Path,
         observed_iso: Isomorphism,
     ) -> Result<Option<(f32, f32)>, PgErr>;

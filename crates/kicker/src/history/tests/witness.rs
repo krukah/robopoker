@@ -57,7 +57,7 @@ fn base_vs_root_vs_head() {
 #[test]
 fn states_reconstruction() {
     let r = Witness::initial(Turn::Choice(0)).push(Action::Call(1));
-    let states = r.states();
+    let states = r.states().collect::<Vec<_>>();
     assert_eq!(states.len(), r.actions().len() + 1);
     assert_eq!(states.first(), Some(&r.root()));
     assert_eq!(states.last(), Some(&r.head()));

@@ -1,11 +1,11 @@
 use super::*;
-use crate::PortalError;
 use bouncer::Lurker;
 use kicker::ServerMessage;
 use parlor::VariantExt;
 use parlor::*;
 use pokerkit::ID;
 use pokerkit::Pacing;
+use pokerkit::Timer;
 use pokerkit::Variant;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -20,12 +20,12 @@ type Rx = Arc<Mutex<UnboundedReceiver<String>>>;
 
 /// Manages active game rooms and their lifecycles.
 ///
-/// `blueprint` is optional: when `None`, only opponents that don't need a
-/// blueprint (e.g. [`Variant::Fish`]) can be spawned. This lets a backend run
-/// without the heavy in-memory blueprint hydration step.
+/// `blueprint` is optional: a backend may run without the heavy in-memory
+/// hydration step, but then it seats no live opponent, since every
+/// [`Variant::live_spawnable`] one plays from the blueprint.
 pub struct Casino {
     db: Arc<Client>,
-    blueprint: Option<&'static nlhe::Flagship>,
+    blueprint: Option<&'static dyn parlor::Model>,
     rooms: RwLock<HashMap<ID<Room>, RoomHandle>>,
 }
 
@@ -39,7 +39,7 @@ impl Casino {
     }
 
     #[must_use]
-    pub fn with_blueprint(self, blueprint: Option<&'static nlhe::Flagship>) -> Self {
+    pub fn with_blueprint(self, blueprint: Option<&'static dyn parlor::Model>) -> Self {
         Self { blueprint, ..self }
     }
 
@@ -47,7 +47,7 @@ impl Casino {
         &self.db
     }
 
-    fn blueprint(&self) -> Option<&'static nlhe::Flagship> {
+    fn blueprint(&self) -> Option<&'static dyn parlor::Model> {
         self.blueprint
     }
 
@@ -59,16 +59,18 @@ impl Casino {
 impl Casino {
     /// Opens a new room with HTTP client vs the chosen [`Variant`].
     /// Spawns the room task (waits for start signal) and returns the room ID.
-    pub async fn start(self: &Arc<Self>, variant: Variant) -> Result<ID<Room>, PortalError> {
+    pub async fn start(self: &Arc<Self>, variant: Variant) -> Result<ID<Room>, CasinoError> {
+        if !variant.live_spawnable() {
+            return Err(CasinoError::Unspawnable(variant));
+        }
         if variant.requires_blueprint() && self.blueprint().is_none() {
-            return Err(PortalError::BlueprintVariant(variant));
+            return Err(CasinoError::Blueprint(variant));
         }
         let id = ID::default();
         let mut engine = Engine::<Seating>::default();
-        // Off the engine, not off a default: when the tempo becomes a room
-        // parameter this keeps telling the truth with nothing to update.
-        let (handle, client, mirror, skip, start) = RoomChannels::pair(id, engine.timing()).into_parts();
+        let (handle, client, mirror, skip, pace, start) = RoomChannels::pair(id, Pacing::default()).into_parts();
         engine.set_skip(skip);
+        engine.set_pace(pace);
         let mut room = Room::new(id, 2, self.db().clone());
         self.db().create_room(&room).await?;
         self.rooms().write().await.insert(id, handle);
@@ -87,41 +89,52 @@ impl Casino {
     }
 
     /// Closes a room and removes it from the casino.
-    pub async fn close(&self, id: ID<Room>) -> Result<(), PortalError> {
+    pub async fn close(&self, id: ID<Room>) -> Result<(), CasinoError> {
         self.rooms()
             .write()
             .await
             .remove(&id)
             .as_ref()
             .map(RoomHandle::abort)
-            .ok_or(PortalError::RoomNotFound)
+            .ok_or(CasinoError::Missing)
     }
 
     /// Gets channel endpoints and start signal for WebSocket bridging.
     pub async fn channels(
         &self,
         id: ID<Room>,
-    ) -> Result<(Tx, Rx, Arc<tokio::sync::Notify>, Option<tokio::sync::oneshot::Sender<()>>, Pacing), PortalError> {
+    ) -> Result<
+        (
+            Tx,
+            Rx,
+            Arc<tokio::sync::Notify>,
+            Option<tokio::sync::oneshot::Sender<()>>,
+            tokio::sync::watch::Sender<Pacing>,
+        ),
+        CasinoError,
+    > {
         self.rooms()
             .write()
             .await
             .get_mut(&id)
-            .map(|h| (h.tx(), h.rx(), h.skip(), h.start(), h.pacing()))
-            .ok_or(PortalError::RoomNotFound)
+            .map(|h| (h.tx(), h.rx(), h.skip(), h.start(), h.pace()))
+            .ok_or(CasinoError::Missing)
     }
 
     /// Spawns WebSocket bridge between client and room channels.
-    /// Sends start signal to room when first client connects.
+    /// Sends start signal to room when first client connects. Two texts never
+    /// reach the player: `skip`, and `timer {json}`, which repaces the room
+    /// and is answered with the [`Pacing`] it now runs at.
     pub async fn bridge(
         &self,
         id: ID<Room>,
         mut session: actix_ws::Session,
         mut streams: actix_ws::MessageStream,
-    ) -> Result<(), PortalError> {
+    ) -> Result<(), CasinoError> {
         use futures::StreamExt;
-        let (tx, rx, skip, start, pacing) = self.channels(id).await?;
+        let (tx, rx, skip, start, pace) = self.channels(id).await?;
         session
-            .text(ServerMessage::welcome(&id.to_string(), 0, pacing).to_json())
+            .text(ServerMessage::welcome(&id.to_string(), 0, *pace.borrow()).to_json())
             .await?;
         start.map(|s| s.send(()));
         tracing::debug!(bridge = %id, "connected");
@@ -140,6 +153,12 @@ impl Casino {
                         Some(Ok(actix_ws::Message::Text(text))) => {
                             if &*text == "skip" {
                                 skip.notify_one();
+                            } else if let Some(timer) = text.strip_prefix("timer ").and_then(|t| serde_json::from_str::<Timer>(t).ok()) {
+                                let pacing = Pacing::from(timer);
+                                pace.send_replace(pacing);
+                                if session.text(ServerMessage::paced(pacing).to_json()).await.is_err() {
+                                    break 'sesh;
+                                }
                             } else if tx.send(text.to_string()).is_err() {
                                 break 'sesh;
                             }
@@ -153,7 +172,7 @@ impl Casino {
                             break 'sesh;
                         },
                         None => break 'sesh,
-                        _ => {},
+                        _ => {}
                     },
                 }
             }

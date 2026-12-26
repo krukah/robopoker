@@ -8,7 +8,7 @@ where
     X: CfrPublic,
 {
     Game(X),
-    Pick(X),
+    Pick(X, DepthSeat),
 }
 
 impl<X, const D: usize> DepthPublic<X, D>
@@ -17,7 +17,15 @@ where
 {
     pub fn inner(&self) -> X {
         match self {
-            Self::Game(x) | Self::Pick(x) => *x,
+            Self::Game(x) | Self::Pick(x, _) => *x,
+        }
+    }
+
+    /// The inner public half where the inner menu is played, `None` at a pick.
+    pub fn game(&self) -> Option<X> {
+        match self {
+            Self::Game(x) => Some(*x),
+            Self::Pick(_, _) => None,
         }
     }
 }
@@ -28,29 +36,25 @@ where
 {
     type G = DepthGame<X::G, D>;
 
-    fn menu(&self) -> impl Iterator<Item = <Self::G as CfrGame>::E> + use<X, D> {
-        match self {
-            Self::Game(x) => x.menu().map(DepthEdge::Game).collect::<Vec<_>>().into_iter(),
-            Self::Pick(_) => Continuation::all::<D>()
-                .map(DepthEdge::Pick)
-                .collect::<Vec<_>>()
-                .into_iter(),
-        }
+    fn menu(&self) -> impl Iterator<Item = MenuOf<Self>> + use<X, D> {
+        let game = self.game();
+        game.as_ref()
+            .map(X::menu)
+            .into_iter()
+            .flatten()
+            .map(DepthEdge::Game)
+            .chain(
+                Continuation::all::<D>()
+                    .filter(move |_| game.is_none())
+                    .map(DepthEdge::Pick),
+            )
     }
 
     fn count(&self) -> usize {
-        match self {
-            Self::Game(x) => x.count(),
-            Self::Pick(_) => D,
-        }
+        self.game().as_ref().map_or(D, X::count)
     }
-}
 
-impl<I, const D: usize> Unwrap<I> for DepthInfo<I, D>
-where
-    I: CfrInfo,
-{
-    fn inner(&self) -> I {
-        I::join(self.public().inner(), self.secret())
+    fn observed(&self) -> Option<MenuOf<Self>> {
+        self.game().as_ref().and_then(X::observed).map(DepthEdge::Game)
     }
 }

@@ -6,15 +6,17 @@
 //! Read the numbers against their floors. `naive` is what you score by always guessing the
 //! single most common action; `spread` is how many edges were on offer.
 
-use crate::cli_error::CliError;
-use crate::remote::Remote;
+use crate::CliError;
 use crate::render::Table;
 use futures::StreamExt;
+use kicker::Edge;
 use kicker::dto::GetPolicy;
 use phh::Agreement;
+use phh::Policy;
 use phh::Record;
 use phh::Spot;
 use phh::Verdict;
+use pokerkit::Probability;
 use std::io::Write;
 
 /// Concurrent policy queries. The backend answers in ~2ms; the wall clock is
@@ -28,7 +30,7 @@ pub(crate) struct Agree;
 impl Agree {
     pub async fn run(records: &[Record], api: &str, player: Option<&str>, others: bool) -> Result<(), CliError> {
         let spots = phh::Spot::harvest(records, player, others);
-        writeln!(std::io::stderr(), "querying {} spots against {api} ...", Table::commas(spots.len()))?;
+        writeln!(std::io::stderr().lock(), "querying {} spots against {api} ...", Table::commas(spots.len()))?;
         let client = reqwest::Client::builder().build()?;
         let verdicts = futures::stream::iter(spots.iter().map(|spot| Agree::ask(&client, api, spot)))
             .buffer_unordered(LANES)
@@ -50,7 +52,16 @@ impl Agree {
             .error_for_status()?
             .json::<serde_json::Value>()
             .await?;
-        Ok(Verdict::new(spot, &Remote::accumulated(&policy)))
+        let weights = policy
+            .get("policy")
+            .and_then(|p| p.get("accumulated"))
+            .and_then(serde_json::Value::as_object)
+            .map_or_default(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| Some((Edge::try_from(k.as_str()).ok()?, v.as_f64()? as Probability)))
+                    .collect::<Policy>()
+            });
+        Ok(Verdict::new(spot, &weights))
     }
 
     fn report(scored: &Agreement, player: Option<&str>, others: bool, failed: usize) -> std::io::Result<()> {
@@ -120,7 +131,6 @@ impl Agree {
              `spread` is the mean number of edges on offer; a row that fails to beat its floors is\n\
              a row where the blueprint said nothing. For what the disagreements actually cost,\n\
              which is a different question, run `duel`."
-        )?;
-        Ok(())
+        )
     }
 }

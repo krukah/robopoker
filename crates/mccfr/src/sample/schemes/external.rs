@@ -1,10 +1,8 @@
 //! External sampling strategy for MCCFR.
 
 use super::*;
+use crate::units::EPSILON;
 use monge::Density;
-use pokerkit::EPSILON;
-use rand::distr::Distribution;
-use rand::distr::weighted::WeightedIndex;
 
 /// Explores every action at the traverser's decision nodes, but samples a single
 /// action at opponent and chance nodes according to the strategy.
@@ -37,15 +35,6 @@ impl ExternalSampling {
         P: Flow,
     {
         let ref samples = profile.sampling_strategy(node.info());
-        let index = WeightedIndex::new(
-            branches
-                .edges()
-                .iter()
-                .map(|edge| samples.density(edge))
-                .map(|weight| weight.max(EPSILON)),
-        )
-        .expect("at least one policy > 0")
-        .sample(&mut profile.rng(node));
-        branches.only(index)
+        Sampling::weighted(profile, node, branches, |edge| samples.density(edge).max(EPSILON))
     }
 }

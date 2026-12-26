@@ -7,6 +7,7 @@ pub struct Expect {
     pub acceptable_max: Option<f32>,
     pub acceptable_min: Option<f32>,
     pub max_abs_diff: Option<f32>,
+    pub min_gap: Option<f32>,
     pub direction: Option<Direction>,
 }
 
@@ -21,6 +22,10 @@ impl Expect {
 
     pub fn max_abs_diff(&self) -> Option<f32> {
         self.max_abs_diff
+    }
+
+    pub fn min_gap(&self) -> Option<f32> {
+        self.min_gap
     }
 
     pub fn direction(&self) -> Option<Direction> {
@@ -39,6 +44,7 @@ impl Expect {
             acceptable_max: o.acceptable_max().or(self.acceptable_max()),
             acceptable_min: o.acceptable_min().or(self.acceptable_min()),
             max_abs_diff: o.max_abs_diff().or(self.max_abs_diff()),
+            min_gap: o.min_gap().or(self.min_gap()),
             direction: o.direction().or(self.direction()),
         }
     }

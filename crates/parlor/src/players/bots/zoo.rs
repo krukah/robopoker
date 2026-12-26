@@ -4,11 +4,11 @@ use vitals::KeyValue;
 
 use super::Agent;
 use super::Blueprint;
-use super::Depth;
 use super::Dirac;
 use super::Nest;
-use super::World;
+use super::Search;
 use crate::Player;
+use kicker::Hindsight;
 use nlhe::Flagship;
 use pokerkit::Translation;
 
@@ -54,23 +54,19 @@ impl Tag {
     /// Look up a bot in the zoo by its [`Tag`]. Each arm monomorphizes its own hot path; the match
     /// itself runs once at startup.
     #[rustfmt::skip]
-    pub fn zoo(tag: Tag, model: &'static Flagship) -> Box<dyn Player> {
-        let nest = matches!(pokerkit::Translation::current(), Translation::Exact) && tag.config().world();
-        // The first four cells wrap the world stack in the nest layer; the rest
-        // are the canonical eight.
-        match (tag.config().depth(), tag.config().world(), tag.config().dirac(), nest) {
-            (false, true,  false, true ) => Agent::<      Nest<World<      Blueprint >>>::boxed(tag, model),
-            (false, true,  true,  true ) => Agent::<Dirac<Nest<World<      Blueprint >>>>::boxed(tag, model),
-            (true,  true,  false, true ) => Agent::<      Nest<World<Depth<Blueprint>>>>::boxed(tag, model),
-            (true,  true,  true,  true ) => Agent::<Dirac<Nest<World<Depth<Blueprint>>>>>::boxed(tag, model),
-            (false, false, false, _    ) => Agent::<                  Blueprint   >::boxed(tag, model),
-            (false, false, true,  _    ) => Agent::<Dirac<            Blueprint  >>::boxed(tag, model),
-            (true,  false, false, _    ) => Agent::<            Depth<Blueprint>  >::boxed(tag, model),
-            (true,  false, true,  _    ) => Agent::<Dirac<      Depth<Blueprint> >>::boxed(tag, model),
-            (false, true,  false, false) => Agent::<      World<      Blueprint > >::boxed(tag, model),
-            (false, true,  true,  false) => Agent::<Dirac<World<      Blueprint >>>::boxed(tag, model),
-            (true,  true,  false, false) => Agent::<      World<Depth<Blueprint>> >::boxed(tag, model),
-            (true,  true,  true,  false) => Agent::<Dirac<World<Depth<Blueprint>>>>::boxed(tag, model),
+    pub fn zoo<H>(tag: Tag, model: &'static Flagship<H>) -> Box<dyn Player>
+    where
+        H: Hindsight,
+    {
+        let config = tag.config();
+        let nest = matches!(pokerkit::Translation::current(), Translation::Exact);
+        match (config.searches(), config.dirac(), nest) {
+            (false, false, _    ) => Agent::<                  Blueprint<H>   >::boxed(tag, model),
+            (false, true,  _    ) => Agent::<Dirac<            Blueprint<H>  >>::boxed(tag, model),
+            (true,  false, false) => Agent::<           Search<Blueprint<H>>  >::boxed(tag, model),
+            (true,  true,  false) => Agent::<Dirac<     Search<Blueprint<H>> >>::boxed(tag, model),
+            (true,  false, true ) => Agent::<      Nest<Search<Blueprint<H>> > >::boxed(tag, model),
+            (true,  true,  true ) => Agent::<Dirac<Nest<Search<Blueprint<H>> >>>::boxed(tag, model),
         }
     }
 }

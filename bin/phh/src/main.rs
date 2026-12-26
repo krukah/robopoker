@@ -30,9 +30,9 @@ use std::io::Write;
 #[tokio::main(flavor = "multi_thread")]
 async fn main() -> Result<(), CliError> {
     let cli = Cli::parse();
-    writeln!(std::io::stderr(), "reading {} ...", cli.data().display())?;
+    writeln!(std::io::stderr().lock(), "reading {} ...", cli.data().display())?;
     let records = phh::Parse::load_dir(cli.data())?;
-    writeln!(std::io::stderr(), "parsed {} hands\n", records.len())?;
+    writeln!(std::io::stderr().lock(), "parsed {} hands\n", records.len())?;
     match cli.mode() {
         Mode::Conform => conform::Conform::run(&records),
         Mode::Calibrate { player } => calibrate::Calibrate::run(&records, player.as_deref()),

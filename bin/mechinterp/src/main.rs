@@ -15,13 +15,13 @@ use rosetta::*;
 use std::io::Write;
 
 #[tokio::main(flavor = "multi_thread")]
-async fn main() -> Result<(), std::io::Error> {
+async fn main() -> std::io::Result<()> {
     let cli = Cli::parse();
     let _telemetry = vitals::TelemetryGuard::init();
     let db = daybook::Pool::db().await;
     for street in cli.streets() {
         let glossary = Glossary::from(db.profiles(street, cli.samples()).await);
-        writeln!(std::io::stderr(), "{street}: {} buckets", glossary.len())?;
+        tracing::debug!(%street, buckets = glossary.len(), "glossary");
         if cli.long() {
             glossary
                 .glosses()

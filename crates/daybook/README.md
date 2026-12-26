@@ -41,7 +41,9 @@ The `(Version × Regime)` Cartesian product is the "training universe". Tables f
 | ----------------------------------- | ------------ | --------------------- | --------------------------------------------------------------- |
 | Shared (game obs / auth)            | `table!`     | none                  | `actions`, `hands`, `players`, `rooms`, `sessions`, `users`     |
 | Versioned (abstraction-derived)     | `versioned!` | `_<version>`          | `abstraction`, `isomorphism`, `street`, `transitions`, `metric`, `mechinterp` |
-| Training-derived (regime × version) | `regime!`    | `_<regime>_<version>` | `blueprint`, `epoch`, `snapshot`, `staging`, `fingerprint`      |
+| Training-derived (regime × version) | `regime!`    | `_<regime>[_<lookback>]_<version>` | `blueprint`, `epoch`, `snapshot`, `staging`, `fingerprint` |
+
+The lookback suffix (`--lookback`, see `crates/nlhe/README.md`) is empty for the default `street`, so existing table names are unchanged.
 
 **Note**: `regime!` always suffixes both regime and version (and `_6max` first under the `sixmax` feature). There's no regime-only-without-version macro because every regime-dependent table is a strategy keyed by InfoIds, and InfoIds embed abstraction IDs from the active version. Regime-only suffixing would let two versions corrupt each other's strategy data.
 
@@ -55,7 +57,7 @@ The `benchmark` (Slumbot bb/100) and `litmus` (structural pass/fail) tables in `
 
 ## Regime fingerprint
 
-The `(Regime × Version)` pair is the table-naming key, but it's too coarse to detect drift in regime-affecting **constants** (bet-sizing arrays, `STACK`, `MAX_RAISE_REPEATS`, …) — those silently change `Edge::Raise(Size)` semantics while leaving the byte representation identical. Two trainers that share `(Pluribus, V1)` but disagree on `RAISES` will accumulate regret on the same blueprint rows with different action meanings.
+The `(Regime × Version)` pair is the table-naming key, but it's too coarse to detect drift in regime-affecting **constants** (bet-sizing arrays, `STACK`, `MAX_RAISE_REPEATS`, …) — those silently change `Edge::Raise` semantics while leaving the byte representation identical. Two trainers that share `(Pluribus, V1)` but disagree on `RAISES` will accumulate regret on the same blueprint rows with different action meanings.
 
 The `fingerprint_<regime>_<version>` table holds a single row with a textual fingerprint of every regime-affecting constant (the active `kicker::Regimen::config()`, a `Shape`). Trainer `Fast`/`Slow` startup compares the live fingerprint against the stored one:
 
@@ -160,7 +162,7 @@ erDiagram
     }
     BLUEPRINT {
         bigint edge
-        bigint past
+        bytea past
         smallint present
         bigint choices
         int context
@@ -184,7 +186,7 @@ erDiagram
     }
     STAGING {
         bigint edge
-        bigint past
+        bytea past
         smallint present
     }
     FINGERPRINT {

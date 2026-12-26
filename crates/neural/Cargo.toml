@@ -2,7 +2,7 @@
 name         = "robopoker-neural"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Deep CFR: function approximators in place of MCCFR's regret and strategy tables"
 license      = "MIT"
@@ -23,6 +23,7 @@ rustc-hash  = "2.1"
 rayon       = { optional = true, version = "1.10" }
 candle-core = "0.11"
 candle-nn   = "0.11"
+faer        = { version = "0.24", default-features = false, features = ["std", "linalg"] }
 
 [dev-dependencies]
 kuhn     = { path = "../kuhn" }

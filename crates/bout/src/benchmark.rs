@@ -72,7 +72,8 @@ impl Benchmark {
                 }
             }
         }
-        tracing::debug!(
+        // lint:allow(happy-path-log) end-of-run audit line for an operator watching a long benchmark
+        tracing::info!(
             rival = bench.rival().service(),
             variant = variant.label(),
             played = bench.hands().len(),
@@ -80,7 +81,7 @@ impl Benchmark {
             "bout run finished",
         );
         if let Some(audit) = rival.audit().await {
-            // lint:allow(happy-path-log) the opponent's scorecard is a benchmark result an operator reads
+            // lint:allow(happy-path-log) the opponent's own scorecard is an independent audit of ours
             tracing::info!(
                 rival = bench.rival().service(),
                 variant = variant.label(),
@@ -120,8 +121,7 @@ impl Benchmark {
         }
         self.hands_mut().push(outcome);
         if self.hands().len().is_multiple_of(CADENCE) {
-            // lint:allow(happy-path-log) periodic progress of a long-running benchmark job
-            tracing::info!(
+            tracing::debug!(
                 rival = self.rival().service(),
                 variant = self.variant().label(),
                 played = self.hands().len(),
@@ -135,7 +135,10 @@ impl Benchmark {
     /// Note a failed hand. `errors` is the consecutive-failure count, which
     /// drives the backoff and tells an operator whether this is noise or an
     /// outage.
-    fn fault(&self, error: &dyn std::error::Error, errors: u32, mode: Mode) {
+    fn fault<E>(&self, error: &E, errors: u32, mode: Mode)
+    where
+        E: std::fmt::Display,
+    {
         self.family().errors().add(1, &self.labels());
         tracing::warn!(
             rival = self.rival().service(),
@@ -157,9 +160,9 @@ impl Benchmark {
         }
     }
 
-    /// Cube coordinate (4 keys) plus regime. The opponent is already in the
+    /// Cube coordinate (4 keys) plus regime and lookback. The opponent is already in the
     /// metric name, so it stays out of the label set.
-    fn labels(&self) -> [KeyValue; 5] {
+    fn labels(&self) -> [KeyValue; 6] {
         let [v, p, d, w] = self.variant().keys();
         [
             v,
@@ -167,6 +170,7 @@ impl Benchmark {
             d,
             w,
             KeyValue::new("regime", pokerkit::Regime::current().to_string()),
+            KeyValue::new("lookback", pokerkit::Lookback::current().to_string()),
         ]
     }
 
@@ -191,7 +195,7 @@ impl Benchmark {
     pub fn report(&self) {
         let chips = self.chips();
         let aivat = self.aivat();
-        // lint:allow(happy-path-log) the run's headline figures are the benchmark's output
+        // lint:allow(happy-path-log) the run's headline result, read by the operator
         tracing::info!(
             rival = self.rival().service(),
             variant = self.variant().label(),

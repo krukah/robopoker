@@ -10,24 +10,27 @@ use tokio_postgres::binary_copy::BinaryCopyInWriter;
 /// One blueprint row in domain types, column order `(past, present, choices, context, edge,
 /// weight, regret, payoff, visits)`. Every field is passed to postgres as its domain type — the
 /// SQL codecs live on the types themselves (`Path`/`Field`/`Edge` under kicker's `sql` feature,
-/// [`NlheSecret`] here) — so no hand-rolled primitive conversions leak into the profile or
-/// sinks.
+/// [`NlheSecret`] and [`Past`] here) — so no hand-rolled primitive conversions leak into the
+/// profile or sinks.
 pub struct Wire {
-    past: Subgame,
+    past: Past,
     present: NlheSecret,
     choices: Path,
     context: Field,
     edge: Edge,
-    weight: Probability,
-    regret: Utility,
+    weight: Mass,
+    regret: Accrual,
     payoff: Utility,
-    visits: u32,
+    visits: u64,
 }
 
-impl From<(&NlheInfo, &NlheEdge, &mccfr::Encounter)> for Wire {
-    fn from((info, edge, encounter): (&NlheInfo, &NlheEdge, &mccfr::Encounter)) -> Self {
+impl<H> From<(&NlheInfo<H>, &NlheEdge, &mccfr::Encounter)> for Wire
+where
+    H: Hindsight,
+{
+    fn from((info, edge, encounter): (&NlheInfo<H>, &NlheEdge, &mccfr::Encounter)) -> Self {
         Self {
-            past: info.subgame(),
+            past: Past::from(info),
             present: info.bucket(),
             choices: info.choices(),
             context: info.field(),
@@ -41,39 +44,39 @@ impl From<(&NlheInfo, &NlheEdge, &mccfr::Encounter)> for Wire {
 }
 
 impl Wire {
-    fn past(&self) -> Subgame {
+    pub fn past(&self) -> Past {
         self.past
     }
 
-    fn present(&self) -> NlheSecret {
+    pub fn present(&self) -> NlheSecret {
         self.present
     }
 
-    fn choices(&self) -> Path {
+    pub fn choices(&self) -> Path {
         self.choices
     }
 
-    fn context(&self) -> Field {
+    pub fn context(&self) -> Field {
         self.context
     }
 
-    fn edge(&self) -> Edge {
+    pub fn edge(&self) -> Edge {
         self.edge
     }
 
-    fn weight(&self) -> Probability {
+    pub fn weight(&self) -> Mass {
         self.weight
     }
 
-    fn regret(&self) -> Utility {
+    pub fn regret(&self) -> Accrual {
         self.regret
     }
 
-    fn payoff(&self) -> Utility {
+    pub fn payoff(&self) -> Utility {
         self.payoff
     }
 
-    fn visits(&self) -> u32 {
+    pub fn visits(&self) -> u64 {
         self.visits
     }
 }
@@ -92,7 +95,7 @@ impl daybook::Row for Wire {
                 &self.weight(),
                 &self.regret(),
                 &self.payoff(),
-                &self.visits().cast_signed(),
+                &(self.visits().cast_signed()),
             ])
             .await
             .expect("write");

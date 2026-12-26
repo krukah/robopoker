@@ -199,7 +199,7 @@ impl HistoryRepository for Arc<Client> {
                 players()
             )
         });
-        self.query_opt(sql.as_str(), &[&hand.inner(), &Chair::from(seat), &viewer.inner()])
+        self.query_opt(sql.as_str(), &[&hand.inner(), &(seat as i16), &viewer.inner()])
             .await
             .map(|opt| opt.map(|row| row.get::<_, Hole>(0)))
     }

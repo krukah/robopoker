@@ -1,4 +1,4 @@
-use pokerkit::*;
+use crate::units::*;
 
 /// Probabilistic pruning parameters (see `PluribusSampling`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,4 +47,4 @@ impl Default for PruningHyperParams {
     }
 }
 
-pokerkit::hyperparams!(PruningHyperParams);
+crate::hyperparams!(PruningHyperParams);

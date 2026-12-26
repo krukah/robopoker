@@ -47,14 +47,14 @@ impl<const K: usize> Drift<K> {
         self.max() < threshold
     }
 
-    /// Iterates the per-cluster movements; what `&Drift` iterates.
-    pub fn iter(&self) -> std::slice::Iter<'_, Energy> {
-        self.0.iter()
-    }
-
     /// Direct array view — the form `Bounds::update` consumes.
     pub fn as_array(&self) -> &[Energy; K] {
         &self.0
+    }
+
+    /// Per-cluster movements, in cluster order.
+    pub fn iter(&self) -> std::slice::Iter<'_, Energy> {
+        self.0.iter()
     }
 }
 

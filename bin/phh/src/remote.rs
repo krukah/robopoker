@@ -12,10 +12,10 @@ use kicker::Witness;
 use kicker::dto::GetPolicy;
 use phh::Oracle;
 use phh::Policy;
-use pokerkit::Config;
 use pokerkit::Probability;
 use pokerkit::Variant;
 use std::collections::HashMap;
+use std::io::Write;
 use std::sync::Mutex;
 
 /// Threads issuing blueprint lookups. The backend answers in a couple of
@@ -79,7 +79,7 @@ impl Remote {
     }
 
     async fn ask(&self, query: &GetPolicy) -> Result<Policy, reqwest::Error> {
-        let reply = self
+        Ok(self
             .client()
             .post(format!("{}/strategy/{}", self.api(), self.route()))
             .json(query)
@@ -87,22 +87,15 @@ impl Remote {
             .await?
             .error_for_status()?
             .json::<serde_json::Value>()
-            .await?;
-        Ok(Remote::accumulated(&reply))
-    }
-
-    /// The `policy.accumulated` map of a `/strategy` reply, unparseable edges dropped.
-    pub fn accumulated(reply: &serde_json::Value) -> Policy {
-        reply
+            .await?
             .get("policy")
             .and_then(|p| p.get("accumulated"))
             .and_then(serde_json::Value::as_object)
-            .map(|m| {
+            .map_or_default(|m| {
                 m.iter()
                     .filter_map(|(k, v)| Some((Edge::try_from(k.as_str()).ok()?, v.as_f64()? as Probability)))
                     .collect::<Policy>()
-            })
-            .unwrap_or_default()
+            }))
     }
 }
 
@@ -129,18 +122,21 @@ impl Oracle for Remote {
 impl Remote {
     /// The strategy route a variant maps onto.
     ///
-    /// The backend already exposes the subgame solvers, so scoring a `depth` or `world` bot needs
-    /// no database — only patience. `/policy` is a map lookup; the other three run a real CFR re-
+    /// The backend already exposes the subgame solvers, so scoring one needs
+    /// no database — only patience. `/policy` is a map lookup; `/full` runs a real CFR re-
     /// solve against a wall-clock budget and cost about a second each, of *backend* CPU.
     #[rustfmt::skip]
     pub fn endpoint(variant: Variant) -> Option<&'static str> {
-        let Config { depth, world, .. } = variant.config()?;
-        Some(match (depth, world) {
-            (false, false) => "policy",
-            (true,  false) => "depth",
-            (false, true ) => "world",
-            (true,  true ) => "full",
-        })
+        let config = variant.config().filter(|_| !variant.retired())?;
+        if config.dirac() {
+            writeln!(
+                std::io::stderr().lock(),
+                "note: /strategy has no dirac route — scoring `{}` without it",
+                variant.label()
+            )
+            .expect("stderr");
+        }
+        Some(if config.searches() { "full" } else { "policy" })
     }
 
     /// Duels `spots` across [`LANES`] threads, since each one's lookups are serial.

@@ -27,7 +27,7 @@ where
 
     pub fn see_regret(&mut self, walker: TurnOf<F>, sample: Sample<F, Regret>) {
         let capacity = self.capacity();
-        self.advantages_mut()
+        self.advantage_map_mut()
             .entry(walker)
             .or_insert_with(|| Reservoir::new(capacity))
             .insert(sample);
@@ -39,7 +39,7 @@ where
 
     /// `M_V,p`, once player `p` has walked.
     pub fn advantages(&self, walker: &TurnOf<F>) -> Option<&Reservoir<Sample<F, Regret>>> {
-        self.advantage_memories().get(walker)
+        self.advantage_map().get(walker)
     }
 
     pub fn strategies(&self) -> &Reservoir<Sample<F, Policy>> {
@@ -50,11 +50,11 @@ where
         &mut self.strategies
     }
 
-    fn advantage_memories(&self) -> &FxHashMap<TurnOf<F>, Reservoir<Sample<F, Regret>>> {
+    fn advantage_map(&self) -> &FxHashMap<TurnOf<F>, Reservoir<Sample<F, Regret>>> {
         &self.advantages
     }
 
-    fn advantages_mut(&mut self) -> &mut FxHashMap<TurnOf<F>, Reservoir<Sample<F, Regret>>> {
+    fn advantage_map_mut(&mut self) -> &mut FxHashMap<TurnOf<F>, Reservoir<Sample<F, Regret>>> {
         &mut self.advantages
     }
 

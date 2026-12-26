@@ -3,7 +3,7 @@ name         = "litmus"
 publish      = false
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 license      = "MIT"
 repository   = "https://github.com/krukah/robopoker"
@@ -23,6 +23,7 @@ default = []
 deuce    = { workspace = true }
 pokerkit = { workspace = true }
 kicker   = { workspace = true }
+futures  = { workspace = true }
 
 serde       = { version = "1", features = ["derive"] }
 serde_json  = "1"

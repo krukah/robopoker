@@ -2,7 +2,7 @@
 name         = "monge"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Optimal transport and Earth Mover's Distance via Sinkhorn algorithm"
 license      = "MIT"

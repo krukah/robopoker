@@ -1,5 +1,4 @@
 use super::*;
-use crate::RuleError;
 use deuce::*;
 use pokerkit::*;
 use std::ops::Not;
@@ -35,6 +34,10 @@ impl Witness {
     /// Dealer position for the hand.
     pub fn dealer(&self) -> Position {
         self.dealer
+    }
+
+    pub(super) fn into_actions(self) -> Vec<Action> {
+        self.actions
     }
 
     fn actions_mut(&mut self) -> &mut Vec<Action> {
@@ -93,21 +96,6 @@ impl Witness {
             .filter(|edge| matches!(game.actionize(*edge), Action::Raise(_)))
             .collect()
     }
-
-    /// The uniform prior over villain holdings, as (observation, [`Perfect`]) pairs.
-    ///
-    /// Each villain observation shares hero's board but draws its pocket from
-    /// cards not visible to hero; the [`Perfect`] carries both players' cards so
-    /// downstream reach computation can look up the blueprint policy.
-    pub fn possibilities(&self) -> Vec<(Observation, Perfect)> {
-        self.seen()
-            .opponents()
-            .map(|villain| {
-                let hole = Hole::from(*villain.pocket());
-                (villain, Perfect::from((self, hole)))
-            })
-            .collect()
-    }
 }
 
 /// Constructs recall from a POV and arrangement (no decisions yet).
@@ -150,7 +138,7 @@ impl Witness {
     /// iteration order, and the original deal order is not recoverable from an
     /// [`Observation`] alone. Prefer [`try_arrange`](Self::try_arrange) when the
     /// caller has an [`Arrangement`] that preserves it.
-    pub fn try_build(pov: Turn, seen: Observation, actions: Vec<Action>) -> Result<Self, RuleError> {
+    pub fn try_build(pov: Turn, seen: Observation, actions: Vec<Action>) -> Result<Self, PlayError> {
         Self::try_arrange(pov, Arrangement::from(seen), actions)
     }
 
@@ -165,7 +153,7 @@ impl Witness {
         seen: Observation,
         stacks: [Chips; N],
         actions: Vec<Action>,
-    ) -> Result<Self, RuleError> {
+    ) -> Result<Self, PlayError> {
         Self::try_arrange_with(pov, Arrangement::from(seen), stacks, actions)
     }
 
@@ -173,7 +161,7 @@ impl Witness {
     ///
     /// `actions` must exclude blinds and draws — `sprout` auto-inserts the
     /// [`Draw`](Action::Draw)s at street boundaries from the arrangement.
-    pub fn try_arrange(pov: Turn, reveals: Arrangement, actions: Vec<Action>) -> Result<Self, RuleError> {
+    pub fn try_arrange(pov: Turn, reveals: Arrangement, actions: Vec<Action>) -> Result<Self, PlayError> {
         Self::try_arrange_with(pov, reveals, [STACK; N], actions)
     }
 
@@ -183,7 +171,7 @@ impl Witness {
         reveals: Arrangement,
         stacks: [Chips; N],
         actions: Vec<Action>,
-    ) -> Result<Self, RuleError> {
+    ) -> Result<Self, PlayError> {
         actions.into_iter().try_fold(
             Self {
                 pov,
@@ -243,7 +231,14 @@ impl Witness {
 
     /// The street based on Draw actions in the action sequence.
     pub fn drawn(&self) -> Street {
-        Street::from(self.actions().iter().copied().filter(Action::is_chance).count() as isize)
+        Street::from(
+            self.actions()
+                .iter()
+                .copied()
+                .filter(Action::is_chance)
+                .count()
+                .cast_signed(),
+        )
     }
 
     /// The player perspective for this recall.
@@ -278,26 +273,18 @@ impl Witness {
         petgraph::graph::NodeIndex::new(self.actions().len().saturating_sub(1))
     }
 
-    /// Returns (position, action, street) for each action in the sequence.
-    pub fn plays(&self) -> Vec<(Position, Action, Street)> {
+    /// The players' own actions, in order.
+    pub fn plays(&self) -> impl Iterator<Item = Ply> {
         self.states()
-            .windows(2)
             .zip(self.actions().iter().copied())
-            .filter_map(|(pair, action)| {
-                action
-                    .is_choice()
-                    .then(|| (pair[0].turn().position(), action, pair[0].street()))
-            })
-            .collect()
+            .filter(|(_, action)| action.is_choice())
+            .map(Ply::from)
     }
 
     /// Finds the last aggressor on the final betting street.
     /// Returns None if no aggressive action was taken (all checks/calls).
     pub fn aggressor(&self) -> Option<Position> {
-        self.plays()
-            .into_iter()
-            .filter_map(|(pos, action, _)| action.is_aggro().then_some(pos))
-            .next_back()
+        self.plays().filter(|ply| ply.action().is_aggro()).last().map(Ply::seat)
     }
 
     /// Truncates actions to a specific street.
@@ -307,15 +294,11 @@ impl Witness {
         let reveals = self.arr();
         let actions = self
             .states()
-            .into_iter()
             .skip(1)
             .zip(self.actions().iter().copied())
-            .map(|(game, action)| (action, game))
-            .collect::<Vec<(Action, Game)>>()
-            .into_iter()
-            .take_while(|(_, game)| game.street() <= street)
-            .map(|(action, _)| action)
-            .collect::<Vec<Action>>();
+            .take_while(|(game, _)| game.street() <= street)
+            .map(|(_, action)| action)
+            .collect();
         let recall = Self {
             pov,
             stacks: self.stacks(),
@@ -359,23 +342,6 @@ impl Witness {
         actions
     }
 
-    /// Returns all (Action, Edge, Street) tuples for choice nodes.
-    pub fn yorrify(&self) -> Vec<(Action, Edge, Street)> {
-        let mut current = Street::Pref;
-        self.actions()
-            .iter()
-            .zip(self.history().iter())
-            .filter_map(|(a, e)| {
-                if a.is_chance() {
-                    current = current.next();
-                    None
-                } else {
-                    Some((*a, *e, current))
-                }
-            })
-            .collect()
-    }
-
     /// Community cards dealt so far (in deal order).
     pub fn board(&self) -> Vec<Card> {
         let street = self.head().street();
@@ -415,48 +381,6 @@ impl Witness {
     }
 }
 
-/// Game tree traversal, for UI components visualizing the decision structure.
-impl Witness {
-    /// Count of trailing aggressive edges on the current street, as of `history[0..i]`.
-    fn aggression_at(&self, i: usize) -> usize {
-        self.history()
-            .iter()
-            .copied()
-            .take(i)
-            .rev()
-            .take_while(Edge::is_choice)
-            .filter(Edge::is_aggro)
-            .count()
-    }
-
-    /// Available edges at state index `i`; empty at terminal.
-    fn edges_at(&self, i: usize) -> Vec<Edge> {
-        self.states().get(i).map_or(Vec::new(), |game| match game.turn() {
-            Turn::Chance => vec![Edge::Draw],
-            Turn::Terminal => Vec::new(),
-            Turn::Choice(_) => game.choices(self.aggression_at(i)).into_iter().collect(),
-        })
-    }
-
-    /// Returns the edge taken at a specific state index, if any.
-    fn taken_at(&self, i: usize) -> Option<Edge> {
-        self.history().get(i).copied()
-    }
-
-    /// Per-state `(available_edges, index_of_taken_edge)` for visualization.
-    pub fn tree_nodes(&self) -> Vec<(Vec<Edge>, Option<usize>)> {
-        self.states()
-            .into_iter()
-            .enumerate()
-            .map(|(i, _)| {
-                let edges = self.edges_at(i);
-                let taken = self.taken_at(i).and_then(|te| edges.iter().position(|e| *e == te));
-                (edges, taken)
-            })
-            .collect()
-    }
-}
-
 /// Action modification methods.
 impl Witness {
     /// Removes the most recent action and any trailing draws.
@@ -475,9 +399,9 @@ impl Witness {
     }
 
     /// Fallible version of [`push`](Self::push).
-    pub fn try_push(&self, action: Action) -> Result<Self, RuleError> {
+    pub fn try_push(&self, action: Action) -> Result<Self, PlayError> {
         if !self.can_push(&action) {
-            return Err(RuleError::Illegal {
+            return Err(PlayError::Illegal {
                 action,
                 turn: self.head().turn(),
             });
@@ -491,26 +415,26 @@ impl Witness {
 /// Validation.
 impl Witness {
     /// Validates alignment and playability, returning error if invalid.
-    pub fn validate(self) -> Result<Self, RuleError> {
+    pub fn validate(self) -> Result<Self, PlayError> {
         let recall = self.sprout();
         if !recall.aligned() {
-            return Err(RuleError::Misaligned(Box::new(self)));
+            return Err(PlayError::Misaligned(Box::new(self)));
         }
         if !recall.can_play() {
-            return Err(RuleError::Unplayable(Box::new(self)));
+            return Err(PlayError::Unplayable(Box::new(self)));
         }
         Ok(recall)
     }
 
     /// Validates alignment for observation-only use (e.g. the opponent
     /// range), without requiring it to be the POV's turn. See `can_observe`.
-    pub fn validate_observation(self) -> Result<Self, RuleError> {
+    pub fn validate_observation(self) -> Result<Self, PlayError> {
         let recall = self.sprout();
         if !recall.aligned() {
-            return Err(RuleError::Misaligned(Box::new(self)));
+            return Err(PlayError::Misaligned(Box::new(self)));
         }
         if !recall.can_observe() {
-            return Err(RuleError::Inconsistent(Box::new(self)));
+            return Err(PlayError::Unobservable(Box::new(self)));
         }
         Ok(recall)
     }

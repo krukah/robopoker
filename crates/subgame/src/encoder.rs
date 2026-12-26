@@ -3,7 +3,7 @@ use crate::depth::*;
 use crate::world::*;
 use mccfr::*;
 
-/// Merges [`WorldEncoder`] and [`DepthEncoder`]: tags info sets as
+/// Adds the sampled world to a [`DepthEncoder`]: tags info sets as
 /// `WorldInfo<DepthInfo<I>>`, and expands frontier chance nodes into
 /// continuation `Pick` branches while other chance/terminal nodes stay leaves.
 pub struct SubGameEncoder<'blueprint, N, const L: usize>
@@ -41,12 +41,12 @@ where
         *self.world_mut() = world;
     }
 
-    fn world_mut(&mut self) -> &mut World {
-        &mut self.world
-    }
-
     fn depth(&self) -> &DepthEncoder<'blueprint, N, L> {
         &self.depth
+    }
+
+    fn world_mut(&mut self) -> &mut World {
+        &mut self.world
     }
 }
 
@@ -74,7 +74,6 @@ where
     }
 
     fn branches(&self, node: &Node<Self::F>) -> Branches<GameOf<Self>> {
-        self.depth()
-            .grow(node.index(), *node.game(), node.info().public().inner().inner().menu())
+        self.depth().grow(node, &mut rand::rng())
     }
 }

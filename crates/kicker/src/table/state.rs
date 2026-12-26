@@ -1,5 +1,4 @@
-use crate::Notation;
-use crate::NotationError;
+use crate::ParseError;
 /// Player betting status within a hand. `Shoving` is all-in — no more
 /// decisions, but still contesting the pot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -18,14 +17,14 @@ impl State {
 }
 
 impl TryFrom<&str> for State {
-    type Error = NotationError;
+    type Error = ParseError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match s.to_uppercase().as_str() {
             "P" => Ok(State::Betting),
             "S" => Ok(State::Shoving),
             "F" => Ok(State::Folding),
-            _ => Err(NotationError::format(Notation::State, s)),
+            _ => Err(ParseError::State),
         }
     }
 }

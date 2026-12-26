@@ -18,17 +18,20 @@ impl Render {
         outcomes: &[Outcome],
         grid_usage: Option<&[ApiGridUsage]>,
     ) -> String {
-        Render::write(api_label, status, scenarios, outcomes, grid_usage).expect("writing to a String cannot fail")
+        let mut out = String::new();
+        Render::render_into(api_label, status, scenarios, outcomes, grid_usage, &mut out)
+            .expect("writing to a String cannot fail");
+        out
     }
 
-    fn write(
+    fn render_into(
         api_label: &str,
         status: Option<&ApiStatus>,
         scenarios: &Scenarios,
         outcomes: &[Outcome],
         grid_usage: Option<&[ApiGridUsage]>,
-    ) -> Result<String, std::fmt::Error> {
-        let mut out = String::new();
+        out: &mut String,
+    ) -> std::fmt::Result {
         let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S");
         writeln!(out, "# Blueprint litmus — {ts}Z\n")?;
         writeln!(out, "**API**: `{api_label}`\n")?;
@@ -64,7 +67,7 @@ impl Render {
         for (cat, items) in &by_cat {
             writeln!(out, "## Category: `{cat}`\n")?;
             if let Some(meta) = scenarios.categories().get(*cat) {
-                Render::render_category_intro(meta, &mut out)?;
+                Render::render_category_intro(meta, out)?;
             }
             out.push_str("| Case | Kind | Edge | Status | Detail |\n");
             out.push_str("|---|---|---|---|---|\n");
@@ -83,23 +86,22 @@ impl Render {
             out.push('\n');
             for o in items {
                 if !matches!(o.status(), Status::Pass) {
-                    Render::render_failure_block(o, &mut out)?;
+                    Render::render_failure_block(o, out)?;
                 }
             }
         }
         if let Some(rows) = grid_usage {
-            Render::render_grid_usage(rows, &mut out)?;
-            Render::render_grid_census(rows, &mut out)?;
+            Render::render_grid_usage(rows, out)?;
+            Render::render_grid_census(rows, out)?;
         }
         out.push_str("## Methodology\n\n");
         out.push_str(
-            "See [`scripts/litmus/README.md`](../scripts/litmus/README.md) and \
-             [`bin/litmus/scenarios.json`](../bin/litmus/scenarios.json). The \
+            "See [`bin/litmus/scenarios.json`](../bin/litmus/scenarios.json). The \
              compositional schema uses named hands/histories/categories; tests \
              reference them rather than inlining. Families auto-expand a template \
              across a matrix.\n\n",
         );
-        Ok(out)
+        Ok(())
     }
 
     fn render_category_intro(meta: &CategoryDef, out: &mut String) -> std::fmt::Result {
@@ -137,14 +139,13 @@ impl Render {
                 if r.street() == street && r.edge() == "!" {
                     let n_dec = r.n_decisions_with_edge();
                     let n_dom = r.n_dominant();
-                    let dom_pct = if n_dec > 0 { Render::percent(n_dom, n_dec) } else { 0.0 };
                     writeln!(
                         out,
                         "| {} | {} | {} | {:.1}% | {:.1}% | {:.2}% |",
                         street,
                         n_dec,
                         n_dom,
-                        dom_pct,
+                        Render::percent(n_dom, n_dec),
                         r.avg_freq() * 100.0,
                         r.weighted_freq() * 100.0,
                     )?;
@@ -179,9 +180,9 @@ impl Render {
         Ok(())
     }
 
-    /// `part` of `whole`, in percent.
+    /// `part / whole` as a percentage, zero when `whole` is empty.
     fn percent(part: i64, whole: i64) -> f64 {
-        part as f64 / whole as f64 * 100.0
+        if whole > 0 { (part as f64) / (whole as f64) * 100.0 } else { 0.0 }
     }
 
     fn escape_pipes(s: &str) -> String {

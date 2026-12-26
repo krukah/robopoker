@@ -1,5 +1,4 @@
 use super::*;
-use mccfr::ToFloat;
 
 /// Equity buckets per series.
 pub const BUCKETS: usize = 32;
@@ -61,48 +60,55 @@ where
     }
 
     fn state(&self, s: usize, t: f64) -> Frame {
-        let (w, h) = (CANVAS.0 - 2.0 * INSET.0, CANVAS.1 - INSET.1 - INSET.2);
-        let (x, y) = (INSET.0, INSET.1);
+        let (wide, tall) = (CANVAS.0 - 2.0 * INSET.0, CANVAS.1 - INSET.1 - INSET.2);
+        let (left, roof) = (INSET.0, INSET.1);
         let ramp = Easing::fade(t);
         let (obs, abs) = G::curves(s);
         let (past, prior) = G::curves(s.saturating_sub(1));
         let mut marks = vec![
-            Mark::trace(vec![Point::new(x, y + h), Point::new(x + w, y + h)], self.paint().border(), 1.0),
-            Mark::label(Point::new(x, INSET.1 / 2.0), "EQUITY", 11.0, self.paint().fg())
+            Mark::trace(
+                vec![Point::new(left, roof + tall), Point::new(left + wide, roof + tall)],
+                self.paint().border(),
+                1.0,
+            ),
+            Mark::label(Point::new(left, INSET.1 / 2.0), "EQUITY", 11.0, self.paint().fg())
                 .anchor(Anchor::Start)
-                .face(Face::Caps)
-                .heft(700),
-            Mark::label(Point::new(x, y + h + 18.0), "0.0", 9.0, self.paint().muted())
+                .face(Face::Caps),
+            Mark::label(Point::new(left, roof + tall + 18.0), "0.0", 9.0, self.paint().muted())
                 .anchor(Anchor::Start)
                 .face(Face::Data),
-            Mark::label(Point::new(x + w, y + h + 18.0), "1.0", 9.0, self.paint().muted())
+            Mark::label(Point::new(left + wide, roof + tall + 18.0), "1.0", 9.0, self.paint().muted())
                 .anchor(Anchor::End)
                 .face(Face::Data),
         ];
         (1..4).for_each(|k| {
-            let gx = x + w * f64::from(k) / 4.0;
-            marks.push(Mark::trace(vec![Point::new(gx, y), Point::new(gx, y + h)], self.paint().border(), 0.5));
+            let gx = left + wide * f64::from(k) / 4.0;
+            marks.push(Mark::trace(
+                vec![Point::new(gx, roof), Point::new(gx, roof + tall)],
+                self.paint().border(),
+                0.5,
+            ));
         });
         for (was, now, ink) in [(prior, abs, self.paint().gold()), (past, obs, self.paint().observed())] {
             let mix = (0..BUCKETS)
                 .map(|k| was[k] + (now[k] - was[k]) * ramp)
                 .collect::<Vec<f64>>();
             let peak = mix.iter().copied().fold(0.0, f64::max).max(1e-9);
-            let mut spine = vec![Point::new(x, y + h)];
+            let mut spine = vec![Point::new(left, roof + tall)];
             mix.iter().enumerate().for_each(|(k, weight)| {
-                let bar = y + h - (weight / peak) * SCALE * h;
-                spine.push(Point::new(x + k.to_f64() * w / BUCKETS.to_f64(), bar));
-                spine.push(Point::new(x + (k + 1).to_f64() * w / BUCKETS.to_f64(), bar));
+                let bar = roof + tall - (weight / peak) * SCALE * tall;
+                spine.push(Point::new(left + k as f64 * wide / BUCKETS as f64, bar));
+                spine.push(Point::new(left + (k + 1) as f64 * wide / BUCKETS as f64, bar));
             });
-            spine.push(Point::new(x + w, y + h));
+            spine.push(Point::new(left + wide, roof + tall));
             marks.push(Mark::trace(spine, ink.clone(), STROKE));
             let mean = mix
                 .iter()
                 .enumerate()
-                .map(|(k, weight)| weight * (k.to_f64() + 0.5) / BUCKETS.to_f64())
+                .map(|(k, weight)| weight * (k as f64 + 0.5) / BUCKETS as f64)
                 .sum::<f64>()
                 / mix.iter().sum::<f64>().max(1e-9);
-            marks.push(Mark::slice(Point::new(x + mean * w, y + h + 4.0), 6.0, -125.0, -55.0, ink));
+            marks.push(Mark::slice(Point::new(left + mean * wide, roof + tall + 4.0), 6.0, -125.0, -55.0, ink));
         }
         Frame::new(marks)
     }

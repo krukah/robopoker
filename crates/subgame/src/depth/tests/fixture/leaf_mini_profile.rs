@@ -1,7 +1,7 @@
 use super::*;
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 pub struct LeafMiniProfile<const D: usize>;
 
@@ -18,11 +18,11 @@ impl<const D: usize> Profile for LeafMiniProfile<D> {
         0.0
     }
 
-    fn cum_weight(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> Probability {
+    fn cum_weight(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> Mass {
         1.0
     }
 
-    fn cum_regret(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> Utility {
+    fn cum_regret(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> Accrual {
         1.0
     }
 
@@ -30,7 +30,7 @@ impl<const D: usize> Profile for LeafMiniProfile<D> {
         0.5
     }
 
-    fn cum_visits(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> u32 {
+    fn cum_visits(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> u64 {
         1
     }
 }

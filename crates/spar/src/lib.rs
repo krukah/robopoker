@@ -6,15 +6,13 @@
 //! transport, the action string grammar, and the chip-scale translation.
 
 mod act;
+mod error;
 mod new_hand;
 mod response;
-mod route;
-mod spar_error;
 pub(crate) use act::*;
+pub use error::*;
 pub(crate) use new_hand::*;
 pub use response::*;
-pub use route::*;
-pub use spar_error::*;
 pub mod client;
 pub mod hand;
 pub mod session;

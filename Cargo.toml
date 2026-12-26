@@ -48,7 +48,7 @@ members = [
 [workspace.package]
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 license      = "MIT"
 repository   = "https://github.com/krukah/robopoker"
@@ -94,7 +94,6 @@ thiserror      = "2"
 log            = "0.4"
 serde          = { version = "1.0", features = ["derive"] }
 serde_json     = "1"
-const_format   = "0.2"
 uuid           = { version = "1", features = ["v7", "serde"] }
 rand           = { version = "0.9.1", features = ["small_rng"] }
 mimalloc       = { version = "0.1", default-features = false }

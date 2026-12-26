@@ -9,8 +9,8 @@ use kicker::{ApiGridUsage, ApiStatus, ApiStrategy, Witness};
 
 #[async_trait::async_trait]
 pub trait Ops: Send + Sync {
-    /// The backend's own failure, surfaced to litmus callers as `LitmusError::Backend`.
-    type Error: Into<Box<dyn std::error::Error + Send + Sync>> + Send + Sync + 'static;
+    /// Why the backend could not answer.
+    type Error: std::fmt::Display + std::fmt::Debug + Send + Sync + 'static;
 
     /// Look up the averaged strategy at a specific (witness) infoset.
     async fn policy(&self, recall: Witness) -> Result<Option<ApiStrategy>, Self::Error>;

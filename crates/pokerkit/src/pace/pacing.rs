@@ -1,30 +1,37 @@
 use crate::*;
 use std::time::Duration;
 
-/// How long each paced beat of a hand lasts, in milliseconds.
-///
-/// One [`Tempo`] scales the set; `decision` is unscaled, being the
-/// player's clock rather than the table's. It sits above both the engine
-/// that paces by it and the client that draws it: a duration those two
-/// disagree about is a ring counting down to a deadline already passed.
+/// How long each beat of a hand lasts, in milliseconds, resolved from the
+/// [`Timer`] a player chose. Engine and client both read it: a duration they
+/// disagree about is a ring counting down to a deadline already passed. The
+/// fields a newer room adds default when read from an older one, so either
+/// side may lead a deploy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Pacing {
     hole: u64,
     board: u64,
     reveal: u64,
     results: u64,
-    decision: u64,
+    #[serde(default)]
+    decision: Option<u64>,
+    #[serde(default)]
+    bank: u64,
+    #[serde(default)]
+    manual: bool,
     think: (u64, u64),
 }
 
-impl From<Tempo> for Pacing {
-    fn from(tempo: Tempo) -> Self {
+impl From<Timer> for Pacing {
+    fn from(timer: Timer) -> Self {
+        let tempo = timer.tempo();
         Self {
             hole: tempo.scale(PACE_DEAL_HOLE),
             board: tempo.scale(PACE_DEAL_BOARD),
             reveal: tempo.scale(PACE_SHOWDOWN),
             results: tempo.scale(PACE_RESULTS),
-            decision: PACE_DECISION,
+            decision: timer.window().millis(),
+            bank: timer.bank().millis(),
+            manual: timer.advance() == Advance::Manual,
             think: (tempo.scale(PACE_BOT_THINK_MIN), tempo.scale(PACE_BOT_THINK_MAX)),
         }
     }
@@ -32,7 +39,7 @@ impl From<Tempo> for Pacing {
 
 impl Default for Pacing {
     fn default() -> Self {
-        Self::from(Tempo::default())
+        Self::from(Timer::default())
     }
 }
 
@@ -53,8 +60,12 @@ impl Pacing {
         self.results
     }
 
-    fn decision_ms(self) -> u64 {
+    fn decision_ms(self) -> Option<u64> {
         self.decision
+    }
+
+    fn bank_ms(self) -> u64 {
+        self.bank
     }
 
     fn span(self) -> (u64, u64) {
@@ -77,8 +88,24 @@ impl Pacing {
         Duration::from_millis(self.results_ms())
     }
 
-    pub fn decision(self) -> Duration {
-        Duration::from_millis(self.decision_ms())
+    /// A player's window per decision, or `None` when their clock is off.
+    pub fn decision(self) -> Option<Duration> {
+        self.decision_ms().map(Duration::from_millis)
+    }
+
+    /// The most time bank a player may hold.
+    pub fn bank(self) -> Duration {
+        Duration::from_millis(self.bank_ms())
+    }
+
+    /// What every hand dealt puts back into the bank.
+    pub fn refill(self) -> Duration {
+        self.bank() / 10
+    }
+
+    /// Whether the next hand waits to be asked for.
+    pub fn manual(self) -> bool {
+        self.manual
     }
 
     /// How long a bot appears to think, drawn fresh for each decision.

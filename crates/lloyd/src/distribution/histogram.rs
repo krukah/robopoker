@@ -239,16 +239,16 @@ impl std::fmt::Display for Histogram {
         }
         // 4. Print the histogram
         writeln!(f)?;
-        let n_y_bins = f32::from(10u8);
-        for y in (1..=10u8).rev().map(f32::from) {
+        let n_y_bins = 10u8;
+        for y in (1..=n_y_bins).rev() {
             for bin in bins.iter().copied() {
-                if bin >= y / n_y_bins {
+                if bin >= f32::from(y) / f32::from(n_y_bins) {
                     write!(f, "█")?;
-                } else if bin >= y / n_y_bins - 0.75 / n_y_bins {
+                } else if bin >= f32::from(y) / f32::from(n_y_bins) - 0.75 / f32::from(n_y_bins) {
                     write!(f, "▆")?;
-                } else if bin >= y / n_y_bins - 0.50 / n_y_bins {
+                } else if bin >= f32::from(y) / f32::from(n_y_bins) - 0.50 / f32::from(n_y_bins) {
                     write!(f, "▄")?;
-                } else if bin >= y / n_y_bins - 0.25 / n_y_bins {
+                } else if bin >= f32::from(y) / f32::from(n_y_bins) - 0.25 / f32::from(n_y_bins) {
                     write!(f, "▂")?;
                 } else {
                     write!(f, " ")?;

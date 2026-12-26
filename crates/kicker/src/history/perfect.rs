@@ -14,16 +14,16 @@ pub struct Perfect {
     actions: Vec<Action>,
 }
 
-impl From<(&Witness, Hole)> for Perfect {
+impl From<(Witness, Hole)> for Perfect {
     /// Creates history from witness with assumed opponent hole; hero is
     /// derived from `witness.turn()`.
-    fn from((witness, hole): (&Witness, Hole)) -> Self {
+    fn from((witness, hole): (Witness, Hole)) -> Self {
         debug_assert_eq!(witness.base().n(), 2);
         let preblind = witness.base().fix(witness.turn(), hole);
         let root = Game::blinds().into_iter().fold(preblind, |mut g, a| g.consume(a));
         Self {
             root,
-            actions: witness.actions().to_vec(),
+            actions: witness.into_actions(),
         }
     }
 }

@@ -1,5 +1,4 @@
 use super::*;
-use crate::ToFloat;
 
 /// Accumulated CFR training counters, plus the timing for periodic checkpoints.
 ///
@@ -11,7 +10,7 @@ pub struct Metrics {
     infos: AtomicUsize,
     cpu: AtomicU64,
     start: Instant,
-    prior: Mutex<(Instant, usize)>,
+    prior: Mutex<Lap>,
 }
 
 impl Default for Metrics {
@@ -22,14 +21,13 @@ impl Default for Metrics {
 
 impl Metrics {
     pub fn with_epoch(epoch: usize) -> Self {
-        let now = Instant::now();
         Self {
             epoch: AtomicUsize::new(epoch),
             nodes: AtomicUsize::new(0),
             infos: AtomicUsize::new(0),
             cpu: AtomicU64::new(0),
-            start: now,
-            prior: Mutex::new((now, 0)),
+            start: Instant::now(),
+            prior: Mutex::new(Lap::new(0)),
         }
     }
 
@@ -71,14 +69,14 @@ impl Metrics {
     /// not cumulative.
     pub fn checkpoint(&self) -> Option<Checkpoint> {
         let mut prior = self.prior().lock().expect("poison");
-        if prior.0.elapsed() >= crate::TrainingHyperParams::get().log_interval() {
+        if prior.elapsed() >= crate::TrainingHyperParams::get().log_interval() {
             self.flush();
-            let secs = prior.0.elapsed().as_secs().max(1).to_f64();
+            let secs = prior.elapsed().as_secs().max(1) as f64;
             let curr = self.infos();
-            let rate = (curr - prior.1).to_f64() / secs;
-            *prior = (Instant::now(), curr);
+            let rate = (curr - prior.infos()) as f64 / secs;
+            *prior = Lap::new(curr);
             let util = 100.0 * self.cpu().as_secs_f64()
-                / (self.start().elapsed().as_secs_f64().max(1.0) * Metrics::workers().to_f64());
+                / (self.start().elapsed().as_secs_f64().max(1.0) * Metrics::workers() as f64);
             Some(Checkpoint::new(self.epoch(), self.nodes(), curr, rate, util))
         } else {
             None
@@ -130,7 +128,7 @@ impl Metrics {
         self.start
     }
 
-    fn prior(&self) -> &Mutex<(Instant, usize)> {
+    fn prior(&self) -> &Mutex<Lap> {
         &self.prior
     }
 

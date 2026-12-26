@@ -13,7 +13,6 @@ pub trait Check: Send + Sync {
     async fn clustered(&self, street: Street) -> bool;
     async fn latest_snapshot(&self) -> Option<(i64, i64, i64, Option<f32>, i64, i64)>;
     async fn status(&self) {
-        use std::fmt::Write;
         fn commas(n: impl std::fmt::Display) -> String {
             n.to_string()
                 .as_bytes()
@@ -24,6 +23,7 @@ pub trait Check: Send + Sync {
                 .collect::<Vec<_>>()
                 .join(",")
         }
+        use std::fmt::Write;
         let mut out = String::new();
         out.push_str("\n┌────────────┬───────────────┐");
         out.push_str("\n│ Street     │ Clustered     │");
@@ -31,39 +31,31 @@ pub trait Check: Send + Sync {
         for street in Street::all().iter().rev().copied() {
             let done = self.clustered(street).await;
             let mark = if done { "✓" } else { " " };
-            let _ = write!(
-                out,
-                "\n│ {:?}{} │       {}       │",
-                street,
-                " ".repeat(10 - format!("{street:?}").len()),
-                mark
-            );
+            write!(out, "\n│ {:?}{} │       {}       │", street, " ".repeat(10 - format!("{street:?}").len()), mark)
+                .expect("write to String");
         }
         out.push_str("\n├────────────┼───────────────┤");
-        let _ = write!(out, "\n│ Epoch      │ {:>13} │", commas(self.epochs().await));
-        let _ = write!(out, "\n│ Blueprint  │ {:>13} │", commas(self.blueprint().await));
+        write!(out, "\n│ Epoch      │ {:>13} │", commas(self.epochs().await)).expect("write to String");
+        write!(out, "\n│ Blueprint  │ {:>13} │", commas(self.blueprint().await)).expect("write to String");
         out.push_str("\n├────────────┼───────────────┤");
         let (hands, players, actions) = self.histories().await;
-        let _ = write!(out, "\n│ Hands      │ {:>13} │", commas(hands));
-        let _ = write!(out, "\n│ Players    │ {:>13} │", commas(players));
-        let _ = write!(out, "\n│ Actions    │ {:>13} │", commas(actions));
+        write!(out, "\n│ Hands      │ {:>13} │", commas(hands)).expect("write to String");
+        write!(out, "\n│ Players    │ {:>13} │", commas(players)).expect("write to String");
+        write!(out, "\n│ Actions    │ {:>13} │", commas(actions)).expect("write to String");
         out.push_str("\n└────────────┴───────────────┘");
         if let Some((epoch, infos, nodes, exploit, elapsed, _stamped)) = self.latest_snapshot().await {
             out.push_str("\n┌────────────────────────────────┐");
             out.push_str("\n│ Latest Snapshot                │");
             out.push_str("\n├────────────┬───────────────────┤");
-            let _ = write!(out, "\n│ Epoch      │ {:>17} │", commas(epoch));
-            let _ = write!(out, "\n│ Infos      │ {:>17} │", commas(infos));
-            let _ = write!(out, "\n│ Nodes      │ {:>17} │", commas(nodes));
-            let _ = write!(
-                out,
-                "\n│ Exploit    │ {:>17} │",
-                exploit.map_or_else(|| "N/A".to_string(), |e| format!("{e:.6}"))
-            );
-            let _ = write!(out, "\n│ Elapsed    │ {:>15}s │", commas(elapsed));
+            write!(out, "\n│ Epoch      │ {:>17} │", commas(epoch)).expect("write to String");
+            write!(out, "\n│ Infos      │ {:>17} │", commas(infos)).expect("write to String");
+            write!(out, "\n│ Nodes      │ {:>17} │", commas(nodes)).expect("write to String");
+            write!(out, "\n│ Exploit    │ {:>17} │", exploit.map_or_else(|| "N/A".to_string(), |e| format!("{e:.6}")))
+                .expect("write to String");
+            write!(out, "\n│ Elapsed    │ {:>15}s │", commas(elapsed)).expect("write to String");
             out.push_str("\n└────────────┴───────────────────┘");
         }
-        // lint:allow(happy-path-log) the status table is this command's output
+        // lint:allow(happy-path-log) the status table is the product of `trainer --status`
         tracing::info!("{out}");
     }
 }

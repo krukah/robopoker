@@ -295,7 +295,7 @@ impl EvaluationRepository for Arc<Client> {
 
     async fn eval_policy(
         &self,
-        past: Subgame,
+        past: nlhe::Past,
         present: NlheSecret,
         choices: Path,
         context: Field,
@@ -303,7 +303,7 @@ impl EvaluationRepository for Arc<Client> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| {
             format!(
-                "SELECT edge, weight, payoff FROM {} WHERE past = $1 AND present = $2 AND choices = $3 AND context = $4",
+                "SELECT edge, weight::float4, payoff FROM {} WHERE past = $1 AND present = $2 AND choices = $3 AND context = $4",
                 blueprint()
             )
         });
@@ -323,7 +323,7 @@ impl EvaluationRepository for Arc<Client> {
     async fn eval_chance_correction(
         &self,
         isos: &[Isomorphism],
-        past: Subgame,
+        past: nlhe::Past,
         choices: Path,
         observed_iso: Isomorphism,
     ) -> Result<Option<(f32, f32)>, PgErr> {

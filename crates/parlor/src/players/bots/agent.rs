@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use kicker::Action;
 use kicker::Edge;
 use kicker::Game;
+use kicker::Hindsight;
 use kicker::Recall;
 use kicker::Witness;
 use nlhe::Flagship;
@@ -30,7 +31,7 @@ where
 
 impl<B> Agent<B>
 where
-    B: Brain + Mount + 'static,
+    B: Brain + Mount<B::H> + 'static,
 {
     fn brain(&self) -> &B {
         &self.brain
@@ -38,7 +39,7 @@ where
 
     /// Mount and box in one shot. Used by [`Tag::zoo`](super::Tag::zoo) so each
     /// match arm fits on a single line.
-    pub fn boxed(tag: Tag, model: &'static Flagship) -> Box<dyn Player> {
+    pub fn boxed(tag: Tag, model: &'static Flagship<B::H>) -> Box<dyn Player> {
         Box::new(Self::mount(tag, model))
     }
 
@@ -50,7 +51,10 @@ where
         let action = WeightedIndex::new(&weights)
             .ok()
             .map(|d| edges[d.sample(&mut rand::rng())])
-            .map_or_else(|| game.legal().choose(&mut rand::rng()).copied().unwrap(), |edge| game.actionize(edge));
+            .map_or_else(
+                || game.legal().choose(&mut rand::rng()).copied().unwrap(),
+                |edge| game.snap(game.actionize(edge)),
+            );
         let policy = edges
             .iter()
             .zip(&weights)
@@ -69,11 +73,12 @@ where
     }
 }
 
-impl<B> Mount for Agent<B>
+impl<B, H> Mount<H> for Agent<B>
 where
-    B: Brain + Mount,
+    B: Brain + Mount<H>,
+    H: Hindsight,
 {
-    fn mount(tag: Tag, model: &'static Flagship) -> Self {
+    fn mount(tag: Tag, model: &'static Flagship<H>) -> Self {
         Self {
             brain: B::mount(tag, model),
         }
@@ -83,7 +88,7 @@ where
 #[async_trait::async_trait]
 impl<B> Player for Agent<B>
 where
-    B: Brain + Mount + 'static,
+    B: Brain + Mount<B::H> + 'static,
 {
     fn shows(&self) -> bool {
         true

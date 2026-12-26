@@ -29,7 +29,7 @@ impl Probe for KuhnEmbedder {
     }
 
     fn label(info: &KuhnInfo) -> String {
-        let node = match info.public().subgame().as_slice() {
+        let node = match info.public().subgame() {
             [] => "open",
             [KuhnEdge::Check] => "check",
             [KuhnEdge::Bet] => "bet",

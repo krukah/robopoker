@@ -1,16 +1,17 @@
+use kicker::PlayError;
 use pokerkit::Position;
 
-/// Everything that can fail while replaying or evaluating a stored hand.
+/// Why a stored hand cannot be replayed or scored.
 #[derive(Debug, thiserror::Error)]
 pub enum ArenaError {
     #[error("seat {0} not found")]
-    SeatMissing(Position),
+    Seat(Position),
     #[error("seat {0} out of bounds for N={n}", n = pokerkit::N)]
-    SeatOutOfBounds(Position),
+    Bounds(Position),
     #[error("not enough board cards at cursor {0}")]
-    BoardExhausted(usize),
+    Board(usize),
     #[error(transparent)]
-    Rule(#[from] kicker::RuleError),
+    Play(#[from] PlayError),
     #[error(transparent)]
-    Postgres(#[from] tokio_postgres::Error),
+    Database(#[from] tokio_postgres::Error),
 }

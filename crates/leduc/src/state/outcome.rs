@@ -1,46 +1,36 @@
 use crate::*;
 use pokerkit::*;
 
-/// Terminal outcome of a Leduc hand.
+/// Terminal outcome of a Leduc hand: a fold at a round's spot, or a showdown after both rounds closed.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Outcome {
-    FoldR1(usize),
-    FoldR2(Card, Spot, usize),
+    FoldR1(Spot),
+    FoldR2(Card, Spot, Spot),
     Showdown(Card, Spot, Spot),
 }
 
 impl Outcome {
-    fn pot(&self) -> [u8; 2] {
+    /// Chips each player put in: an ante of one, then bets of two and four.
+    fn pot(self) -> [u8; 2] {
         match self {
-            Outcome::FoldR1(who) => {
-                let mut p = [1, 1];
-                p[1 - who] += 2;
-                p
-            }
-            Outcome::FoldR2(_, r1, who) => {
-                let base = if r1.raised() { 3 } else { 1 };
-                let mut p = [base, base];
-                p[1 - who] += 4;
-                p
-            }
-            Outcome::Showdown(_, r1, r2) => {
-                let base = if r1.raised() { 3 } else { 1 };
-                let extra = if r2.raised() { 4 } else { 0 };
-                [base + extra, base + extra]
-            }
+            Outcome::FoldR1(r1) => Self::folded(1, 2, r1),
+            Outcome::FoldR2(_, r1, r2) => Self::folded(1 + 2 * r1.bets(), 4, r2),
+            Outcome::Showdown(_, r1, r2) => [1 + 2 * r1.bets() + 4 * r2.bets(); 2],
         }
     }
 
-    pub(crate) fn payoff(&self, p: usize, hole: [Card; 2]) -> Utility {
+    /// Whoever folds at `spot` is one bet of `size` behind its opponent.
+    fn folded(base: u8, size: u8, spot: Spot) -> [u8; 2] {
+        let mut pot = [base + size * spot.bets(); 2];
+        pot[spot.actor()] -= size;
+        pot
+    }
+
+    pub(crate) fn payoff(self, p: usize, hole: [Card; 2]) -> Utility {
         let pot = self.pot();
         match self {
-            Outcome::FoldR1(who) | Outcome::FoldR2(_, _, who) => {
-                if *who == p {
-                    -Utility::from(pot[p])
-                } else {
-                    Utility::from(pot[*who])
-                }
-            }
+            Outcome::FoldR1(spot) | Outcome::FoldR2(_, _, spot) if spot.actor() == p => -Utility::from(pot[p]),
+            Outcome::FoldR1(spot) | Outcome::FoldR2(_, _, spot) => Utility::from(pot[spot.actor()]),
             Outcome::Showdown(board, _, _) => {
                 let rank = board.rank();
                 let r0 = hole[0].rank();

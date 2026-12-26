@@ -1,4 +1,4 @@
-use crate::spar_error::*;
+use crate::error::*;
 use deuce::*;
 use kicker::*;
 use pokerkit::*;
@@ -14,7 +14,7 @@ const STACKS: i64 = 20000;
 /// BBLIND`). Strategy lookup degrades gracefully via the pot-relative bet abstraction.
 pub const SLUMBOT_STACK: Chips = 400;
 /// Integer multiplier from our chip scale to Slumbot's.
-const SCALE: i64 = STACKS / (SLUMBOT_STACK as i64);
+const SCALE: i64 = STACKS / SLUMBOT_STACK as i64;
 
 /// Minimal parser state for converting slumbot action strings.
 /// Only used inbound (slumbot -> Action). Encoding uses Game directly.
@@ -88,11 +88,7 @@ impl ParseState {
     fn fraction(&self, total: i64) -> f64 {
         let above = total - self.stakes()[self.actor()] - self.owed();
         let denom = self.pot() + self.owed();
-        if denom <= 0 || above <= 0 {
-            0.0
-        } else {
-            Self::real(above) / Self::real(denom)
-        }
+        if denom <= 0 || above <= 0 { 0.0 } else { above as f64 / denom as f64 }
     }
 
     /// Advance through a slumbot action string prefix.
@@ -128,10 +124,7 @@ impl ParseState {
 
     /// Parse a single Slumbot action token.
     fn parse_one(&mut self, token: &str, game: &Game) -> Result<(Action, usize), SparError> {
-        let Some(&head) = token.as_bytes().first() else {
-            return Err(SparError::EmptyToken);
-        };
-        match head {
+        match token.as_bytes().first().copied().ok_or(SparError::Empty)? {
             b'k' => {
                 self.check();
                 Ok((Action::Check, 1))
@@ -144,28 +137,28 @@ impl ParseState {
             b'b' => {
                 let n = token[1..].chars().take_while(char::is_ascii_digit).count();
                 if n == 0 {
-                    return Err(SparError::MissingAmount);
+                    return Err(SparError::Amount);
                 }
                 let total = token[1..=n].parse::<i64>()?;
                 let fraction = self.fraction(total);
                 self.bet(total);
                 Ok((ParseState::fraction_to_action(fraction, game), 1 + n))
             }
-            ch => Err(SparError::UnknownAction(char::from(ch))),
+            ch => Err(SparError::Glyph(char::from(ch))),
         }
     }
 }
 
 impl ParseState {
     pub fn parse_card(s: &str) -> Result<Card, SparError> {
-        Ok(Card::try_from(s)?)
+        Card::try_from(s).map_err(|_| SparError::Card)
     }
 
     pub fn parse_hole(cards: &[String]) -> Result<(Card, Card), SparError> {
-        if cards.len() != 2 {
-            return Err(SparError::HoleCount(cards.len()));
+        match cards {
+            [a, b] => Ok((ParseState::parse_card(a)?, ParseState::parse_card(b)?)),
+            _ => Err(SparError::Hole(cards.len())),
         }
-        Ok((ParseState::parse_card(&cards[0])?, ParseState::parse_card(&cards[1])?))
     }
 
     pub fn parse_board(cards: &[String]) -> Result<Vec<Card>, SparError> {
@@ -210,7 +203,7 @@ impl ParseState {
 
     /// Convert a pot-fraction raise into an Action in our chip scale.
     fn fraction_to_action(fraction: f64, game: &Game) -> Action {
-        let total = i64::from(game.to_call()) + Self::whole(fraction * f64::from(game.pot() + game.to_call()));
+        let total = i64::from(game.to_call()) + ((fraction * f64::from(game.pot() + game.to_call())).round() as i64);
         if total >= i64::from(game.actor().stack()) {
             Action::Shove(game.to_shove())
         } else if total < i64::from(game.to_raise()) {
@@ -230,7 +223,7 @@ impl ParseState {
             Action::Shove(n) | Action::Raise(n) => {
                 let call = i64::from(game.to_call());
                 let base = i64::from(game.pot()) + call;
-                let fraction = if base > 0 { Self::real(i64::from(n) - call) / Self::real(base) } else { 1.0 };
+                let fraction = if base > 0 { ((i64::from(n) - call) as f64) / base as f64 } else { 1.0 };
                 let p = game.turn().position();
                 let scall = call * SCALE;
                 let sbase = base * SCALE;
@@ -244,22 +237,12 @@ impl ParseState {
                 } else if sminraise >= smax {
                     format!("b{smax}")
                 } else {
-                    let stotal = sstake + scall + Self::whole(fraction * Self::real(sbase));
+                    let stotal = sstake + scall + ((fraction * sbase as f64).round() as i64);
                     format!("b{}", stotal.clamp(sminraise, smax))
                 }
             }
             _ => unreachable!("unexpected action {:?}", action),
         }
-    }
-
-    /// A chip amount as a float. Slumbot amounts are bounded by its 20000-chip stack.
-    fn real(chips: i64) -> f64 {
-        chips as f64
-    }
-
-    /// A rounded chip amount. Bounded by a stack, so it always fits.
-    fn whole(chips: f64) -> i64 {
-        chips.round() as i64
     }
 
     /// Map Slumbot's `client_pos` to our Turn.
@@ -274,7 +257,7 @@ impl ParseState {
 
     /// Convert Slumbot winnings (their chips) to bb units.
     pub fn to_bb(chips: i64) -> f64 {
-        Self::real(chips) / Self::real(BBLIND)
+        chips as f64 / BBLIND as f64
     }
 
     /// Convert Slumbot winnings (their chips) to our Chips scale.

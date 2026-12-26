@@ -1,9 +1,13 @@
 mod equilibrium;
+mod exploration;
 mod flow;
+mod gains;
+mod reach;
 mod solution;
-mod to_float;
 
 pub use equilibrium::*;
+pub use exploration::*;
 pub use flow::*;
+pub use gains::*;
+pub use reach::*;
 pub use solution::*;
-pub use to_float::*;

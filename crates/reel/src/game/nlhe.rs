@@ -9,7 +9,6 @@ use kicker::Odds;
 use kicker::Recall;
 use kicker::Turn;
 use kicker::Witness;
-use mccfr::ToFloat;
 use pokerkit::Probability;
 
 /// The demo's chosen line: 3bb open · call, check · c-bet · call,
@@ -44,7 +43,7 @@ impl Scenic for NlheGame {
                     let action = witness.head().snap(witness.head().actionize(*edge));
                     if witness.can_push(&action) { witness.push(action) } else { witness }
                 });
-        let states = witness.states();
+        let states = witness.states().collect::<Vec<_>>();
         let steps = witness
             .actions()
             .iter()
@@ -166,10 +165,10 @@ impl Atlas for NlheGame {
         let bar = if hero { HERO[phase] } else { VILLAIN[phase] };
         let kept = Nlhe::smoothstep(strong, bar - 0.1, bar + 0.1);
         if hero {
-            kept as Probability
+            kept as f32
         } else {
             let mix = MIX[phase];
-            (kept * ((1.0 - mix) + mix * (0.28 + 0.72 * Nlhe::affinity(row, col)))) as Probability
+            (kept * ((1.0 - mix) + mix * (0.28 + 0.72 * Nlhe::affinity(row, col)))) as f32
         }
     }
 
@@ -269,7 +268,7 @@ impl Nlhe {
 
     fn bump(center: f64, spread: f64, height: f64) -> Vec<f64> {
         (0..crate::BUCKETS)
-            .map(|k| height * (-((k.to_f64() / 31.0 - center).powi(2)) / (2.0 * spread * spread)).exp())
+            .map(|k| height * (-((k as f64 / 31.0 - center).powi(2)) / (2.0 * spread * spread)).exp())
             .collect()
     }
 
@@ -282,9 +281,9 @@ impl Nlhe {
         let hi = 14 - row.min(col);
         let lo = 14 - row.max(col);
         if row == col {
-            return 0.52 + (hi.to_f64() - 2.0) / 12.0 * 0.48;
+            return 0.52 + (hi as f64 - 2.0) / 12.0 * 0.48;
         }
-        let mut strong = (hi.to_f64() * 0.9 + lo.to_f64() * 0.55) / (14.0 * 0.9 + 13.0 * 0.55) * 0.74;
+        let mut strong = (hi as f64 * 0.9 + lo as f64 * 0.55) / (14.0 * 0.9 + 13.0 * 0.55) * 0.74;
         if col > row {
             strong += 0.06;
         }

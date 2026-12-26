@@ -101,56 +101,36 @@ impl AsyncProfile for Worker {
     }
 
     async fn policy(&self, info: &NlheInfo) -> Over<NlheEdge, Policy> {
-        let memory = self.client().memory(*info).await;
-        let raw = info
-            .public()
+        let ref table = self.client().memory(*info).await;
+        let mass = |e: NlheEdge| table.read(&e).regret().max(Accrual::from(EPSILON));
+        let total = info.public().menu().map(mass).sum::<Accrual>();
+        info.public()
             .menu()
-            .map(|e| {
-                let r = memory.regret(e.as_ref());
-                debug_assert!(!r.is_nan());
-                debug_assert!(!r.is_infinite());
-                (e, r.max(EPSILON))
-            })
-            .collect::<Vec<_>>();
-        let denom = raw.iter().map(|(_, r)| r).sum::<Utility>();
-        raw.into_iter().map(|(e, r)| (e, r / denom)).collect()
+            .map(|e| Scored(e, (mass(e) / total) as Probability))
+            .collect()
     }
 
     async fn sample(&self, info: &NlheInfo) -> Over<NlheEdge, Policy> {
-        let memory = self.client().memory(*info).await;
-        let raw = info
-            .public()
+        let ref table = self.client().memory(*info).await;
+        let smoothing = Mass::from(self.smoothing());
+        let mass = |e: NlheEdge| table.read(&e).weight().max(Mass::from(EPSILON));
+        let tempered = |e: NlheEdge| mass(e) / Mass::from(self.temperature()) + smoothing;
+        let total = info.public().menu().map(mass).sum::<Mass>() + smoothing;
+        info.public()
             .menu()
-            .map(|e| {
-                let w = memory.weight(e.as_ref());
-                debug_assert!(!w.is_nan());
-                debug_assert!(!w.is_infinite());
-                (e, w.max(EPSILON))
-            })
-            .collect::<Vec<_>>();
-        let denom = raw.iter().map(|(_, w)| *w).sum::<Probability>() + self.smoothing();
-        raw.into_iter()
-            .map(|(e, w)| (e, w / self.temperature()))
-            .map(|(e, w)| (e, w + self.smoothing()))
-            .map(|(e, w)| (e, w / denom))
-            .map(|(e, w)| (e, w.max(self.curiosity())))
+            .map(|e| Scored(e, (tempered(e) / total) as Probability))
+            .map(|Scored(e, p)| Scored(e, p.max(self.curiosity())))
             .collect()
     }
 
     async fn advice(&self, info: &NlheInfo) -> Over<NlheEdge, Policy> {
-        let memory = self.client().memory(*info).await;
-        let raw = info
-            .public()
+        let ref table = self.client().memory(*info).await;
+        let mass = |e: NlheEdge| table.read(&e).weight().max(Mass::from(EPSILON));
+        let total = info.public().menu().map(mass).sum::<Mass>();
+        info.public()
             .menu()
-            .map(|e| {
-                let w = memory.weight(e.as_ref());
-                debug_assert!(!w.is_nan());
-                debug_assert!(!w.is_infinite());
-                (e, w.max(EPSILON))
-            })
-            .collect::<Vec<_>>();
-        let denom = raw.iter().map(|(_, w)| *w).sum::<Probability>();
-        raw.into_iter().map(|(e, w)| (e, w / denom)).collect()
+            .map(|e| Scored(e, (mass(e) / total) as Probability))
+            .collect()
     }
 }
 
@@ -195,10 +175,6 @@ impl Worker {
         let secret = NlheSecret::from(self.encode(game.as_ref()).await);
         NlheInfo::join(NlhePublic::at(game, std::iter::once(edge).chain(tree.at(head).map(mccfr::Jump::edge))), secret)
     }
-
-    fn branches(node: &Node<NlheInfo>) -> Branches<NlheGame> {
-        node.branches()
-    }
 }
 
 // exploration operations
@@ -216,24 +192,19 @@ impl Worker {
     fn explore_any(&self, node: &Node<'_, NlheInfo>, branches: Branches<NlheGame>) -> Branches<NlheGame> {
         use rand::Rng;
         debug_assert!(!branches.is_empty());
-        let n = branches.len();
-        branches.only(self.rng(node).random_range(0..n))
+        let edge = branches.edges()[self.rng(node).random_range(0..branches.len())];
+        branches.only(edge)
     }
 
     async fn explore_one(&self, node: &Node<'_, NlheInfo>, branches: Branches<NlheGame>) -> Branches<NlheGame> {
-        use rand::distr::Distribution;
-        use rand::distr::weighted::WeightedIndex;
         let samples = AsyncProfile::sample(self, node.info()).await;
-        let index = WeightedIndex::new(
-            branches
-                .edges()
-                .iter()
-                .map(|edge| samples.density(edge))
-                .map(|p| p.max(EPSILON)),
-        )
-        .expect("at least one policy > 0")
-        .sample(&mut self.rng(node));
-        branches.only(index)
+        let edge = branches
+            .edges()
+            .iter()
+            .map(|edge| Scored(*edge, samples.density(edge).max(EPSILON)))
+            .draw(&mut self.rng(node))
+            .expect("at least one policy > 0");
+        branches.only(edge)
     }
 
     fn rng(&self, node: &Node<'_, NlheInfo>) -> rand::rngs::SmallRng {
@@ -258,11 +229,11 @@ impl Worker {
         // same epoch.
         let mut tree = Tree::new(0);
         let node = tree.seed(self.seed(root).await, NlheGame::from(Game::root()));
-        todo.extend(self.explore(&node, Self::branches(&node)).await.leaves());
+        todo.extend(self.explore(&node, node.branches()).await.leaves());
         self.inc_nodes();
         while let Some(leaf) = todo.pop() {
             let node = tree.grow(self.info(&tree, leaf).await, leaf);
-            todo.extend(self.explore(&node, Self::branches(&node)).await.leaves());
+            todo.extend(self.explore(&node, node.branches()).await.leaves());
             self.inc_nodes();
         }
         tree
@@ -273,8 +244,7 @@ impl Worker {
 impl Worker {
     async fn update_vector(&self, infoset: InfoSet<NlheInfo>) -> Decisions<NlheInfo> {
         let policy = AsyncProfile::policy_vector(self, &infoset).await;
-        let (regret, payoff) = AsyncProfile::dfs(self, &infoset).await;
-        Decisions::new(infoset.info(), regret, policy, payoff)
+        Decisions::new(infoset.info(), policy, AsyncProfile::dfs(self, &infoset).await)
     }
 }
 
@@ -286,20 +256,17 @@ impl Worker {
         let policy_vector = cfr.policy();
         let infoset_payoff = cfr.payoff();
         let epoch = self.epoch();
-        let memory = self.client().memory(*info).await;
+        let table = self.client().memory(*info).await;
         regret_vector
             .iter()
-            .map(|(edge, regret_delta)| {
+            .map(|Scored(edge, regret_delta)| {
                 let policy_delta = policy_vector.density(edge);
                 let action_payoff = infoset_payoff + regret_delta;
-                let old_regret = memory.regret(edge.as_ref());
-                let old_weight = memory.weight(edge.as_ref());
-                let old_payoff = memory.payoff(edge.as_ref());
-                let old_visits = memory.visits(edge.as_ref());
-                let new_regret = LinearRegret::gain(old_regret, *regret_delta, epoch);
-                let new_weight = LinearWeight::learn(old_weight, policy_delta, epoch);
-                let new_payoff = LinearWeight::learn(old_payoff, action_payoff, epoch);
-                Record::new(*info, Edge::from(*edge), new_weight, new_regret, new_payoff, old_visits + 1)
+                let old = table.read(edge);
+                let new_regret = LinearRegret::gain(old.regret(), *regret_delta, epoch);
+                let new_weight = LinearWeight::learn(old.weight(), policy_delta, epoch);
+                let new_payoff = LinearWeight::learn(Mass::from(old.payoff()), action_payoff, epoch) as Utility;
+                Record::new(*info, Edge::from(*edge), new_weight, new_regret, new_payoff, old.visits() + 1)
             })
             .collect()
     }

@@ -20,12 +20,7 @@ impl Mode {
     pub async fn run(self) {
         match self {
             Self::Deep(dir) => DeepSession::new(dir).train(),
-            Self::Fast => {
-                Box::pin(FastSession::new(daybook::Pool::db().await))
-                    .await
-                    .train()
-                    .await;
-            }
+            Self::Fast => kicker::Retrospect::active(Launch::from(daybook::Pool::db().await)).await,
             Self::Slow => {
                 Box::pin(SlowSession::new(daybook::Pool::db().await))
                     .await
@@ -69,7 +64,7 @@ impl Mode {
             .batch_execute(<crate::Fingerprint as Schema>::truncates())
             .await
             .expect("truncate fingerprint");
-        // lint:allow(happy-path-log) completion line of an operator-run CLI command
+        // lint:allow(happy-path-log) audit: the blueprint, epoch, snapshots and fingerprint were wiped
         tracing::info!("Reset complete.");
     }
 
@@ -89,7 +84,7 @@ impl Mode {
             ))
             .await
             .expect("truncate hand histories");
-        // lint:allow(happy-path-log) completion line of an operator-run CLI command
+        // lint:allow(happy-path-log) audit: the hand history tables were wiped
         tracing::info!("Forget complete.");
     }
 }

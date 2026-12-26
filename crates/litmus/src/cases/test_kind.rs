@@ -8,4 +8,7 @@ pub enum TestKind {
     PairDiff,
     Monotonic,
     Exists,
+    Gap,
+    Range,
+    Usage,
 }

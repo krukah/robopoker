@@ -32,29 +32,39 @@ where
         &self.prefix
     }
 
-    /// A node's children: continuation picks at the depth limit, nothing at chance or terminal
-    /// nodes, the inner menu elsewhere. A frontier node first takes its continuation payoffs.
-    pub fn grow<M>(
-        &self,
-        index: petgraph::graph::NodeIndex,
-        game: DepthGame<GameOf<N>, D>,
-        menu: M,
-    ) -> Branches<DepthGame<GameOf<N>, D>>
+    /// A node's children, every edge its info set offers: continuation picks at a pending deal and
+    /// for the reply to it, the inner menu elsewhere, nothing at terminal nodes. The reply's node
+    /// first prices every pick. `F` may wrap this encoder's own info sets, as a world tag does.
+    pub fn grow<F, R>(&self, node: &Node<F>, rng: &mut R) -> Branches<DepthGame<GameOf<N>, D>>
     where
-        M: Iterator<Item = EdgeOf<N>>,
+        F: CfrInfo<X: CfrPublic<G = DepthGame<GameOf<N>, D>>>,
+        R: rand::Rng + ?Sized,
     {
-        let game = if game.at_frontier() {
-            game.to_frontier(self.inner().payoffs(self.prefix(), game.inner(), game.internal()))
-        } else {
-            game
-        };
-        if game.is_choosing() {
-            Branches::new(index, game, Continuation::all::<D>().map(DepthEdge::Pick).collect::<Vec<_>>())
-        } else if game.turn().is_terminal() || game.turn().is_chance() {
-            Branches::new(index, game, Vec::new())
-        } else {
-            Branches::new(index, game, menu.map(DepthEdge::Game).collect::<Vec<_>>())
+        let game = *node.game();
+        match game.phase() {
+            DepthPhase::Led(lead) => {
+                Branches::new(node.index(), game.stake(self.price(node, *lead, rng)), node.info().menu())
+            }
+            DepthPhase::Delegate if !game.turn().is_terminal() => Branches::new(node.index(), game, node.info().menu()),
+            _ => Branches::new(node.index(), game, std::iter::empty()),
         }
+    }
+
+    /// What each reply to `lead` is worth, rolled out from the prefix and then the subgame's own
+    /// path to `node`.
+    fn price<F, R>(&self, node: &Node<F>, lead: Continuation, rng: &mut R) -> Payoffs<D>
+    where
+        F: CfrInfo<X: CfrPublic<G = DepthGame<GameOf<N>, D>>>,
+        R: rand::Rng + ?Sized,
+    {
+        let game = node.game();
+        let mut local = node
+            .filter_map(|Ascent(edge, parent)| edge.game().map(|edge| Descent(parent.game().turn(), edge)))
+            .collect::<smallvec::SmallVec<[_; 16]>>();
+        local.reverse();
+        let ref walk = self.prefix().into_iter().chain(local).collect::<Prefix<_>>();
+        let ref at = Horizon::new(walk, *game.inner(), game.internal());
+        Payoffs::tabulate(|reply| self.inner().payoff(at, Picks::new(game.leader(), lead, reply), rng))
     }
 }
 
@@ -80,17 +90,20 @@ where
                 .filter_map(DepthEdge::game)
                 .chain(self.prefix().nearest()),
         );
-        match game.phase() {
-            DepthPhase::Delegate => DepthPublic::Game(inner),
-            _ => DepthPublic::Pick(inner),
+        game.picker()
+            .map_or(DepthPublic::Game(inner), |seat| DepthPublic::Pick(inner, seat))
+    }
+
+    /// The base game awaits a deal at a pick, so the picker's own hand is looked up by seat.
+    fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self> {
+        if game.picker().is_some() {
+            self.inner().holding(game.inner(), game.turn())
+        } else {
+            self.inner().secret(game.inner())
         }
     }
 
-    fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self> {
-        self.inner().secret(game.inner())
-    }
-
     fn branches(&self, node: &Node<Self::F>) -> Branches<GameOf<Self>> {
-        self.grow(node.index(), *node.game(), node.info().public().inner().menu())
+        self.grow(node, &mut rand::rng())
     }
 }

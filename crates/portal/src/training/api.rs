@@ -1,5 +1,4 @@
-use crate::PortalError;
-use crate::PortalQuery;
+use super::*;
 use daybook::*;
 use kicker::*;
 use std::sync::Arc;
@@ -16,7 +15,7 @@ impl TrainingAPI {
 
 // status + snapshots
 impl TrainingAPI {
-    pub async fn status(&self) -> Result<ApiStatus, PortalError> {
+    pub async fn status(&self) -> Result<ApiStatus, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -40,10 +39,10 @@ impl TrainingAPI {
                 exploit: r.get(2),
                 stamped: r.get(3),
             })
-            .map_err(PortalError::query(PortalQuery::Status))
+            .map_err(TrainingError::Status)
     }
 
-    pub async fn snapshots(&self, limit: i64, offset: i64) -> Result<Vec<ApiSnapshot>, PortalError> {
+    pub async fn snapshots(&self, limit: i64, offset: i64) -> Result<Vec<ApiSnapshot>, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -69,13 +68,13 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(PortalError::query(PortalQuery::Snapshots))
+            .map_err(TrainingError::Snapshots)
     }
 }
 
 // aggregate stats
 impl TrainingAPI {
-    pub async fn stats(&self) -> Result<ApiBlueprintStats, PortalError> {
+    pub async fn stats(&self) -> Result<ApiBlueprintStats, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -91,8 +90,8 @@ impl TrainingAPI {
              MAX(payoff)::float4, \
              MIN(payoff)::float4, \
              (AVG(visits::float4))::float4, \
-             MAX(visits), \
-             MIN(visits) \
+             MAX(visits)::int8, \
+             MIN(visits)::int8 \
              FROM {}",
                 blueprint()
             ))
@@ -115,10 +114,10 @@ impl TrainingAPI {
                 max_visits: r.get(11),
                 min_visits: r.get(12),
             })
-            .map_err(PortalError::query(PortalQuery::BlueprintStats))
+            .map_err(TrainingError::Stats)
     }
 
-    pub async fn street_stats(&self) -> Result<Vec<ApiStreetStats>, PortalError> {
+    pub async fn street_stats(&self) -> Result<Vec<ApiStreetStats>, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -160,17 +159,17 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(PortalError::query(PortalQuery::StreetStats))
+            .map_err(TrainingError::Streets)
     }
 }
 
 // cold + hot infosets
 impl TrainingAPI {
-    pub async fn cold(&self, limit: i64) -> Result<Vec<ApiColdInfoset>, PortalError> {
+    pub async fn cold(&self, limit: i64) -> Result<Vec<ApiColdInfoset>, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
-                "SELECT past, present, choices, MIN(visits), COUNT(*)::BIGINT \
+                "SELECT past, present, choices, MIN(visits)::int8, COUNT(*)::BIGINT \
              FROM {} \
              GROUP BY past, present, choices \
              ORDER BY MIN(visits) ASC \
@@ -184,7 +183,7 @@ impl TrainingAPI {
             .map(|rows| {
                 rows.into_iter()
                     .map(|r| ApiColdInfoset {
-                        past: r.get::<_, kicker::Subgame>(0),
+                        past: r.get::<_, nlhe::Past>(0).subgame(),
                         present: r.get::<_, kicker::Abstraction>(1),
                         choices: r.get::<_, kicker::Path>(2),
                         visits: r.get(3),
@@ -192,10 +191,10 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(PortalError::query(PortalQuery::ColdInfosets))
+            .map_err(TrainingError::Cold)
     }
 
-    pub async fn hot(&self, limit: i64) -> Result<Vec<ApiHotInfoset>, PortalError> {
+    pub async fn hot(&self, limit: i64) -> Result<Vec<ApiHotInfoset>, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -213,7 +212,7 @@ impl TrainingAPI {
             .map(|rows| {
                 rows.into_iter()
                     .map(|r| ApiHotInfoset {
-                        past: r.get::<_, kicker::Subgame>(0),
+                        past: r.get::<_, nlhe::Past>(0).subgame(),
                         present: r.get::<_, kicker::Abstraction>(1),
                         choices: r.get::<_, kicker::Path>(2),
                         max_regret: r.get(3),
@@ -221,13 +220,13 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(PortalError::query(PortalQuery::HotInfosets))
+            .map_err(TrainingError::Hot)
     }
 }
 
 // convergence + saturation
 impl TrainingAPI {
-    pub async fn convergence(&self, limit: i64) -> Result<Vec<ApiConvergence>, PortalError> {
+    pub async fn convergence(&self, limit: i64) -> Result<Vec<ApiConvergence>, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -254,10 +253,10 @@ impl TrainingAPI {
                     })
                     .collect()
             })
-            .map_err(PortalError::query(PortalQuery::Convergence))
+            .map_err(TrainingError::Convergence)
     }
 
-    pub async fn saturation(&self) -> Result<ApiSaturation, PortalError> {
+    pub async fn saturation(&self) -> Result<ApiSaturation, TrainingError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -265,7 +264,7 @@ impl TrainingAPI {
              MAX(weight)::float4, \
              MAX(ABS(regret))::float4, \
              MAX(ABS(payoff))::float4, \
-             MAX(visits) \
+             MAX(visits)::int8 \
              FROM {}",
                 blueprint()
             ))
@@ -287,6 +286,6 @@ impl TrainingAPI {
                     regret_pct: regret / precision * 100.,
                 }
             })
-            .map_err(PortalError::query(PortalQuery::Saturation))
+            .map_err(TrainingError::Saturation)
     }
 }

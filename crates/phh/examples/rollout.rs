@@ -8,6 +8,7 @@ use kicker::Recall;
 use kicker::Witness;
 use phh::Ledger;
 use phh::Oracle;
+use phh::PhhError;
 use phh::Policy;
 use std::io::Write;
 
@@ -23,11 +24,11 @@ impl Oracle for Passive {
     }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), PhhError> {
+    let mut out = std::io::stdout().lock();
     let data = std::env::var("PHH_DATA").unwrap_or_else(|_| "../phh-dataset/data/pluribus".to_string());
     let records = phh::Parse::load_dir(std::path::Path::new(&data))?;
     let spots = phh::Spot::harvest(&records, Some("Pluribus"), false);
-    let mut out = std::io::stdout().lock();
     writeln!(out, "{} hands, {} spots", records.len(), spots.len())?;
     let ledger = spots
         .iter()
@@ -45,11 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (edge, n, delta) in ledger.by_edge() {
         writeln!(out, "  {edge:<8} n={n:<6} delta {delta:+.4}")?;
     }
-    if ledger.n() == 0 {
-        return Err("no spot in the corpus produced a rollout".into());
-    }
-    if ledger.misses() != 0 {
-        return Err("a passive strategy has an opinion everywhere".into());
-    }
+    assert!(ledger.n() > 0, "no spot in the corpus produced a rollout");
+    assert!(ledger.misses() == 0, "a passive strategy has an opinion everywhere");
     Ok(())
 }

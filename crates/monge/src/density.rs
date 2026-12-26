@@ -1,6 +1,7 @@
 use super::support::Support;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
+use std::hash::BuildHasher;
 use std::hash::Hash;
 
 /// A discrete probability distribution over a support set, so the transport
@@ -32,13 +33,10 @@ where
     }
 }
 
-#[expect(
-    clippy::implicit_hasher,
-    reason = "consumed via concrete HashMap construction; a hasher param would propagate noise"
-)]
-impl<T> Density for HashMap<T, f32>
+impl<T, S> Density for HashMap<T, f32, S>
 where
     T: Eq + Hash + Support,
+    S: BuildHasher,
 {
     type Support = T;
 

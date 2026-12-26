@@ -34,7 +34,7 @@ impl Equity {
             })
             .map(f32::abs)
             .sum::<Energy>()
-            / Numeric::count(Abstraction::size())
+            / Abstraction::size() as Energy
     }
 
     /// Euclidean (L2) distance between PMF vectors.

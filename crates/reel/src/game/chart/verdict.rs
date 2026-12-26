@@ -33,7 +33,7 @@ where
     }
 
     /// Total visits across all decisions.
-    pub fn count(&self) -> u32 {
+    pub fn count(&self) -> u64 {
         self.decisions().iter().map(mccfr::Decision::visits).sum()
     }
 

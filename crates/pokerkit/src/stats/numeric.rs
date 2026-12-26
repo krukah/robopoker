@@ -1,17 +1,6 @@
-/// Numeric helpers shared by the summary statistics.
+/// Numeric helpers shared by the summary statistics and chip arithmetic.
 pub struct Numeric;
 impl Numeric {
-    /// A hand or action count as a float for averaging.
-    pub fn count(n: usize) -> f32 {
-        n as f32
-    }
-
-    /// A chip amount from a float, truncating toward zero and saturating
-    /// at the `Chips` bounds, exactly as an `as` cast does.
-    pub fn chips(x: f32) -> crate::Chips {
-        x as crate::Chips
-    }
-
     pub fn ratio(num: f32, den: f32) -> f32 {
         if den > 0.0 { num / den } else { 0.0 }
     }

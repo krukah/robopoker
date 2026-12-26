@@ -20,7 +20,7 @@ impl Sink for Client {
             self.execute(
                 Upsert::upsert_sql(),
                 &[
-                    &record.info().subgame(),
+                    &Past::from(record.info()),
                     &record.info().bucket(),
                     &record.info().choices(),
                     &record.info().field(),
@@ -28,7 +28,7 @@ impl Sink for Client {
                     &record.weight(),
                     &record.regret(),
                     &record.payoff(),
-                    &record.visits().cast_signed(),
+                    &(record.visits().cast_signed()),
                 ],
             )
             .await

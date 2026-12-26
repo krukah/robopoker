@@ -30,16 +30,15 @@ impl RpsEncoder {
     }
 }
 
-impl<const D: usize> Frontier<D> for RpsEncoder {}
+impl<const D: usize> Frontier<D> for RpsEncoder {
+    fn holding(&self, _: &GameOf<Self>, _: TurnOf<Self>) -> SecretOf<Self> {}
+}
 
-impl<const W: usize> WorldRestrict<W> for RpsEncoder {
-    fn restrict(
-        &self,
-        _: TurnOf<Self>,
-        _: World,
-        _: &Belief<Secret<Self>, W>,
-        observed: &GameOf<Self>,
-    ) -> GameOf<Self> {
-        *observed
+impl Redeal for RpsEncoder {
+    fn redeal<R>(&self, game: &GameOf<Self>, _: DealOf<Self>, _: &mut R) -> Option<GameOf<Self>>
+    where
+        R: rand::Rng + ?Sized,
+    {
+        Some(*game)
     }
 }

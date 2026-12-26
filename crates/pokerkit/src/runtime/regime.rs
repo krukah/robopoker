@@ -13,6 +13,10 @@ pub enum Regime {
     Pluribus,
     /// Slumbot-matching bet sizing grid (minimizes translation loss).
     Slumbot,
+    /// Pluribus preflop and flop; two turn sizes, one river size.
+    Taper,
+    /// Pluribus preflop; two sizes on the flop and turn, one on the river.
+    Narrow,
 }
 
 static REGIME: std::sync::OnceLock<Regime> = std::sync::OnceLock::<Regime>::new();
@@ -23,6 +27,8 @@ impl Regime {
         match self {
             Self::Pluribus => "_pluribus",
             Self::Slumbot => "_slumbot",
+            Self::Taper => "_taper",
+            Self::Narrow => "_narrow",
         }
     }
 }
@@ -32,6 +38,8 @@ impl std::fmt::Display for Regime {
         match self {
             Self::Pluribus => write!(f, "pluribus"),
             Self::Slumbot => write!(f, "slumbot"),
+            Self::Taper => write!(f, "taper"),
+            Self::Narrow => write!(f, "narrow"),
         }
     }
 }

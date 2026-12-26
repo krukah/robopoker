@@ -22,6 +22,9 @@ pub struct Family {
     pub histories_seq: Option<Vec<String>>,
 
     pub history: Option<String>,
+    /// Usage kinds: the street a grid slot is counted on.
+    #[serde(default)]
+    pub street: Option<String>,
     pub expect: Option<Expect>,
     pub desired: Option<String>,
     pub diagnosis_if_violated: Option<String>,
@@ -71,6 +74,10 @@ impl Family {
 
     pub fn history(&self) -> Option<&String> {
         self.history.as_ref()
+    }
+
+    pub fn street(&self) -> Option<&String> {
+        self.street.as_ref()
     }
 
     pub fn expect(&self) -> Option<&Expect> {

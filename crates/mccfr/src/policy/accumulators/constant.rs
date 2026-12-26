@@ -7,7 +7,7 @@ use super::*;
 pub struct ConstantWeight;
 
 impl WeightSchedule for ConstantWeight {
-    fn accumulate(accumulated: Probability, immediate: Probability, _: usize) -> Probability {
-        accumulated + immediate
+    fn accumulate(accumulated: Mass, immediate: Probability, _: usize) -> Mass {
+        accumulated + Mass::from(immediate)
     }
 }

@@ -5,9 +5,9 @@
 //! — the "which config do I commit to" view. `--json` emits the same ranking as machine-
 //! readable output for tooling / CI.
 mod cli;
-mod scoreboard_error;
+mod error;
 use cli::*;
-use scoreboard_error::*;
+use error::*;
 
 use clap::Parser;
 use daybook::Scoreboard;

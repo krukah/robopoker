@@ -1,18 +1,20 @@
 use super::*;
 use pokerkit::*;
 
-/// Wire protocol from server to client.
-///
-/// The hot path is `Snapshot`, a complete per-seat view of the room state.
-/// `Welcome` is sent once at connect, so the client knows who it is and how
-/// fast its table is paced. `Rejected` answers an illegal action, and
-/// `SessionEnd` terminates the session and explains why.
+/// Wire protocol from server to client. The hot path is `Snapshot`, a complete
+/// per-seat view of the room. `Welcome` says who the client is and how its
+/// table is paced, and `Paced` restates the pacing whenever the player resets
+/// their timer. `Rejected` answers an illegal action, and `SessionEnd` ends
+/// the session and says why.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ServerMessage {
     Welcome {
         room: String,
         seat: Position,
+        pacing: Pacing,
+    },
+    Paced {
         pacing: Pacing,
     },
     Snapshot(Snapshot),
@@ -36,6 +38,10 @@ impl ServerMessage {
             seat,
             pacing,
         }
+    }
+
+    pub fn paced(pacing: Pacing) -> Self {
+        Self::Paced { pacing }
     }
 
     pub fn rejected(reason: &str, legal: Vec<Action>) -> Self {

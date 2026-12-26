@@ -18,4 +18,9 @@ impl Config {
     pub fn dirac(&self) -> bool {
         self.dirac
     }
+
+    /// Whether the bot re-solves as it plays.
+    pub fn searches(&self) -> bool {
+        self.depth() && self.world()
+    }
 }

@@ -13,5 +13,12 @@ fn trace_pairs_each_edge_with_its_turn() {
             Descent(T::Choice, E(3))
         ]
     );
-    assert_eq!(replay.current_street(), vec![E(3)]);
+}
+
+#[test]
+fn story_starts_from_prefix() {
+    let prefix = Prefix::<G>::from_iter([Descent(T::Choice, E(0))]);
+    let mut story = Story::from(&prefix);
+    story.push(Descent(T::Choice, E(1)));
+    assert_eq!(story.as_slice(), &[Descent(T::Choice, E(0)), Descent(T::Choice, E(1))]);
 }

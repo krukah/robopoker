@@ -6,8 +6,10 @@ use super::*;
 
 /// Flagship NLHE solver, configured to match Pluribus (Brown & Sandholm,
 /// Science 2019). [`mccfr::LinearRegret`] is Linear CFR — DCFR(1, 1, 1) — the
-/// variant Pluribus actually used, and is a deliberate parity choice.
-pub type Flagship = mccfr::Tabular<NlheEncoder, mccfr::LinearRegret, mccfr::LinearWeight, mccfr::PluribusSampling, 128>;
+/// variant Pluribus actually used, and is a deliberate parity choice. `H` is the key's
+/// [`kicker::Hindsight`].
+pub type Flagship<H = kicker::Myopic> =
+    mccfr::Tabular<NlheEncoder<H>, mccfr::LinearRegret, mccfr::LinearWeight, mccfr::PluribusSampling, 128>;
 
 /// Named flagship solver configurations.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

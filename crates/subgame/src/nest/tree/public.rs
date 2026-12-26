@@ -24,17 +24,26 @@ impl<X, Off> NestPublic<X, Off> {
         }
     }
 
-    /// The three-way tag: the entry itself, a node below an off-tree edge, or the canonical tree.
-    pub fn tag<G>(inner: X, game: &NestGame<G>, sawoff: bool) -> Self
+    /// The off-tree action this menu gains.
+    pub fn off(&self) -> Option<Off>
+    where
+        Off: Copy,
+    {
+        match self {
+            Self::Entry(_, off) => Some(*off),
+            Self::Game(_) | Self::Augmented(_) => None,
+        }
+    }
+
+    /// The tag for a node of `game`, one per stage.
+    pub fn tag<G>(inner: X, game: &NestGame<G>) -> Self
     where
         G: Augmentable<Off = Off>,
     {
-        if game.is_entry() {
-            Self::Entry(inner, game.off())
-        } else if sawoff {
-            Self::Augmented(inner)
-        } else {
-            Self::Game(inner)
+        match game.stage() {
+            NestStage::Entry => Self::Entry(inner, game.off()),
+            NestStage::Detoured => Self::Augmented(inner),
+            NestStage::Declined => Self::Game(inner),
         }
     }
 }
@@ -47,33 +56,18 @@ where
 {
     type G = NestGame<X::G>;
 
-    fn menu(&self) -> impl Iterator<Item = <Self::G as CfrGame>::E> + use<X, Off> {
-        match self {
-            Self::Game(x) | Self::Augmented(x) => x.menu().map(NestEdge::Game).collect::<Vec<_>>().into_iter(),
-            Self::Entry(x, o) => x
-                .menu()
-                .map(NestEdge::Game)
-                .chain(std::iter::once(NestEdge::Off(*o)))
-                .collect::<Vec<_>>()
-                .into_iter(),
-        }
+    fn menu(&self) -> impl Iterator<Item = MenuOf<Self>> + use<X, Off> {
+        self.inner()
+            .menu()
+            .map(NestEdge::Game)
+            .chain(self.off().map(NestEdge::Off))
     }
 
     fn count(&self) -> usize {
-        match self {
-            Self::Game(x) | Self::Augmented(x) => x.count(),
-            Self::Entry(x, _) => x.count() + 1,
-        }
+        self.inner().count() + self.off().iter().count()
     }
-}
 
-impl<I, Off> Unwrap<I> for NestInfo<I, Off>
-where
-    I: CfrInfo,
-    GameOf<I>: Augmentable<Off = Off>,
-    Off: OffPayload,
-{
-    fn inner(&self) -> I {
-        I::join(self.public().inner(), self.secret())
+    fn observed(&self) -> Option<MenuOf<Self>> {
+        self.off().map(NestEdge::Off)
     }
 }

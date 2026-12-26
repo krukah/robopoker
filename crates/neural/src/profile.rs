@@ -38,13 +38,15 @@ where
     }
 
     /// The current strategy `σᵗ`, which [`Flow::sampling_weight`] draws opponent actions from.
-    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
-        self.current()
-            .with(info, || self.net().matched(info), |p| p.density(edge))
+    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
+        Mass::from(
+            self.current()
+                .with(info, || self.net().matched(info), |p| p.density(edge)),
+        )
     }
 
-    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
-        self.net().est_regret(info).density(edge)
+    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Accrual {
+        Accrual::from(self.net().est_regret(info).density(edge))
     }
 
     /// Deep CFR trains no value network, so frontier evaluation has nothing to read.
@@ -52,7 +54,7 @@ where
         Utility::default()
     }
 
-    fn cum_visits(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> u32 {
+    fn cum_visits(&self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> u64 {
         0
     }
 

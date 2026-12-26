@@ -8,6 +8,11 @@ pub(crate) struct Universe {
     regime: Option<Regime>,
     #[arg(long, value_enum)]
     version: Option<Version>,
+    #[arg(long, value_enum)]
+    lookback: Option<Lookback>,
+    /// How an off-tree raise reads against the tree.
+    #[arg(long, value_enum, default_value_t)]
+    translation: Translation,
 }
 
 impl Universe {
@@ -19,6 +24,14 @@ impl Universe {
         self.version
     }
 
+    fn lookback(self) -> Option<Lookback> {
+        self.lookback
+    }
+
+    fn translation(self) -> Translation {
+        self.translation
+    }
+
     /// Must run inside a tokio runtime: the signal handlers spawn onto it.
     pub(crate) fn boot(self) {
         tracing_subscriber::fmt::init();
@@ -28,6 +41,10 @@ impl Universe {
         if let Some(version) = self.version() {
             Version::init_version(version);
         }
+        if let Some(lookback) = self.lookback() {
+            Lookback::init_lookback(lookback);
+        }
+        Translation::init_translation(self.translation());
         Signals::kys();
         Signals::brb();
     }

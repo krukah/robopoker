@@ -1,5 +1,6 @@
 use crate::*;
 use mccfr::*;
+use pokerkit::*;
 
 /// Both Deep CFR networks as [`Architecture`]s on a [`Backend`], over an [`Embedder`]: one advantage net per player, refit
 /// from scratch on its memory every time that player walks, and one strategy net fit at the end.
@@ -33,7 +34,7 @@ where
     fn est_regret(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Regret> {
         match self.advantages().get(&self.trainer().embedder().turn(info)) {
             Some(net) => self.trainer().predict(net, info).expect("advantage forward pass"),
-            None => info.menu().map(|e| (e, 0.)).collect(),
+            None => info.menu().map(|e| Scored(e, 0.)).collect(),
         }
     }
 
@@ -65,8 +66,8 @@ where
         if let Some(net) = self.strategies() {
             self.trainer().predict(net, info).expect("strategy forward pass")
         } else {
-            let n = info.public().count().to_f32();
-            info.menu().map(|e| (e, 1. / n)).collect()
+            let n = info.public().count() as Probability;
+            info.menu().map(|e| Scored(e, 1. / n)).collect()
         }
     }
 

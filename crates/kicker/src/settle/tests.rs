@@ -2,7 +2,7 @@ use super::showdown::*;
 use crate::*;
 use deuce::*;
 
-impl Showdown {
+impl Showdown<0> {
     fn ace_high() -> Strength {
         Strength::from((Ranking::HighCard(Rank::Ace), Kickers::default()))
     }
@@ -26,7 +26,7 @@ impl Showdown {
 
 #[test]
 fn heads_up_showdown() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((100, State::Betting, Showdown::ace_high())),
         Settlement::from((100, State::Betting, Showdown::one_pair())),
     ])
@@ -37,7 +37,7 @@ fn heads_up_showdown() {
 
 #[test]
 fn winners_folded() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((050, State::Folding, Showdown::the_nuts())),
         Settlement::from((100, State::Betting, Showdown::two_pair())),
         Settlement::from((075, State::Folding, Showdown::the_nuts())),
@@ -52,7 +52,7 @@ fn winners_folded() {
 
 #[test]
 fn multiway_pot_split() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((100, State::Betting, Showdown::two_pair())),
         Settlement::from((100, State::Betting, Showdown::two_pair())),
         Settlement::from((100, State::Betting, Showdown::one_pair())),
@@ -65,7 +65,7 @@ fn multiway_pot_split() {
 
 #[test]
 fn multiway_winner_takes_all() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((200, State::Betting, Showdown::the_nuts())),
         Settlement::from((150, State::Shoving, Showdown::triplets())),
         Settlement::from((200, State::Betting, Showdown::two_pair())),
@@ -82,7 +82,7 @@ fn multiway_winner_takes_all() {
 
 #[test]
 fn multiway_all_in_with_uneven_stacks() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((150, State::Shoving, Showdown::the_nuts())),
         Settlement::from((200, State::Shoving, Showdown::triplets())),
         Settlement::from((350, State::Shoving, Showdown::one_pair())),
@@ -97,7 +97,7 @@ fn multiway_all_in_with_uneven_stacks() {
 
 #[test]
 fn multiway_all_in_with_side_pot() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((050, State::Shoving, Showdown::the_nuts())),
         Settlement::from((100, State::Shoving, Showdown::triplets())),
         Settlement::from((150, State::Betting, Showdown::one_pair())),
@@ -112,7 +112,7 @@ fn multiway_all_in_with_side_pot() {
 
 #[test]
 fn singular_all_in_with_side_pot() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((050, State::Shoving, Showdown::two_pair())),
         Settlement::from((100, State::Betting, Showdown::one_pair())),
         Settlement::from((100, State::Betting, Showdown::ace_high())),
@@ -125,7 +125,7 @@ fn singular_all_in_with_side_pot() {
 
 #[test]
 fn singular_all_in_with_side_pot_split() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((050, State::Shoving, Showdown::the_nuts())),
         Settlement::from((100, State::Betting, Showdown::two_pair())),
         Settlement::from((100, State::Betting, Showdown::two_pair())),
@@ -138,7 +138,7 @@ fn singular_all_in_with_side_pot_split() {
 
 #[test]
 fn last_man_standing() {
-    let settlement = Showdown::from(vec![
+    let settlement = Showdown::from([
         Settlement::from((050, State::Folding, Showdown::the_nuts())),
         Settlement::from((100, State::Betting, Showdown::ace_high())),
         Settlement::from((075, State::Folding, Showdown::the_nuts())),

@@ -5,6 +5,7 @@ use super::*;
 use daybook::*;
 use deuce::*;
 use kicker::*;
+use mccfr::*;
 use pokerkit::*;
 use std::sync::Arc;
 use std::sync::OnceLock;
@@ -14,10 +15,14 @@ use tokio_postgres::Client;
 /// lives here, so no SQL leaks into business logic.
 #[async_trait::async_trait]
 pub trait Source: Send + Sync {
-    async fn memory(&self, info: NlheInfo) -> Memory;
+    async fn memory<H>(&self, info: NlheInfo<H>) -> Table<NlheEdge>
+    where
+        H: Hindsight;
     async fn encode(&self, iso: Isomorphism) -> Abstraction;
     async fn equity(&self, abs: Abstraction) -> Probability;
-    async fn strategy(&self, info: NlheInfo) -> Vec<(Edge, Probability)>;
+    async fn strategy<H>(&self, info: NlheInfo<H>) -> Vec<(Edge, Mass)>
+    where
+        H: Hindsight;
     async fn population(&self, abs: Abstraction) -> usize;
 }
 
@@ -36,10 +41,13 @@ impl Source for Client {
             .get::<_, Abstraction>(0)
     }
 
-    async fn memory(&self, info: NlheInfo) -> Memory {
+    async fn memory<H>(&self, info: NlheInfo<H>) -> Table<NlheEdge>
+    where
+        H: Hindsight,
+    {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!(
-            "SELECT edge, weight, regret, payoff, visits \
+            "SELECT edge, weight::float8, regret::float8, payoff, visits::int8 \
              FROM   {} \
              WHERE  past    = $1 \
              AND    present = $2 \
@@ -47,27 +55,27 @@ impl Source for Client {
              AND    context = $4",
             blueprint()
         ));
-        let data = self
-            .query(sql.as_str(), &[&info.subgame(), &info.bucket(), &info.choices(), &info.field()])
+        self
+            .query(sql.as_str(), &[&Past::from(&info), &info.bucket(), &info.choices(), &info.field()])
             .await
             .expect("memory lookup")
             .into_iter()
             .map(|row| {
-                let edge = row.get::<_, Edge>(0);
-                let weight = row.get::<_, f32>(1);
-                let regret = row.get::<_, f32>(2);
-                let payoff = row.get::<_, f32>(3);
-                let visits = row.get::<_, i32>(4).cast_unsigned();
-                (edge, weight, regret, payoff, visits)
+                Learned(
+                    NlheEdge::from(row.get::<_, Edge>(0)),
+                    Encounter::new(row.get(1), row.get(2), row.get(3), row.get::<_, i64>(4).cast_unsigned()),
+                )
             })
-            .collect();
-        Memory::new(info, data)
+            .collect()
     }
 
-    async fn strategy(&self, info: NlheInfo) -> Vec<(Edge, Probability)> {
+    async fn strategy<H>(&self, info: NlheInfo<H>) -> Vec<(Edge, Mass)>
+    where
+        H: Hindsight,
+    {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!(
-            "SELECT edge, weight \
+            "SELECT edge, weight::float8 \
              FROM   {} \
              WHERE  past    = $1 \
              AND    present = $2 \
@@ -75,13 +83,13 @@ impl Source for Client {
              AND    context = $4",
             blueprint()
         ));
-        self.query(sql.as_str(), &[&info.subgame(), &info.bucket(), &info.choices(), &info.field()])
+        self.query(sql.as_str(), &[&Past::from(&info), &info.bucket(), &info.choices(), &info.field()])
             .await
             .expect("strategy lookup")
             .into_iter()
             .map(|row| {
                 let edge = row.get::<_, Edge>(0);
-                let weight = row.get::<_, f32>(1);
+                let weight = row.get::<_, f64>(1);
                 (edge, weight)
             })
             .collect()
@@ -118,11 +126,17 @@ impl Source for Arc<Client> {
         self.as_ref().encode(iso).await
     }
 
-    async fn memory(&self, info: NlheInfo) -> Memory {
+    async fn memory<H>(&self, info: NlheInfo<H>) -> Table<NlheEdge>
+    where
+        H: Hindsight,
+    {
         self.as_ref().memory(info).await
     }
 
-    async fn strategy(&self, info: NlheInfo) -> Vec<(Edge, Probability)> {
+    async fn strategy<H>(&self, info: NlheInfo<H>) -> Vec<(Edge, Mass)>
+    where
+        H: Hindsight,
+    {
         self.as_ref().strategy(info).await
     }
 

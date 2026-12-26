@@ -39,30 +39,63 @@ impl Encoding for KuhnEncoder {
     }
 }
 
-impl<const D: usize> Frontier<D> for KuhnEncoder {}
+impl<const D: usize> Frontier<D> for KuhnEncoder {
+    fn holding(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self> {
+        game.hole_rank(match turn {
+            KuhnTurn::Player(i) => i,
+            _ => 0,
+        })
+    }
+}
 
-impl<const W: usize> WorldRestrict<W> for KuhnEncoder {
-    fn restrict(
-        &self,
-        external: TurnOf<Self>,
-        world: World,
-        belief: &Belief<Secret<Self>, W>,
-        observed: &GameOf<Self>,
-    ) -> GameOf<Self> {
-        let KuhnTurn::Player(actor) = external else {
-            return *observed;
+impl Suppose for KuhnEncoder {
+    type Hand = Card;
+    type Line = Line<KuhnGame>;
+
+    fn candidates(&self, line: &Self::Line, turn: KuhnTurn) -> impl Iterator<Item = Card> {
+        Card::ALL.into_iter().filter(move |&c| match line.hero() {
+            KuhnTurn::Player(hero) if turn != line.hero() => line.root().hole_card(hero) != c,
+            _ => true,
+        })
+    }
+
+    fn bucket(&self, _: &Self::Line, hand: Card) -> Rank {
+        hand.rank()
+    }
+
+    fn suppose(&self, line: &Self::Line, turn: KuhnTurn, hand: Card) -> impl Iterator<Item = Played<KuhnGame>> {
+        line.steps(match turn {
+            KuhnTurn::Player(actor) => line.root().with_card(actor, hand),
+            _ => line.root(),
+        })
+    }
+}
+
+impl Redeal for KuhnEncoder {
+    fn redeal<R>(&self, game: &GameOf<Self>, deal: DealOf<Self>, _: &mut R) -> Option<GameOf<Self>>
+    where
+        R: rand::Rng + ?Sized,
+    {
+        let (KuhnTurn::Player(actor), Some(secret)) = (deal.turn(), deal.secret()) else {
+            return Some(*game);
         };
         Card::ALL
             .into_iter()
-            .filter(|&c| c != observed.hole_card(1 - actor))
-            .map(|c| observed.with_card(actor, c))
-            .map(|root| (root, root.hole_rank(actor)))
-            .find(|(_, secret)| belief.remember(secret, world))
-            .map_or(*observed, |(root, _)| root)
+            .filter(|&c| c != game.hole_card(1 - actor))
+            .map(|c| game.with_card(actor, c))
+            .find(|root| secret == root.hole_rank(actor))
     }
 }
 
 impl KuhnEncoder {
+    /// Uniform over every rank, as an outside observer sees a hand before any action.
+    pub fn spectated(&self) -> Posterior<Rank> {
+        Card::ALL
+            .into_iter()
+            .map(crate::Card::rank)
+            .fold(Posterior::default(), |post, rank| post.add(rank, 1.0))
+    }
+
     /// Baseline posterior: uniform reach over all opponent hands.
     ///
     /// Enumerates every card the external player could hold (excluding

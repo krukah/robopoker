@@ -14,6 +14,7 @@ pub struct SlowSession {
 
 impl SlowSession {
     pub async fn new(client: Arc<Client>) -> Self {
+        assert_eq!(pokerkit::Lookback::current(), pokerkit::Lookback::Street, "--slow trains only --lookback street");
         Box::pin(PreTraining::run(&client)).await;
         crate::Tables::ensure_all(&client).await;
         Fingerprint::check(&client).await;

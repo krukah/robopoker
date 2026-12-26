@@ -1,4 +1,5 @@
 use super::TopologyAPI;
+use crate::*;
 use actix_web::HttpResponse;
 use actix_web::Responder;
 use actix_web::web;
@@ -16,10 +17,10 @@ impl Handlers {
         }
     }
 
-    pub async fn exp_wrt_str(api: web::Data<TopologyAPI>, req: web::Json<SetStreets>) -> impl Responder {
+    pub async fn exp_wrt_str(api: web::Data<TopologyAPI>, req: Ask<SetStreets>) -> impl Responder {
         match api.exp_wrt_str(req.street()).await {
             Err(e) => HttpResponse::InternalServerError().body(e.to_string()),
-            Ok(row) => HttpResponse::Ok().json(row),
+            Ok(row) => Shelf::Topology.ok().json(row),
         }
     }
 
@@ -30,10 +31,10 @@ impl Handlers {
         }
     }
 
-    pub async fn exp_wrt_obs(api: web::Data<TopologyAPI>, req: web::Json<RowWrtObs>) -> impl Responder {
+    pub async fn exp_wrt_obs(api: web::Data<TopologyAPI>, req: Ask<RowWrtObs>) -> impl Responder {
         match api.exp_wrt_obs(req.obs()).await {
             Err(e) => HttpResponse::InternalServerError().body(e.to_string()),
-            Ok(row) => HttpResponse::Ok().json(row),
+            Ok(row) => Shelf::Topology.ok().json(row),
         }
     }
 
@@ -101,10 +102,10 @@ impl Handlers {
         }
     }
 
-    pub async fn gloss(api: web::Data<TopologyAPI>, req: web::Json<ReplaceAbs>) -> impl Responder {
+    pub async fn gloss(api: web::Data<TopologyAPI>, req: Ask<ReplaceAbs>) -> impl Responder {
         match api.abs_gloss(req.wrt()).await {
             Err(e) => HttpResponse::NotFound().body(e.to_string()),
-            Ok(gloss) => HttpResponse::Ok().json(gloss),
+            Ok(gloss) => Shelf::Topology.ok().json(gloss),
         }
     }
 

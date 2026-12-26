@@ -1,6 +1,7 @@
 use super::*;
 use deuce::*;
 use pokerkit::*;
+use rand::seq::IteratorRandom;
 
 /// An ordered sequence of up to 7 cards as dealt.
 ///
@@ -64,7 +65,7 @@ impl Arrangement {
 
     /// Infers street from number of dealt cards.
     pub fn street(&self) -> Street {
-        Street::from(self.vec().len())
+        Street::from(self.len())
     }
 
     /// Converts to canonical form (normalized suits and order).
@@ -78,55 +79,55 @@ impl Arrangement {
             .into_iter()
             .skip(1)
             .take_while(|s| *s <= self.street())
-            .map(|s| self.revealed(s))
-            .map(Hand::from)
-            .map(Action::Draw)
+            .map(|s| Action::Draw(self.reveals(s).collect()))
     }
 
     /// Extends or truncates to the specified street.
     #[must_use]
     pub fn justify(&self, street: Street) -> Self {
-        Self::from(
-            self.vec()
-                .into_iter()
-                .chain(self.deck())
-                .take(street.n_observed())
-                .collect::<Vec<Card>>(),
-        )
+        self.iter().chain(self.deck()).take(street.n_observed()).collect()
     }
 
     /// Cards revealed on a specific street.
     pub fn revealed(&self, street: Street) -> Vec<Card> {
-        self.vec()
-            .into_iter()
+        self.reveals(street).collect()
+    }
+
+    fn reveals(&self, street: Street) -> impl Iterator<Item = Card> + '_ {
+        self.iter()
             .skip(street.n_observed() - street.n_revealed())
             .take(street.n_revealed())
-            .collect()
     }
 
     /// Hole, flop, turn, river as sets; a street not yet dealt is empty.
     pub fn streets(&self) -> [Hand; 4] {
-        Street::all().map(|street| Hand::from(self.revealed(street)))
+        Street::all().map(|street| self.reveals(street).collect())
     }
 
     /// Community cards (flop + turn + river).
     pub fn public(&self) -> Vec<Card> {
-        self.vec().into_iter().skip(Street::Pref.n_observed()).collect()
+        self.iter().skip(Street::Pref.n_observed()).collect()
     }
 
     /// Hole cards (first two).
     pub fn pocket(&self) -> Vec<Card> {
-        self.vec().into_iter().take(Street::Pref.n_observed()).collect()
+        self.iter().take(Street::Pref.n_observed()).collect()
     }
 
     /// Remaining deck (cards not in arrangement).
     pub fn deck(&self) -> Deck {
-        Deck::from(Hand::from(self.vec()).complement())
+        Deck::from(Hand::from(*self).complement())
     }
 
     /// Converts to an observation (set-based, order-independent).
     pub fn observation(&self) -> Observation {
-        Observation::try_from(self.vec()).expect("valid observation from arrangement")
+        let pocket = self.iter().take(Street::Pref.n_observed()).collect::<Hand>();
+        let public = self.iter().skip(Street::Pref.n_observed()).collect::<Hand>();
+        assert!(
+            matches!(self.len(), 2 | 5 | 6 | 7) && Hand::or(pocket, public).size() == self.len(),
+            "valid observation from arrangement"
+        );
+        Observation::from((pocket, public))
     }
 
     /// Converts to canonical isomorphism.
@@ -146,14 +147,11 @@ impl Arrangement {
     /// The database answers with a canonical observation, and the suit labels on it are
     /// arbitrary: every one of the 24 relabellings is the same strategic hand.
     pub fn permute_within(self, deck: Deck) -> Option<Self> {
-        let seats = Permutation::exhaust()
+        Permutation::exhaust()
             .into_iter()
             .map(|perm| self.permute_by(&perm))
             .filter(|arr| arr.iter().all(|card| deck.contains(&card)))
-            .collect::<Vec<Self>>();
-        seats
-            .get(rand::random_range(0..seats.len().max(1)))
-            .copied()
+            .choose(&mut rand::rng())
             .map(Self::shuffle)
     }
 
@@ -170,8 +168,7 @@ impl Arrangement {
         std::iter::empty()
             .chain(self.observation().pocket().shuffle())
             .chain(self.observation().public().shuffle())
-            .collect::<Vec<Card>>()
-            .into()
+            .collect()
     }
 
     /// Applies suit canonicalization and re-sorts to maintain canonical order.
@@ -189,9 +186,8 @@ impl Arrangement {
         Street::all()
             .into_iter()
             .take_while(|street| *street <= suited.street())
-            .flat_map(|street| Hand::from(suited.revealed(street)))
-            .collect::<Vec<Card>>()
-            .into()
+            .flat_map(|street| suited.reveals(street).collect::<Hand>())
+            .collect()
     }
 
     /// Applies only sorting canonicalization, preserving suits.
@@ -207,14 +203,13 @@ impl Game {
         Vec::<Card>::from(Hand::from(self.actor().cards()))
             .into_iter()
             .chain(self.board().cards())
-            .collect::<Vec<Card>>()
-            .into()
+            .collect()
     }
 }
 
 impl From<Arrangement> for Hand {
     fn from(cards: Arrangement) -> Hand {
-        Hand::from(cards.vec())
+        cards.iter().collect()
     }
 }
 
@@ -226,29 +221,30 @@ impl From<Arrangement> for Vec<Card> {
 
 impl From<Arrangement> for Observation {
     fn from(history: Arrangement) -> Self {
-        Observation::try_from(history.vec()).expect("convert CardHistory -> Observation")
+        history.observation()
     }
 }
 
 impl From<Observation> for Arrangement {
     fn from(obs: Observation) -> Self {
-        std::iter::empty()
-            .chain(*obs.pocket())
-            .chain(*obs.public())
-            .collect::<Vec<Card>>()
-            .into()
+        std::iter::empty().chain(*obs.pocket()).chain(*obs.public()).collect()
     }
 }
 
 impl From<Vec<Card>> for Arrangement {
     fn from(cards: Vec<Card>) -> Self {
-        let mut arr = [None; 7];
-        cards
-            .into_iter()
-            .take(7)
-            .enumerate()
-            .for_each(|(i, card)| arr[i] = Some(card));
-        Self(arr)
+        cards.into_iter().collect()
+    }
+}
+
+/// In deal order. Cards past the river are dropped.
+impl FromIterator<Card> for Arrangement {
+    fn from_iter<I>(cards: I) -> Self
+    where
+        I: IntoIterator<Item = Card>,
+    {
+        let mut cards = cards.into_iter();
+        Self(std::array::from_fn(|_| cards.next()))
     }
 }
 
@@ -266,7 +262,13 @@ impl pokerkit::Arbitrary for Arrangement {
 
 impl std::fmt::Display for Arrangement {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        let cards = self.vec().iter().map(ToString::to_string).collect::<Vec<_>>().join(" ");
+        let cards = self
+            .0
+            .iter()
+            .flatten()
+            .map(Card::to_string)
+            .collect::<Vec<_>>()
+            .join(" ");
         write!(f, "{cards}")
     }
 }

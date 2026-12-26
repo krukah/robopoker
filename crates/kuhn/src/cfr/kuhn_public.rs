@@ -26,12 +26,12 @@ impl KuhnPublic {
 impl KuhnPublic {
     /// Current-phase edge history. Inherent rather than a `CfrPublic`
     /// member: the generic key needs identity and a menu, not a transcript.
-    pub fn subgame(&self) -> Vec<KuhnEdge> {
+    pub fn subgame(&self) -> &'static [KuhnEdge] {
         match self.node() {
-            History::Open => vec![],
-            History::Check => vec![KuhnEdge::Check],
-            History::Bet => vec![KuhnEdge::Bet],
-            History::CheckBet => vec![KuhnEdge::Check, KuhnEdge::Bet],
+            History::Open => &[],
+            History::Check => &[KuhnEdge::Check],
+            History::Bet => &[KuhnEdge::Bet],
+            History::CheckBet => &[KuhnEdge::Check, KuhnEdge::Bet],
         }
     }
 }
@@ -40,11 +40,11 @@ impl CfrPublic for KuhnPublic {
     type G = KuhnGame;
 
     fn menu(&self) -> impl Iterator<Item = KuhnEdge> + use<> {
-        match self.node() {
-            History::Open | History::Check => vec![KuhnEdge::Check, KuhnEdge::Bet],
-            History::Bet | History::CheckBet => vec![KuhnEdge::Fold, KuhnEdge::Call],
-        }
-        .into_iter()
+        let menu: &[KuhnEdge] = match self.node() {
+            History::Open | History::Check => &[KuhnEdge::Check, KuhnEdge::Bet],
+            History::Bet | History::CheckBet => &[KuhnEdge::Fold, KuhnEdge::Call],
+        };
+        menu.iter().copied()
     }
 
     fn count(&self) -> usize {

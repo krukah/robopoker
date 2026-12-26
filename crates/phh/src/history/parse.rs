@@ -13,13 +13,13 @@ impl Parse {
     /// Reads and parses one `.phh` file.
     pub fn load(path: impl AsRef<std::path::Path>) -> Result<Record, PhhError> {
         let path = path.as_ref();
-        let text = std::fs::read_to_string(path).map_err(|source| PhhError::Io {
+        let text = std::fs::read_to_string(path).map_err(|source| PhhError::Read {
             path: path.to_path_buf(),
             source,
         })?;
-        Parse::parse(&text, &path.display().to_string()).map_err(|e| PhhError::File {
+        Parse::parse(&text, &path.display().to_string()).map_err(|source| PhhError::Load {
             path: path.to_path_buf(),
-            source: Box::new(e),
+            source: Box::new(source),
         })
     }
 
@@ -34,12 +34,12 @@ impl Parse {
     }
 
     fn collect(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) -> Result<(), PhhError> {
-        let io = |source| PhhError::Io {
+        let read = |source| PhhError::Read {
             path: dir.to_path_buf(),
             source,
         };
-        for entry in std::fs::read_dir(dir).map_err(io)? {
-            let path = entry.map_err(io)?.path();
+        for entry in std::fs::read_dir(dir).map_err(read)? {
+            let path = entry.map_err(read)?.path();
             if path.is_dir() {
                 Parse::collect(&path, out)?;
             } else if path.extension().is_some_and(|e| e == "phh") {
@@ -52,37 +52,32 @@ impl Parse {
     /// Parses PHH source text. `source` is a label used in error messages.
     pub fn parse(text: &str, source: &str) -> Result<Record, PhhError> {
         let table = text.parse::<toml::Table>()?;
-        let variant = Parse::string(&table, TomlKey::Variant)?;
-        let starting_stacks = Parse::amounts(&table, TomlKey::StartingStacks)?;
+        let variant = Parse::string(&table, "variant").ok_or(PhhError::Variant)?;
+        let starting_stacks = Parse::amounts(&table, "starting_stacks").ok_or(PhhError::Stacks)?;
         let n = starting_stacks.len();
         let actions = table
-            .get(TomlKey::Actions.name())
+            .get("actions")
             .and_then(toml::Value::as_array)
-            .ok_or(PhhError::Field {
-                key: TomlKey::Actions,
-                expected: TomlShape::Array,
-            })?
+            .ok_or(PhhError::Actions)?
             .iter()
-            .map(|v| {
-                v.as_str().ok_or(PhhError::Element {
-                    key: TomlKey::Actions,
-                    expected: TomlShape::String,
-                })
-            })
+            .map(|v| v.as_str().ok_or(PhhError::Actions))
             .collect::<Result<Vec<_>, PhhError>>()?
             .into_iter()
             .map(|s| Parse::step(s, n))
             .collect::<Result<Vec<_>, PhhError>>()?;
         Ok(Record::new(
             variant,
-            Parse::amounts(&table, TomlKey::Antes).unwrap_or_else(|_| vec![0; n]),
-            Parse::amounts(&table, TomlKey::BlindsOrStraddles).unwrap_or_else(|_| vec![0; n]),
+            Parse::amounts(&table, "antes").unwrap_or_else(|| vec![0; n]),
+            Parse::amounts(&table, "blinds_or_straddles").unwrap_or_else(|| vec![0; n]),
             table.get("min_bet").and_then(toml::Value::as_integer).unwrap_or(0) as Amount,
             starting_stacks,
-            Parse::halves(&table, TomlKey::FinishingStacks).unwrap_or_default(),
-            Parse::strings(&table, TomlKey::Players).unwrap_or_default(),
+            Parse::halves(&table, "finishing_stacks").unwrap_or_default(),
+            Parse::strings(&table, "players").unwrap_or_default(),
             actions,
-            table.get("hand").and_then(toml::Value::as_integer).map(|h| h as u64),
+            table
+                .get("hand")
+                .and_then(toml::Value::as_integer)
+                .map(i64::cast_unsigned),
             source.to_string(),
         ))
     }
@@ -93,13 +88,13 @@ impl Parse {
         let f = s.split_whitespace().collect::<Vec<_>>();
         match f.as_slice() {
             ["d", "dh", who, cards] => Ok(Step::Deal(Parse::seat(who, n)?, Parse::hole(cards)?)),
-            ["d", "db", cards] => Ok(Step::Board(Card::parse(cards)?)),
+            ["d", "db", cards] => Ok(Step::Board(Card::parse(cards).map_err(|_| PhhError::Cards)?)),
             [who, "f"] => Ok(Step::Fold(Parse::seat(who, n)?)),
             [who, "cc"] => Ok(Step::CheckCall(Parse::seat(who, n)?)),
             [who, "cbr", amount] => Ok(Step::BetTo(Parse::seat(who, n)?, amount.parse::<Amount>()?)),
             [who, "sm", cards] => Ok(Step::Show(Parse::seat(who, n)?, Parse::hole(cards)?)),
             [who, "sm"] => Ok(Step::Muck(Parse::seat(who, n)?)),
-            _ => Err(PhhError::Action(s.to_string())),
+            _ => Err(PhhError::Action),
         }
     }
 
@@ -107,87 +102,58 @@ impl Parse {
     pub(super) fn seat(who: &str, n: usize) -> Result<usize, PhhError> {
         let index = who
             .strip_prefix('p')
-            .ok_or_else(|| PhhError::SeatFormat(who.to_string()))?
+            .ok_or(PhhError::Seat)?
             .parse::<usize>()?
             .checked_sub(1)
-            .ok_or_else(|| PhhError::SeatFormat(who.to_string()))?;
+            .ok_or(PhhError::Seat)?;
         if index >= n {
-            return Err(PhhError::SeatRange { seat: index + 1, n });
+            return Err(PhhError::Range { seat: index + 1, n });
         }
         Ok(index)
     }
 
     fn hole(cards: &str) -> Result<Hole, PhhError> {
-        Ok(Hole::try_from(cards)?)
+        Hole::try_from(cards).map_err(|_| PhhError::Cards)
     }
 
-    fn string(table: &toml::Table, key: TomlKey) -> Result<String, PhhError> {
+    fn string(table: &toml::Table, key: &str) -> Option<String> {
+        table.get(key).and_then(toml::Value::as_str).map(str::to_string)
+    }
+
+    fn strings(table: &toml::Table, key: &str) -> Option<Vec<String>> {
         table
-            .get(key.name())
-            .and_then(toml::Value::as_str)
-            .map(str::to_string)
-            .ok_or(PhhError::Field {
-                key,
-                expected: TomlShape::String,
-            })
-    }
-
-    fn array(table: &toml::Table, key: TomlKey) -> Result<&Vec<toml::Value>, PhhError> {
-        table
-            .get(key.name())
-            .and_then(toml::Value::as_array)
-            .ok_or(PhhError::Field {
-                key,
-                expected: TomlShape::Array,
-            })
-    }
-
-    fn strings(table: &toml::Table, key: TomlKey) -> Result<Vec<String>, PhhError> {
-        Parse::array(table, key)?
+            .get(key)
+            .and_then(toml::Value::as_array)?
             .iter()
-            .map(|v| {
-                v.as_str().map(str::to_string).ok_or(PhhError::Element {
-                    key,
-                    expected: TomlShape::String,
-                })
-            })
+            .map(|v| v.as_str().map(str::to_string))
             .collect()
     }
 
     /// Settled stacks, doubled. PHH writes a half chip as a float (`10112.5`) when
     /// an odd pot splits two ways, so integers and floats both have to land here.
-    fn halves(table: &toml::Table, key: TomlKey) -> Result<Vec<Halves>, PhhError> {
-        Parse::array(table, key)?
+    fn halves(table: &toml::Table, key: &str) -> Option<Vec<Halves>> {
+        table
+            .get(key)
+            .and_then(toml::Value::as_array)?
             .iter()
             .map(|v| {
                 v.as_integer()
                     .map(|i| i * 2)
-                    .or_else(|| v.as_float().map(|f| Parse::whole(f * 2.0)))
-                    .ok_or(PhhError::Element {
-                        key,
-                        expected: TomlShape::Numeric,
-                    })
+                    .or_else(|| v.as_float().map(|f| (f * 2.0).round() as i64))
             })
             .collect()
     }
 
-    fn amounts(table: &toml::Table, key: TomlKey) -> Result<Vec<Amount>, PhhError> {
-        Parse::array(table, key)?
+    fn amounts(table: &toml::Table, key: &str) -> Option<Vec<Amount>> {
+        table
+            .get(key)
+            .and_then(toml::Value::as_array)?
             .iter()
             .map(|v| {
                 v.as_integer()
                     .map(|i| i as Amount)
                     .or_else(|| v.as_float().map(|f| f as Amount))
-                    .ok_or(PhhError::Element {
-                        key,
-                        expected: TomlShape::Numeric,
-                    })
             })
             .collect()
-    }
-
-    /// A chip count written as a float, rounded to the nearest integer.
-    fn whole(f: f64) -> i64 {
-        f.round() as i64
     }
 }

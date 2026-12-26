@@ -10,6 +10,8 @@ mod encoding;
 mod infoset;
 mod math;
 mod posterior;
+mod range;
+mod suppose;
 
 pub use access::*;
 pub use decision::*;
@@ -17,3 +19,5 @@ pub use encoding::*;
 pub use infoset::*;
 pub use math::*;
 pub use posterior::*;
+pub use range::*;
+pub use suppose::*;

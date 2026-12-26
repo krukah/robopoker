@@ -28,7 +28,7 @@ where
 }
 const WORLDS: usize = 2;
 
-impl<P> RpsEquilibrium for WorldProfile<'_, subgame::DepthView<'_, P, 1>>
+impl<P> RpsEquilibrium for SubGameProfile<'_, P, 1>
 where
     P: Profile<F = RpsTurn>,
 {
@@ -38,7 +38,7 @@ where
             .map(|w| turn.game::<1>().world(w))
             .map(|i| Equilibrium::averaged_policy(self, &i, &subgame::DepthEdge::<_, 1>::Game(edge)))
             .sum::<Probability>()
-            / WORLDS.to_f32()
+            / WORLDS as Probability
     }
 }
 
@@ -63,8 +63,8 @@ macro_rules! subgame {
                 RpsEquilibrium::equilibrium(
                     &SubGameSolver::<_, 1, _>::new(
                         blueprint,
-                        RpsTurn::P2,
-                        blueprint.encoder().baseline().partition::<2>(),
+                        Holder::new(RpsTurn::P1, blueprint.encoder().baseline().partition::<2>()),
+                        Holder::new(RpsTurn::P2, blueprint.encoder().baseline().partition::<2>()),
                         CfrRecall::new(vec![], root),
                     )
                     .solve(N16)

@@ -1,6 +1,5 @@
+use crate::units::*;
 use crate::*;
-use monge::Density;
-use pokerkit::*;
 
 /// Read-only access to accumulated regrets, weights, payoffs, and visits.
 pub trait Profile: CfrSpec {
@@ -10,10 +9,10 @@ pub trait Profile: CfrSpec {
     /// Sum of positive regrets across all infosets, divided by iterations.
     fn sum_regret(&self) -> Utility;
 
-    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability;
-    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility;
+    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass;
+    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Accrual;
     fn cum_payoff(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility;
-    fn cum_visits(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> u32;
+    fn cum_visits(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> u64;
 
     /// Optional metrics sink for logging.
     fn metrics(&self) -> Option<&Metrics> {
@@ -22,35 +21,40 @@ pub trait Profile: CfrSpec {
 
     /// Accumulated regret floored at `EPSILON`, as regret matching requires.
     fn regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
-        self.cum_regret(info, edge).max(EPSILON)
+        (self.cum_regret(info, edge) as Utility).max(EPSILON)
     }
 
     /// Accumulated weight floored at `EPSILON`.
-    fn weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
-        self.cum_weight(info, edge).max(EPSILON)
+    fn weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
+        self.cum_weight(info, edge).max(Mass::from(EPSILON))
+    }
+
+    /// What opponents' actions are drawn in proportion to.
+    fn sampling_mass(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
+        self.weight(info, edge)
     }
 
     /// Historical weighted average strategy (Nash approximation). Override to apply
     /// perturbation.
     fn averaged_strategy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
-        let all = info.menu().map(|e| (e, self.weight(info, &e))).collect::<Vec<_>>();
-        let sum = all.iter().map(|(_, w)| *w).sum::<Probability>();
-        all.into_iter().map(|(e, w)| (e, w / sum)).collect()
+        info.menu()
+            .map(|e| Scored(e, self.weight(info, &e) as Probability))
+            .collect::<Over<_, _>>()
+            .normalize()
     }
 
     /// Current iteration strategy via regret matching.
     fn iterated_strategy(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Policy> {
-        let raw = info.menu().map(|e| (e, self.regret(info, &e))).collect::<Vec<_>>();
-        let denom = raw.iter().map(|(_, r)| r).sum::<Utility>();
-        raw.into_iter().map(|(e, r)| (e, r / denom)).collect()
+        info.menu()
+            .map(|e| Scored(e, self.regret(info, &e)))
+            .collect::<Over<_, _>>()
+            .normalize()
     }
 
-    /// Seed a subgame-local CFR accumulator from this profile, agnostic to how long this
-    /// profile has been trained.
-    fn warmstart(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Encounter {
-        let k = WarmstartHyperParams::get().prior_strength().to_f32();
-        let policy = self.averaged_strategy(info).density(edge);
-        let regret_scale = k / self.t().max(1).to_f32();
-        Encounter::new(policy * k * (k + 1.0) / 2.0, self.cum_regret(info, edge) * regret_scale, 0.0, 0)
+    /// Mean value of `edge` over the solve, scaled by how often the others play into the info
+    /// set: only ratios between an info set's edges mean anything. Needs undiscounted regret.
+    fn action_value(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
+        self.cum_payoff(info, edge)
+            + (self.cum_regret(info, edge) / Accrual::from(self.cum_visits(info, edge).max(1) as f32)) as Utility
     }
 }

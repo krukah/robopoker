@@ -98,6 +98,12 @@ impl Engine<Seating> {
         *self.core_mut().skip_mut() = skip;
     }
 
+    /// The pacing the room reads at every beat, so a timer the player resets
+    /// mid-session lands on the next one.
+    pub fn set_pace(&mut self, pace: tokio::sync::watch::Receiver<Pacing>) {
+        *self.core_mut().pace_mut() = pace;
+    }
+
     pub fn sit<P>(&mut self, player: P, wire: Option<UnboundedSender<String>>)
     where
         P: Player + 'static,
@@ -151,7 +157,7 @@ impl Engine<Dealing> {
         let (action, prompt) = self.next_action(pos).await;
         // A bot answers instantly, which reads as inhuman. A human seat
         // already has its decision window and needs no pause.
-        if self.core().wires().get(pos).is_none_or(Option::is_none) {
+        if !self.core().wired(pos) {
             self.core().interruptible(self.core().timing().think()).await;
         }
         tracing::debug!(
@@ -172,9 +178,11 @@ impl Engine<Dealing> {
     }
 
     async fn next_action(&mut self, pos: Position) -> (Action, Prompt) {
+        let start = tokio::time::Instant::now();
         loop {
-            match self.poll_action(pos).await {
+            match self.poll_action(pos, start).await {
                 Some((a, prompt)) if self.core().live().game().is_allowed(&a) => {
+                    self.core_mut().spend(pos, start.elapsed(), prompt);
                     return (a, prompt);
                 }
                 Some((a, _)) => tracing::warn!(seat = pos, action = %a, "action rejected"),
@@ -183,13 +191,23 @@ impl Engine<Dealing> {
         }
     }
 
-    async fn poll_action(&mut self, pos: Position) -> Option<(Action, Prompt)> {
-        match tokio::time::timeout(self.core().timing().decision(), self.core_mut().rx_mut().recv()).await {
-            Err(_) => {
+    /// One wait against a deadline measured from `start`, so neither a
+    /// rejected action nor a reset timer restarts the player's clock.
+    async fn poll_action(&mut self, pos: Position, start: tokio::time::Instant) -> Option<(Action, Prompt)> {
+        if self.core_mut().rebase() {
+            self.core().push_snapshots();
+        }
+        let deadline = start + self.core().allowance(pos);
+        let mut pace = self.core().pace().clone();
+        pace.borrow_and_update();
+        tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(deadline) => {
                 tracing::debug!(seat = pos, "player timed out");
                 Some((self.core().live().game().passive(), Prompt::Expired))
             }
-            Ok(inbox) => inbox.filter(|(j, _)| *j == pos).and_then(|(_, e)| match e {
+            Ok(()) = pace.changed() => None,
+            inbox = self.core_mut().rx_mut().recv() => inbox.filter(|(j, _)| *j == pos).and_then(|(_, e)| match e {
                 Event::Action(action) => Some((action, Prompt::Acted)),
                 Event::Disconnect(p) => {
                     self.core_mut().disconnected_mut().insert(p);
@@ -203,6 +221,29 @@ impl Engine<Dealing> {
 
 /// Showdown phase: revealing cards and settling.
 impl Engine<Showdown> {
+    /// The wait between hands: the results beat, or until the player asks for the next hand
+    /// when they deal by hand. Reread whenever the timer changes, so switching either way
+    /// mid-wait lands at once. `false` only for a manual wait that ran to abandonment.
+    pub async fn rest(&self) -> bool {
+        let start = tokio::time::Instant::now();
+        let mut pace = self.core().pace().clone();
+        loop {
+            pace.borrow_and_update();
+            let timing = self.core().timing();
+            let pause = if timing.manual() {
+                std::time::Duration::from_millis(PACE_ABANDON)
+            } else {
+                timing.results()
+            };
+            tokio::select! {
+                biased;
+                () = self.core().skip().notified() => return true,
+                () = tokio::time::sleep_until(start + pause) => return !timing.manual(),
+                Ok(()) = pace.changed() => {}
+            }
+        }
+    }
+
     /// Returns true if this is a showdown (multiple players remain).
     pub fn is_showdown(&self) -> bool {
         self.core().live().game().is_showdown()
@@ -215,11 +256,13 @@ impl Engine<Showdown> {
                 self.reveal(p, true);
             }
             self.core().push_snapshots();
-            if self.core().disconnected().is_empty() {
+            // A hand dealt by hand waits on the player after settling, so a
+            // pause here would only swallow the click that asks for the next.
+            if self.core().disconnected().is_empty() && !self.core().timing().manual() {
                 tokio::select! {
                     biased;
                     () = self.core().skip().notified() => {},
-                    () = tokio::time::sleep(self.core().timing().results()) => {},
+                    () = tokio::time::sleep(self.core().timing().reveal()) => {},
                 }
             }
             return;
@@ -263,7 +306,7 @@ impl Engine<Showdown> {
     pub fn settle(&mut self) {
         let settlements = self.core().live().game().settlements();
         tracing::debug!(?settlements, "settle");
-        self.core_mut().live_mut().settle(settlements);
+        self.core_mut().live_mut().settle(settlements.to_vec());
         self.core_mut().record_hand_closing();
         self.core().push_snapshots();
     }
@@ -273,7 +316,7 @@ impl Engine<Showdown> {
     /// The `Err` arm is a typestate branch, not a failure — boxing it to satisfy
     /// `result_large_err` would buy an allocation per hand and say the wrong
     /// thing about what `Finished` means.
-    #[expect(clippy::result_large_err, reason = "the Err arm is a typestate branch; boxing it allocates per hand")]
+    #[allow(clippy::result_large_err, reason = "a typestate branch; boxing it allocates per hand")]
     pub async fn conclude(mut self) -> Result<Engine<Dealing>, Engine<Finished>> {
         if let Some(next) = self.core().live().game().continuation() {
             let epoch = self.core().live().epoch() + 1;

@@ -1,5 +1,5 @@
+use crate::units::*;
 use crate::*;
-use pokerkit::*;
 
 /// One row of the strategy table: an action plus its accumulated mass — the unit
 /// strategies are rebuilt from when loading out of the database.
@@ -11,7 +11,7 @@ where
     edge: E,
     /// Accumulated probability mass, *not* normalized.
     mass: Probability,
-    visits: u32,
+    visits: u64,
     /// Expected value of the information set.
     payoff: Utility,
 }
@@ -34,7 +34,7 @@ impl<E> Decision<E>
 where
     E: CfrEdge,
 {
-    pub fn new(edge: E, mass: Probability, visits: u32, payoff: Utility) -> Self {
+    pub fn new(edge: E, mass: Probability, visits: u64, payoff: Utility) -> Self {
         Self {
             edge,
             mass,
@@ -51,7 +51,7 @@ where
         self.mass
     }
 
-    pub fn visits(&self) -> u32 {
+    pub fn visits(&self) -> u64 {
         self.visits
     }
 

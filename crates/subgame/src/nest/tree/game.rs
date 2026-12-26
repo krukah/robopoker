@@ -1,13 +1,11 @@
 //! Game state for off-tree-augmented (nested) subgames.
 use crate::*;
+use mccfr::units::Utility;
 use mccfr::*;
-use pokerkit::Utility;
 
-/// Wraps an [`Augmentable`] game with an entry flag and the off-tree payload to splice. `entry`
-/// is carried as state (not derived from the path) because under the world/depth solver
-/// composition the encoder never gets a per-node seed hook — it's set when the nesting solver
-/// builds the entry game and by each per-world restrict, cleared by every `apply`. See insight
-/// #1.
+/// Wraps an [`Augmentable`] game with the off-tree payload to splice and the stage it is at. The
+/// stage is carried as state because the encoder gets no per-node seed hook under the world and
+/// depth wrappers: the nesting solver sets it on the entry it deals, and `apply` advances it.
 #[derive(Debug, Clone, Copy)]
 pub struct NestGame<G>
 where
@@ -15,28 +13,19 @@ where
 {
     inner: G,
     off: G::Off,
-    entry: bool,
+    stage: NestStage,
 }
 
 impl<G> NestGame<G>
 where
     G: Augmentable,
 {
-    /// A non-entry node carrying the (already-committed) off-tree payload.
-    pub fn new(inner: G, off: G::Off) -> Self {
-        Self {
-            inner,
-            off,
-            entry: false,
-        }
-    }
-
     /// The entry node — the one decision point whose menu is augmented.
     pub fn entry(inner: G, off: G::Off) -> Self {
         Self {
             inner,
             off,
-            entry: true,
+            stage: NestStage::Entry,
         }
     }
 
@@ -50,9 +39,8 @@ where
         self.off
     }
 
-    /// Whether this node is the augmented entry.
-    pub fn is_entry(&self) -> bool {
-        self.entry
+    pub fn stage(&self) -> NestStage {
+        self.stage
     }
 }
 
@@ -77,8 +65,12 @@ where
                 NestEdge::Game(e) => self.inner().apply(e),
                 NestEdge::Off(o) => self.inner().augment(o),
             },
-            entry: false,
-            ..*self
+            stage: match (self.stage(), edge) {
+                (NestStage::Entry, NestEdge::Game(_)) => NestStage::Declined,
+                (NestStage::Entry, NestEdge::Off(_)) => NestStage::Detoured,
+                (stage, _) => stage,
+            },
+            off: self.off(),
         }
     }
 
@@ -88,5 +80,10 @@ where
 
     fn depth(&self) -> usize {
         self.inner.depth()
+    }
+
+    /// The blueprint already values the opponent's other actions, so only the detour is solved.
+    fn is_frontier(&self) -> bool {
+        self.stage() == NestStage::Declined && !self.turn().is_terminal()
     }
 }

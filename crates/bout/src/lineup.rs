@@ -56,26 +56,18 @@ impl Lineup {
 
     /// Print the variant grammar and exit.
     fn usage(complaint: &str) -> ! {
-        let written = writeln!(
+        writeln!(
             std::io::stderr().lock(),
-            concat!(
-                "{complaint}\n",
-                "usage: --variants=a,b,c [--hands N] [--continuous] [--throttle N] [--sessions N]\n",
-                "       grammar: 8 hypercube cells + `fish`\n",
-                "         fish | base | depth | world | dirac |\n",
-                "         depth+world | depth+dirac | world+dirac | depth+world+dirac\n",
-                "       (`+`-joined flags from {{depth, world, dirac}} in canonical order;\n",
-                "        `base` is the sentinel name for the empty flag-set cell)\n",
-                "       per-variant session override: trailing `*N` on a token\n",
-                "         example: base*1,dirac*1,depth+dirac*4,depth+world*4\n",
-                "       --sessions: default session count when no `*N` suffix is given (default 1).\n",
-                "                   set to task vCPU count to saturate CPU during CFR think.",
-            ),
-            complaint = complaint,
-        );
-        if let Err(e) = written {
-            tracing::error!(error = %e, complaint, "failed to print usage");
-        }
+            "{complaint}\n\
+             usage: --variants=a,b,c [--hands N] [--continuous] [--throttle N] [--sessions N]\n       \
+             grammar: fish | base | dirac | depth+world | depth+world+dirac\n       \
+             (`depth+world` re-solves as it plays; `dirac` plays its likeliest action)\n       \
+             per-variant session override: trailing `*N` on a token\n         \
+             example: base*1,dirac*1,depth+world*4\n       \
+             --sessions: default session count when no `*N` suffix is given (default 1).\n                   \
+             set to task vCPU count to saturate CPU during CFR think."
+        )
+        .expect("stderr");
         std::process::exit(1);
     }
 }

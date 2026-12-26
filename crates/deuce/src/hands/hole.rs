@@ -51,13 +51,13 @@ impl From<(Card, Card)> for Hole {
 }
 
 impl TryFrom<&str> for Hole {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         let hand = Hand::try_from(s)?;
         match hand.size() {
             2 => Ok(Self(hand)),
-            _ => Err(CardError::Hole(hand)),
+            _ => Err("hand must contain exactly two cards".into()),
         }
     }
 }
@@ -83,6 +83,6 @@ impl<'de> serde::Deserialize<'de> for Hole {
 
 // SQL codec via the packed i64 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Hole as i64, |h: &Hole| u64::from(Hand::from(*h)).cast_signed(), |v: i64| Hole::from(Hand::from(
+pokerkit::codec!(Hole as i64, |h: &Hole| u64::from(Hand::from(*h)).cast_signed(), |v| Hole::from(Hand::from(
     v.cast_unsigned()
 )));

@@ -1,8 +1,7 @@
 //! The game tree's shape, as the terms that define it.
+use crate::ParseError;
 
 use super::*;
-use crate::Notation;
-use crate::NotationError;
 
 /// Every constant the game tree's shape depends on, as ordered `KEY=value` terms. Two runs may
 /// share a `blueprint_<regime>_<version>` table iff their shapes are equal; two that differ
@@ -26,6 +25,15 @@ impl Shape {
             ("MAX_RAISE_REPEATS", format!("{}", pokerkit::MAX_RAISE_REPEATS)),
             ("OPENS", format!("{:?}", pokerkit::OPENS)),
         ])
+    }
+
+    /// The active [`pokerkit::Lookback`]'s term. `Street` contributes none, so every fingerprint
+    /// stamped before lookbacks existed still matches.
+    pub fn lookback() -> Self {
+        match pokerkit::Lookback::current() {
+            pokerkit::Lookback::Street => Self(vec![]),
+            lookback => Self(vec![("LOOKBACK", lookback.to_string())]),
+        }
     }
 
     /// Builds a shape from its terms, in the order they should render.
@@ -102,14 +110,14 @@ impl std::fmt::Display for Shape {
 /// — one allocation per term on a single row read at startup, which buys the
 /// same type on both sides of the comparison.
 impl std::str::FromStr for Shape {
-    type Err = NotationError;
+    type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         s.split(';')
             .map(|term| {
                 term.split_once('=')
                     .map(|(k, v)| (&*Box::leak(k.to_string().into_boxed_str()), v.to_string()))
-                    .ok_or_else(|| NotationError::format(Notation::Fingerprint, term))
+                    .ok_or(ParseError::Term)
             })
             .collect::<Result<Vec<_>, _>>()
             .map(Self)

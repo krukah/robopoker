@@ -1,7 +1,7 @@
 /// Named position at a poker table relative to the dealer button.
 ///
 /// Position names vary by table size:
-/// - Heads-up (2): BTN (=SB), BB
+/// - Heads-up (2): SB (on the button), BB
 /// - 6-max: BTN, SB, BB, UTG, HJ, CO
 /// - 9/10-max: BTN, SB, BB, UTG(0..n), MP(0..n), HJ, CO
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -21,7 +21,7 @@ impl PositionName {
         let offset = (seat + table - dealer) % table;
         match table {
             2 => match offset {
-                0 => Self::BTN,
+                0 => Self::SB,
                 _ => Self::BB,
             },
             6 => match offset {

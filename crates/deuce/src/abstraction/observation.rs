@@ -35,17 +35,30 @@ impl Observation {
             .map(Hand::from)
             .map(Strength::from)
             .map(|villain| hero.cmp(&villain))
-            .fold((0u16, 0u16), |(wins, total), ord| match ord {
+            .fold((0u32, 0u32), |(wins, total), ord| match ord {
                 Ordering::Greater => (wins + 2, total + 2),
                 Ordering::Equal => (wins + 1, total + 2),
                 Ordering::Less => (wins, total + 2),
             });
-        Probability::from(won) / Probability::from(sum)
+        won as Probability / sum as Probability
     }
 
-    /// Monte Carlo equity estimation (not yet implemented).
-    pub fn simulate(&self, _: usize) -> Probability {
-        todo!("run out some number of simulations and take equity as average")
+    /// Equity against a uniform random hand before the river: the mean of exact river
+    /// [`Self::equity`] over `trials` random runouts. Exact on the river.
+    pub fn simulate(&self, trials: usize) -> Probability {
+        use rand::seq::IndexedRandom;
+        if self.street() == Street::Rive {
+            return self.equity();
+        }
+        let need = 5 - self.public().size();
+        let deck = Hand::from(*self).complement().collect::<Vec<Card>>();
+        let ref mut rng = rand::rng();
+        (0..trials)
+            .map(|_| deck.choose_multiple(rng, need).copied().collect::<Hand>())
+            .map(|runout| Self::from((*self.pocket(), Hand::add(*self.public(), runout))))
+            .map(Self::equity)
+            .sum::<Probability>()
+            / trials as f32
     }
 
     /// Equity of `self` vs a specific villain pocket on the shared board:
@@ -79,7 +92,7 @@ impl Observation {
                 }
             })
             .sum::<Probability>();
-        total / trials as Probability
+        total / trials as f32
     }
 
     /// Infers the street from total observed cards.
@@ -128,7 +141,7 @@ impl From<i64> for Observation {
             (0u64..8u64)
                 .map(|i| bits >> (i * 8))
                 .take_while(|&bits| bits > 0)
-                .map(|bits| bits.to_le_bytes()[0])
+                .map(|bits| bits as u8)
                 .map(|bits| bits - 1) // distinguish 0x00 and 2c
                 .map(Card::from)
                 .map(Hand::from)
@@ -195,33 +208,33 @@ impl From<(Hole, Board)> for Observation {
 
 /// losing ordering information, reduce revealed cards into Observation
 impl TryFrom<Vec<Card>> for Observation {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(cards: Vec<Card>) -> Result<Self, Self::Error> {
         if cards.iter().collect::<std::collections::BTreeSet<_>>().len() == cards.len() {
             match cards.len() {
                 2 | 5 | 6 | 7 => Ok(Self::from((Hand::from(cards[..2].to_vec()), Hand::from(cards[2..].to_vec())))),
-                _ => Err(CardError::Count(cards.len())),
+                _ => Err(format!("invalid card count: {}", cards.len())),
             }
         } else {
-            Err(CardError::Duplicate(cards.len()))
+            Err(format!("duplicate cards: {}", cards.len()))
         }
     }
 }
 
 impl TryFrom<&str> for Observation {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         let (pocket, public) = s.trim().split_once(Self::SEPARATOR).unwrap_or((s.trim(), ""));
         let pocket = Hand::try_from(pocket)?;
         let public = Hand::try_from(public)?;
         if Hand::overlaps(&pocket, &public) {
-            return Err(CardError::Overlap { pocket, public });
+            return Err("duplicate cards between pocket and board".to_string());
         }
         match (pocket.size(), public.size()) {
             (2, 0 | 3 | 4 | 5) => Ok(Self::from((pocket, public))),
-            _ => Err(CardError::Counts { pocket, public }),
+            _ => Err(format!("invalid card counts: {pocket} {public}")),
         }
     }
 }

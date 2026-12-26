@@ -5,7 +5,8 @@ use monge::Support;
 /// Actions in Leduc Hold'em.
 ///
 /// Deal edges carry exact cards (for chance nodes).
-/// Betting edges are the standard poker actions.
+/// Betting edges are the standard poker actions; `Raise` is the round's
+/// first bet or its one raise, each of the round's fixed size.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LeducEdge {
     Deal(Card),

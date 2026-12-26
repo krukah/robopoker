@@ -6,8 +6,8 @@ use kicker::Turn;
 ///
 /// Both figures are in big blinds so they compare across services regardless of each one's chip
 /// denomination. `aivat` is the *service's* luck-adjusted estimate of the same hand — present
-/// only where the opponent computes one (Slumbot does not), which is why it reads as a second
-/// opinion rather than a replacement.
+/// only where the opponent computes one (GTO Wizard does, Slumbot does not), which is why it
+/// reads as a second opinion rather than a replacement.
 #[derive(Debug, Clone, Copy)]
 pub struct Outcome {
     hero: Turn,

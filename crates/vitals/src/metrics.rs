@@ -170,7 +170,7 @@ impl Handles {
         let _ = HANDLES.set(Handles::build(meter));
     }
 
-    #[expect(clippy::too_many_lines, reason = "one flat declaration per metric; splitting scatters the registry")]
+    #[allow(clippy::too_many_lines, reason = "one flat block per registered instrument")]
     fn build(meter: &Meter) -> Handles {
         Handles {
             mccfr_steps: meter

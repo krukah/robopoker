@@ -3,13 +3,17 @@ use kicker::*;
 use pokerkit::*;
 use std::collections::HashSet;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::*;
+use tokio::sync::watch;
 
 /// Shared state across all engine phases.
 pub(crate) struct EngineCore {
     live: LiveGame,
-    timing: Pacing,
+    pace: watch::Receiver<Pacing>,
+    banks: [Duration; N],
+    cap: Duration,
     skip: Arc<Notify>,
     tx: UnboundedSender<Inbox>,
     rx: UnboundedReceiver<Inbox>,
@@ -24,7 +28,9 @@ impl EngineCore {
     pub(crate) fn new(tx: UnboundedSender<Inbox>, rx: UnboundedReceiver<Inbox>) -> Self {
         Self {
             live: LiveGame::default(),
-            timing: Pacing::default(),
+            pace: watch::channel(Pacing::default()).1,
+            banks: [Duration::ZERO; N],
+            cap: Duration::ZERO,
             skip: Arc::new(Notify::new()),
             tx,
             rx,
@@ -80,6 +86,7 @@ impl EngineCore {
                 .collect(),
             settlements: self.live().settlements().to_vec(),
             history: self.history().clone(),
+            bank: self.banks().get(pos).map_or(0, |b| b.as_millis() as u64),
         }
     }
 
@@ -112,12 +119,60 @@ impl EngineCore {
     }
 
     pub(crate) async fn commence(&mut self) {
+        self.refill();
         self.interruptible(self.timing().hole()).await;
         for i in 0..self.players().len() {
             let hole = self.live().game().seats()[i].cards();
             self.live_mut().deal_hole(i, hole);
         }
         self.push_snapshots();
+    }
+
+    /// A bank the player resized starts full at its new size. Returns whether
+    /// it did, so a caller mid-decision knows to tell the wire.
+    pub(crate) fn rebase(&mut self) -> bool {
+        let cap = self.timing().bank();
+        (cap != self.cap())
+            .then(|| {
+                *self.cap_mut() = cap;
+                *self.banks_mut() = [cap; N];
+            })
+            .is_some()
+    }
+
+    pub(super) fn refill(&mut self) {
+        if !self.rebase() {
+            let cap = self.cap();
+            let refill = self.timing().refill();
+            self.banks_mut().iter_mut().for_each(|b| *b = (*b + refill).min(cap));
+        }
+    }
+
+    pub(crate) fn wired(&self, pos: Position) -> bool {
+        self.wires().get(pos).is_some_and(Option::is_some)
+    }
+
+    /// How long a seat may take over one decision: a bot's cap, an untimed
+    /// player's abandonment, or a timed player's clock plus their bank.
+    pub(crate) fn allowance(&self, pos: Position) -> Duration {
+        match (self.wired(pos), self.timing().decision()) {
+            (false, _) => Duration::from_millis(PACE_DECISION),
+            (true, None) => Duration::from_millis(PACE_ABANDON),
+            (true, Some(clock)) => clock + self.banks().get(pos).copied().unwrap_or_default(),
+        }
+    }
+
+    /// Draws down the bank by whatever a decision ran past the clock.
+    pub(crate) fn spend(&mut self, pos: Position, elapsed: Duration, prompt: Prompt) {
+        if let (true, Some(clock)) = (self.wired(pos), self.timing().decision())
+            && let Some(bank) = self.banks_mut().get_mut(pos)
+        {
+            *bank = if prompt.expired() {
+                Duration::ZERO
+            } else {
+                bank.saturating_sub(elapsed.saturating_sub(clock))
+            };
+        }
     }
 
     pub(crate) fn unicast(&self, i: usize, event: Event) {
@@ -158,7 +213,31 @@ impl EngineCore {
     }
 
     pub fn timing(&self) -> Pacing {
-        self.timing
+        *self.pace().borrow()
+    }
+
+    pub fn pace(&self) -> &watch::Receiver<Pacing> {
+        &self.pace
+    }
+
+    pub fn pace_mut(&mut self) -> &mut watch::Receiver<Pacing> {
+        &mut self.pace
+    }
+
+    fn banks(&self) -> &[Duration; N] {
+        &self.banks
+    }
+
+    fn banks_mut(&mut self) -> &mut [Duration; N] {
+        &mut self.banks
+    }
+
+    fn cap(&self) -> Duration {
+        self.cap
+    }
+
+    fn cap_mut(&mut self) -> &mut Duration {
+        &mut self.cap
     }
 
     pub fn skip_mut(&mut self) -> &mut Arc<Notify> {

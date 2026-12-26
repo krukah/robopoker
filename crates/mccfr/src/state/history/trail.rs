@@ -1,6 +1,9 @@
 //! A linear descent list, tagged by where it came from.
 use crate::*;
 
+/// A hand is rarely longer than this, so a trail rarely leaves the stack.
+type Steps<G> = smallvec::SmallVec<[DescentOf<G>; 16]>;
+
 /// A list of [`Descent`] pairs, tagged with its [`Provenance`].
 ///
 /// The three aliases ([`Replay`], [`Prefix`], [`Story`]) are shape-identical — the marker is
@@ -8,7 +11,7 @@ use crate::*;
 /// to something expecting solver-preceding context, and the fencepost question stays an active
 /// decision.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Trail<G, K>(Vec<DescentOf<G>>, std::marker::PhantomData<K>)
+pub struct Trail<G, K>(Steps<G>, std::marker::PhantomData<K>)
 where
     G: CfrGame,
     K: Provenance;
@@ -19,7 +22,7 @@ where
     K: Provenance,
 {
     fn default() -> Self {
-        Self::new(Vec::new())
+        std::iter::empty().collect()
     }
 }
 
@@ -28,21 +31,13 @@ where
     G: CfrGame,
     K: Provenance,
 {
-    pub fn new(descents: Vec<DescentOf<G>>) -> Self {
-        Self(descents, std::marker::PhantomData)
-    }
-
     pub fn as_slice(&self) -> &[DescentOf<G>] {
         &self.0
     }
 
-    pub fn into_inner(self) -> Vec<DescentOf<G>> {
-        self.0
-    }
-
     /// The edges nearest first, to chain after a path into [`Encoding::public`].
     pub fn nearest(&self) -> impl Iterator<Item = G::E> + '_ {
-        self.0.iter().rev().map(|d| d.1)
+        self.iter().rev().map(|d| d.1)
     }
 }
 
@@ -62,7 +57,7 @@ where
     G: CfrGame,
 {
     fn from(prefix: &Trail<G, Fixed>) -> Self {
-        Self::new(prefix.as_slice().to_vec())
+        prefix.into_iter().collect()
     }
 }
 
@@ -84,7 +79,7 @@ where
     K: Provenance,
 {
     type Item = DescentOf<G>;
-    type IntoIter = std::vec::IntoIter<DescentOf<G>>;
+    type IntoIter = smallvec::IntoIter<[DescentOf<G>; 16]>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()
@@ -113,6 +108,6 @@ where
     where
         I: IntoIterator<Item = DescentOf<G>>,
     {
-        Self::new(iter.into_iter().collect())
+        Self(iter.into_iter().collect(), std::marker::PhantomData)
     }
 }

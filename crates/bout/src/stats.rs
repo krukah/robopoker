@@ -18,7 +18,7 @@ impl Stats {
         let total = sample.iter().sum::<f64>();
         let stddev = match hands {
             0 | 1 => 0.0,
-            n => (sample.iter().map(|x| (x - total / Self::real(n)).powi(2)).sum::<f64>() / Self::real(n - 1)).sqrt(),
+            n => (sample.iter().map(|x| (x - total / n as f64).powi(2)).sum::<f64>() / (n - 1) as f64).sqrt(),
         };
         Self { hands, total, stddev }
     }
@@ -37,7 +37,7 @@ impl Stats {
     pub fn rate(&self) -> f64 {
         match self.hands() {
             0 => 0.0,
-            n => self.total() / Self::real(n) * 100.0,
+            n => self.total() / n as f64 * 100.0,
         }
     }
 
@@ -50,18 +50,13 @@ impl Stats {
     pub fn confidence(&self) -> f64 {
         match self.hands() {
             0 => 0.0,
-            n => 1.96 * self.stddev() / Self::real(n).sqrt() * 100.0,
+            n => 1.96 * self.stddev() / (n as f64).sqrt() * 100.0,
         }
     }
 
     /// Lower bound of that interval — the pessimistic read, and the figure
-    /// a leaderboard should rank on.
+    /// GTO Wizard's public leaderboard ranks on.
     pub fn lower(&self) -> f64 {
         self.rate() - self.confidence()
-    }
-
-    /// A hand count as a float for averaging.
-    fn real(n: usize) -> f64 {
-        n as f64
     }
 }

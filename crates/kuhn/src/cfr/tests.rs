@@ -14,6 +14,7 @@ macro_rules! kuhn {
             fn [<$S:lower _ $R:lower _ $W:lower>]() {
                 let solver = Tabular::<KuhnEncoder, $R, $W, $S, 1>::default().solve(N18);
                 let e = Grower::exploitability(&solver);
+                println!("{} + {} + {}: exploitability = {:.4}", stringify!($S), stringify!($R), stringify!($W), e);
                 assert!(e < $tol, "exploitability {:.4} >= {:.3}", e, $tol);
             }
         }
@@ -27,7 +28,7 @@ impl Info {
 }
 
 /// Regression guard: `sampling_strategy` must be a true probability distribution (Σ ≈
-/// 1), so `sampling_reach` uses the same probability `WeightedIndex` draws from.
+/// 1), so reaches divide by the same probability `Draw` draws with.
 #[test]
 fn sampling_strategy_is_normalized() {
     let solver = Tabular::<KuhnEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(1 << 12);
@@ -35,7 +36,7 @@ fn sampling_strategy_is_normalized() {
     for rank in [Rank::J, Rank::Q, Rank::K] {
         for node in [History::Open, History::Bet, History::Check, History::CheckBet] {
             let info = Info::view(rank, node);
-            let sum = p.sampling_strategy(&info).iter().map(|(_, q)| *q).sum::<f32>();
+            let sum = p.sampling_strategy(&info).iter().map(|Scored(_, q)| q).sum::<f32>();
             assert!((sum - 1.0).abs() < 1e-4, "sampling_strategy({rank:?}, {node:?}) sums to {sum:.5}, not 1");
         }
     }
@@ -68,16 +69,15 @@ fn converged_solution() {
     for (info, edges) in solver.profile().encounters() {
         let s = format!("{info}");
         if s == "J|" || s == "Q|" || s == "K|" {
-            for edge in edges.keys() {
+            for edge in edges.edges() {
                 writeln!(out, "  {} {:>5}  avg={:.3}", s, edge, profile.averaged_policy(info, edge)).expect("stdout");
             }
         }
     }
     writeln!(out, "\n=== Full Solution ===").expect("stdout");
     for (info, edges) in solver.profile().encounters() {
-        for edge in edges.keys() {
-            writeln!(
-                out,
+        for edge in edges.edges() {
+            writeln!(out,
                 "{:>12} {:>5}  avg={:.3}  inst={:.3}",
                 format!("{info}"), format!("{edge}"),
                 profile.averaged_policy(info, edge), profile.instant_policy(info, edge),
@@ -140,7 +140,7 @@ const WORLDS: usize = 2;
 
 impl Info {
     fn subpolicy(
-        profile: &WorldProfile<'_, subgame::DepthView<'_, Book<KuhnInfo>, 1>>,
+        profile: &SubGameProfile<'_, Book<KuhnInfo>, 1>,
         rank: Rank,
         node: History,
         edge: KuhnEdge,
@@ -154,11 +154,11 @@ impl Info {
                 Equilibrium::averaged_policy(profile, &wi, &fe)
             })
             .sum::<pokerkit::Probability>()
-            / WORLDS.to_f32()
+            / WORLDS as pokerkit::Probability
     }
 
     #[rustfmt::skip]
-    fn subgame_nash(profile: &WorldProfile<'_, subgame::DepthView<'_, Book<KuhnInfo>, 1>>) {
+    fn subgame_nash(profile: &SubGameProfile<'_, Book<KuhnInfo>, 1>) {
         assert!(Self::subpolicy(profile, Rank::K, History::Bet,      KuhnEdge::Call)  > 0.90,  "K|B  should call");
         assert!(Self::subpolicy(profile, Rank::K, History::CheckBet, KuhnEdge::Call)  > 0.90,  "K|XB should call");
     }
@@ -175,8 +175,8 @@ macro_rules! subgame {
                 let prior = blueprint.encoder().baseline(&root, external);
                 let profile = SubGameSolver::<_, 1, _>::new(
                     blueprint,
-                    external,
-                    prior.partition::<2>(),
+                    Holder::new(KuhnTurn::Player(0), blueprint.encoder().spectated().partition()),
+                    Holder::new(external, prior.partition::<2>()),
                     CfrRecall::new(vec![], root),
                 )
                 .solve(N16)
@@ -203,8 +203,8 @@ fn subgame_after_check() {
     let prior = blueprint.encoder().baseline(&entry, external);
     let profile = SubGameSolver::<_, 1, _>::new(
         blueprint,
-        external,
-        prior.partition::<2>(),
+        Holder::new(KuhnTurn::Player(1), blueprint.encoder().spectated().partition()),
+        Holder::new(external, prior.partition::<2>()),
         CfrRecall::new(Replay::<KuhnGame>::trace([KuhnEdge::Check]), entry),
     )
     .solve(N16)
@@ -222,8 +222,8 @@ fn subgame_after_bet() {
     let prior = blueprint.encoder().baseline(&entry, external);
     let profile = SubGameSolver::<_, 1, _>::new(
         blueprint,
-        external,
-        prior.partition::<2>(),
+        Holder::new(KuhnTurn::Player(1), blueprint.encoder().spectated().partition()),
+        Holder::new(external, prior.partition::<2>()),
         CfrRecall::new(Replay::<KuhnGame>::trace([KuhnEdge::Bet]), entry),
     )
     .solve(N16)
@@ -235,11 +235,11 @@ fn subgame_after_bet() {
 #[test]
 #[ignore = "slow: convergence curve sweep"]
 fn subgame_convergence_curve() {
-    let mut err = std::io::stderr().lock();
     let n_weak: usize = 1 << 8;
     let n_strong: usize = 1 << 16;
     let ref weak = Tabular::<KuhnEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(n_weak);
     let ref strong = Tabular::<KuhnEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(N18);
+    let mut err = std::io::stderr().lock();
     writeln!(err, "\n=== blueprint exploitability ===").expect("stderr");
     writeln!(err, "  weak   (2^8):  {:.6}", Grower::exploitability(weak)).expect("stderr");
     writeln!(err, "  strong (2^18): {:.6}", Grower::exploitability(strong)).expect("stderr");
@@ -249,8 +249,12 @@ fn subgame_convergence_curve() {
     let external = KuhnTurn::Player(1);
     let root = KuhnGame::root();
     let prior = weak.encoder().baseline(&root, external);
-    let mut solver =
-        SubGameSolver::<_, 1, _>::new(weak, external, prior.partition::<2>(), CfrRecall::new(vec![], root));
+    let mut solver = SubGameSolver::<_, 1, _>::new(
+        weak,
+        Holder::new(KuhnTurn::Player(0), weak.encoder().spectated().partition()),
+        Holder::new(external, prior.partition::<2>()),
+        CfrRecall::new(vec![], root),
+    );
     for i in 1..=n_strong {
         solver.step();
         if i.is_power_of_two() {
@@ -282,7 +286,7 @@ fn subgame_convergence_curve() {
         }
     }
     writeln!(err, "\n=== checks ===").expect("stderr");
-    let regret = profile.sum_regret();
+    let regret = profile.sum_regret() / SubgameHyperParams::get().batch() as pokerkit::Utility;
     writeln!(err, "  regret converged: {regret:.6} (< 0.001)").expect("stderr");
     assert!(regret < 0.001, "subgame regret {regret:.6} >= 0.001");
     assert!(Info::subpolicy(profile, Rank::K, History::Bet, KuhnEdge::Call) > 0.90, "K|B call");
@@ -298,11 +302,25 @@ fn restrict_produces_valid_deals() {
     let encoder = KuhnEncoder;
     let external = KuhnTurn::Player(1);
     let root = KuhnGame::root();
-    let belief = encoder.baseline(&root, external).partition::<WORLDS>();
+    let holder = Holder::new(external, encoder.baseline(&root, external).partition::<WORLDS>());
     for w in 0..WORLDS {
-        let game = encoder.restrict(external, World::from(w), &belief, &root);
+        let game = holder
+            .stratum(World::from(w))
+            .restrict(&encoder, &root, &mut rand::rng());
         assert_ne!(game.hole_card(0), game.hole_card(1));
+        assert_eq!(holder.belief().world(&game.hole_rank(1)), Some(World::from(w)));
     }
+}
+
+/// The other player can hold the only card with the secret a world draws.
+#[test]
+fn restrict_survives_a_blocked_secret() {
+    let root = KuhnGame::root();
+    let blocked = Posterior::default().add(root.hole_rank(0), 1.0);
+    let game = Holder::new(KuhnTurn::Player(1), blocked.partition::<1>())
+        .stratum(World::from(0))
+        .restrict(&KuhnEncoder, &root, &mut rand::rng());
+    assert_ne!(game.hole_card(0), game.hole_card(1));
 }
 
 /// Action-conditioned subgame: posterior weighted by blueprint reach.
@@ -314,27 +332,18 @@ fn subgame_with_reach_conditioned_posterior() {
     let root = KuhnGame::root();
     let entry = root.apply(KuhnEdge::Check).apply(KuhnEdge::Bet);
     let prefix = [KuhnEdge::Check, KuhnEdge::Bet];
-    // compute action-conditioned posterior over external's hand
-    let prior = Card::ALL
-        .into_iter()
-        .filter(|&c| c != root.hole_card(0))
-        .map(|c| root.with_card(1, c))
-        .map(|game| {
-            let reach = blueprint.external_reach(game, internal, prefix);
-            let secret = game.hole_rank(1);
-            (secret, reach)
-        })
-        .fold(Posterior::default(), |post, (s, r)| post.add(s, r));
+    let line = Line::new(internal, root, prefix);
+    let prior = blueprint.encoder().posterior(blueprint.profile(), &line, external);
     let belief = prior.partition::<WORLDS>();
     let profile = SubGameSolver::<_, 1, _>::new(
         blueprint,
-        external,
-        belief,
+        Holder::new(KuhnTurn::Player(0), blueprint.encoder().spectated().partition()),
+        Holder::new(external, belief),
         CfrRecall::new(Replay::<KuhnGame>::trace(prefix), entry),
     )
     .solve(N16)
     .into_profile();
-    let regret = profile.sum_regret();
+    let regret = profile.sum_regret() / SubgameHyperParams::get().batch() as pokerkit::Utility;
     assert!(regret < 0.01, "regret {regret:.6} >= 0.01");
     assert!(Info::subpolicy(&profile, Rank::K, History::CheckBet, KuhnEdge::Call) > 0.90, "K|XB call");
 }

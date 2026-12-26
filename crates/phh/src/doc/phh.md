@@ -17,7 +17,7 @@ The four consumers, in the order they became useful:
 
 - **conformance** — does [`Replay::replay`] reproduce every logged `finishing_stacks`?
   An independent reference implementation of multiway settlement.
-- **calibration** — do the observed bet sizes land on our `Size` grid?
+- **calibration** — do the observed bet sizes land on our raise grid?
   Reads [`Node`] and needs no blueprint.
 - **agreement** ([`Agreement`]) — does our blueprint choose what Pluribus
   chose, on the subset of hands that are heads-up in our tree's sense?

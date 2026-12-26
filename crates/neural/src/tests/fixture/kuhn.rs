@@ -25,7 +25,7 @@ impl Embedder for KuhnEmbedder {
             Rank::Q => 1,
             Rank::K => 2,
         };
-        let node = match info.public().subgame().as_slice() {
+        let node = match info.public().subgame() {
             [] => 0,
             [KuhnEdge::Check] => 1,
             [KuhnEdge::Bet] => 2,

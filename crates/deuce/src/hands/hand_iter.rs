@@ -42,15 +42,11 @@ impl HandIterator {
     ///
     /// See: <https://graphics.stanford.edu>/~seander/bithacks.html#NextBitPermutation
     fn permute(&self) -> u64 {
-        let bits   = /* 000_100                       */ self.bits();
-        let filled = /* 000_111 <- 000_100 || 000_110 */ bits | (bits - 1);
-        let carry  = /* 001_000 <-                    */ filled + 1;
-        let holes  = /* 111_000 <-                    */ !filled;
-        let lowest = /* 001_000 <- 111_000 && 001_000 */ holes & carry;
-        let tail   = /* 000_111 <-                    */ lowest - 1;
-        let shift  = /*         << xxx                */ 1 + bits.trailing_zeros();
-        let spill  = /* 000_000 <-                    */ tail >> shift;
-        carry | spill
+        let bits = /* 000_100                    */ self.bits();
+        let fill = /* 000_111 <- 000_100 | 000_011 */ bits | (bits - 1);
+        let next = /* 001_000 <- 000_111 + 1       */ fill + 1;
+        let tail = /* 000_111 <- (!fill & next) - 1 */ (!fill & next) - 1;
+        next | (tail >> (1 + bits.trailing_zeros()))
     }
 
     fn look(&self) -> Hand {

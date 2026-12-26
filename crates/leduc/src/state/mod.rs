@@ -3,7 +3,11 @@ mod game;
 mod leduc_game;
 mod node;
 mod outcome;
+mod rules;
 mod turn;
+
+#[cfg(test)]
+mod tests;
 
 pub use edge::*;
 pub use game::*;

@@ -1,24 +1,23 @@
-//! Trait for computing biased continuation payoffs at frontier nodes.
+//! Trait for sampling biased continuation payoffs at frontier nodes.
 use crate::*;
+use mccfr::units::Utility;
 use mccfr::*;
 
-/// Computes frontier payoff matrices. The implementor bundles a [`Encoding`] with a blueprint
+/// Samples frontier payoffs. The implementor bundles a [`Encoding`] with a blueprint
 /// profile, so `&self` serves both game encoding and strategy lookup.
 ///
-/// `payoffs` is the only place the meaning of a `Continuation(k)` index is pinned down — that
-/// contract is game-specific and lives nowhere else. A no-op continuation layer should return
-/// `Payoffs::uniform(...)` explicitly.
+/// `payoff` is the only place the meaning of a `Continuation(k)` index is pinned down — that
+/// contract is game-specific and lives nowhere else.
 pub trait DepthSampler<const D: usize>: Encoding {
     type Blueprint: Profile<F = Self::F>;
 
     fn blueprint(&self) -> &Self::Blueprint;
-    /// Frontier EV matrix given the authoritative walk that led here.
-    ///
-    /// `prefix` carries `(turn, edge)` pairs captured by whoever walked
-    /// the tree originally — the turns are ground truth, not
-    /// reconstructed from edges (which is unsafe for games with
-    /// chip-snapping or randomized chance).
-    fn payoffs(&self, prefix: &Prefix<GameOf<Self>>, game: &GameOf<Self>, internal: TurnOf<Self>) -> Payoffs<D>;
+    /// The internal player's payoff when both players follow their `picks` from `at` on.
+    fn payoff<R>(&self, at: &Horizon<GameOf<Self>>, picks: Picks, rng: &mut R) -> Utility
+    where
+        R: rand::Rng + ?Sized;
+    /// The secret `turn` holds, whoever is to act.
+    fn holding(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self>;
 }
 
 /// A tabular solver samples frontiers with its encoder against its own profile.
@@ -35,7 +34,14 @@ where
         self.profile()
     }
 
-    fn payoffs(&self, prefix: &Prefix<GameOf<Self>>, game: &GameOf<Self>, internal: TurnOf<Self>) -> Payoffs<D> {
-        self.encoder().payoffs(self.profile(), prefix, game, internal)
+    fn payoff<G>(&self, at: &Horizon<GameOf<Self>>, picks: Picks, rng: &mut G) -> Utility
+    where
+        G: rand::Rng + ?Sized,
+    {
+        self.encoder().payoff(self.profile(), at, picks, rng)
+    }
+
+    fn holding(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self> {
+        self.encoder().holding(game, turn)
     }
 }

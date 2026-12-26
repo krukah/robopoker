@@ -2,7 +2,7 @@
 name         = "mccfr"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Game-agnostic Monte Carlo Counterfactual Regret Minimization framework"
 license      = "MIT"
@@ -15,12 +15,10 @@ doctest = false
 
 [features]
 default = ["server"]
-server  = ["pokerkit/server", "rayon", "vitals"]
+server  = ["rayon", "vitals"]
 async   = ["async-trait", "futures"]
 
 [dependencies]
-pokerkit    = { workspace = true }
-kicker      = { workspace = true }
 monge       = { workspace = true }
 vitals      = { workspace = true, optional = true }
 rand        = { workspace = true }
@@ -32,7 +30,7 @@ async-trait = { optional = true, version = "0.1" }
 futures     = { optional = true, version = "0.3" }
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+rustix = { version = "1", features = ["time"] }
 
 [lints]
 workspace = true

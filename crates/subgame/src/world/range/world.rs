@@ -1,5 +1,4 @@
 //! World index for safe subgame solving.
-use monge::Support;
 
 /// Index of an alternative world in the subgame gadget.
 ///
@@ -8,8 +7,11 @@ use monge::Support;
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct World(usize);
 
-impl Support for World {}
 impl World {
+    pub fn all<const W: usize>() -> impl Iterator<Item = Self> + Clone {
+        (0..W).map(Self)
+    }
+
     pub fn index(&self) -> usize {
         self.0
     }

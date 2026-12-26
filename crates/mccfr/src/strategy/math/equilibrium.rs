@@ -1,6 +1,6 @@
+use crate::units::*;
 use crate::*;
 use monge::Density;
-use pokerkit::*;
 use std::collections::HashMap;
 
 impl<T> Equilibrium for T where T: Profile {}
@@ -22,7 +22,7 @@ pub trait Equilibrium: Profile {
             .map(<TurnOf<Self>>::from)
             .map(|i| self.optimal_response_payoff(partition, i))
             .sum::<Utility>()
-            / <TurnOf<Self>>::players().to_f32()
+            / <TurnOf<Self>>::players() as Utility
     }
 
     /// Expected value at an infoset, for frontier evaluation in depth-limited
@@ -82,36 +82,30 @@ pub trait Equilibrium: Profile {
         br: Option<&HashMap<InfoOf<Self>, EdgeOf<Self>>>,
     ) -> Utility {
         let n = node.width();
-        let kids = node.children();
-        let recurse = |x| self.subgamed_payoff(x, hero, br);
+        let value = |child: &Node<Self::F>| self.subgamed_payoff(child, hero, br);
+        let policy = |edge| self.averaged_policy(node.info(), edge);
         match node.game().turn() {
             _ if n == 0 => self.terminal_value(node, hero),
-            t if t == <TurnOf<Self>>::chance() => kids.iter().map(recurse).sum::<Utility>() / n.to_f32(),
-            t if t == hero => match br {
-                Some(br) => br
-                    .get(node.info())
-                    .map(|e| node.step(e))
-                    .map(|n| n.expect("hero unreachable without BR"))
-                    .as_ref()
-                    .map(recurse)
-                    .expect("edge seen in BR"),
-                None => kids
-                    .iter()
-                    .map(|x| self.averaged_policy(node.info(), x.incoming().expect("non-root")) * recurse(x))
-                    .sum(),
-            },
-            _ => kids
-                .iter()
-                .map(|x| self.averaged_policy(node.info(), x.incoming().expect("non-root")) * recurse(x))
+            t if t == <TurnOf<Self>>::chance() => {
+                node.children().map(|Child(_, ref child)| value(child)).sum::<Utility>() / n as Utility
+            }
+            t if t == hero && br.is_some() => br
+                .and_then(|br| br.get(node.info()))
+                .map(|e| node.step(e).expect("hero unreachable without BR"))
+                .as_ref()
+                .map(value)
+                .expect("edge seen in BR"),
+            _ => node
+                .children()
+                .map(|Child(edge, ref child)| policy(edge) * value(child))
                 .sum(),
         }
     }
 
     /// Product of opponent strategy probabilities along the path to `node`.
     ///
-    /// Walks **upward** via parent pointers; dual of
-    /// [`Solver::external_reach`](crate::Solver::external_reach),
-    /// which walks **downward** replaying edges forward.
+    /// Walks **upward** via parent pointers, where [`Suppose::reach`] walks **downward** along a
+    /// line and scores the one player instead of all the others.
     fn external_reach(&self, node: &Node<Self::F>, hero: TurnOf<Self>) -> Probability {
         node.decisions()
             .filter(|choice| choice.turn() != hero)
@@ -146,7 +140,6 @@ pub trait Equilibrium: Profile {
     fn optimal_cfactual_payoff(&self, infoset: &InfoSet<Self::F>, edge: &EdgeOf<Self>, hero: &TurnOf<Self>) -> Utility {
         infoset
             .span()
-            .iter()
             .filter_map(|n| n.step(edge))
             .map(|c| self.external_reach(&c, *hero) * self.external_payoff(&c, *hero))
             .sum()
@@ -157,9 +150,9 @@ pub trait Equilibrium: Profile {
         infoset
             .info()
             .menu()
-            .map(|edge| (edge, self.optimal_cfactual_payoff(infoset, &edge, &hero)))
-            .max_by(|(_, a), (_, b)| a.partial_cmp(b).expect("good values"))
+            .map(|edge| Scored(edge, self.optimal_cfactual_payoff(infoset, &edge, &hero)))
+            .max_by(|Scored(_, a), Scored(_, b)| a.total_cmp(b))
+            .map(|Scored(edge, _)| edge)
             .expect("info set has actions")
-            .0
     }
 }

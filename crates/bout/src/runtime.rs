@@ -69,7 +69,8 @@ where
 
     /// Hydrate once, then run every session to completion.
     pub async fn run(self) {
-        tracing::debug!(
+        // lint:allow(happy-path-log) startup line naming the lineup an operator launched
+        tracing::info!(
             rival = R::ADVERSARY.service(),
             variants = %self.lineup(),
             mode = ?self.mode(),
@@ -112,7 +113,7 @@ where
         auth: R::Auth,
         variant: Variant,
         db: Arc<tokio_postgres::Client>,
-        flagship: Option<&'static nlhe::Flagship>,
+        flagship: Option<&'static dyn parlor::Model>,
         throttle: Throttle,
         mode: Mode,
         epoch: i64,

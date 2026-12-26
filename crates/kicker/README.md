@@ -20,13 +20,13 @@ flowchart LR
     Settle -.->|next hand| Root
 ```
 
-Concrete `Action`s (exact chip amounts) map to abstract `Edge`s for strategy lookup, decoupling the tree shape from stack depth. Raises discretize onto a bet-sizing grid via `Size` — `BBs(n)` for preflop opens and `SPR(n, d)` for pot-relative bets — selected per street and depth. `Game` conversions move between the two, and a `Path` packs a sequence of `Edge`s into a `u64` for use as an information-set key.
+Concrete `Action`s (exact chip amounts) map to abstract `Edge`s for strategy lookup, decoupling the tree shape from stack depth. Raises discretize onto a bet-sizing `Grid`, selected per street and depth: `Edge::Open(n)` for preflop opens in big blinds, and `Edge::Raise(Odds)` for pot-relative bets. `Game` conversions move between the two, and a `Path` packs a sequence of `Edge`s into a `u64` for use as an information-set key.
 
 ```mermaid
 flowchart TD
     Action["Action<br/>exact chips"] <-->|"translate / actionize"| Edge["Edge<br/>abstract transition"]
-    Edge -->|Raise| Size["Size<br/>BBs or SPR"]
-    Size --> Odds["Odds fraction"]
+    Grid["Grid<br/>raises per street, depth"] -->|edges| Edge
+    Edge -->|Raise| Odds["Odds fraction"]
     Edge -->|collect| Path["Path<br/>u64 of edges"]
     Game["Game<br/>memoryless"] -->|geometry| SPRbucket["SPR bucket<br/>stack-to-pot ratio"]
     Witness["Witness<br/>perfect recall, hero cards only"] -->|root + replay| Game
@@ -43,7 +43,7 @@ Every module re-exports flat, so `kicker::Game` and `kicker::dto::ApiStrategy` n
 ```mermaid
 flowchart LR
     lib["kicker"] --> table["table/<br/>Game, Seat, State, Turn, PositionName, SPR"]
-    lib --> betting["betting/<br/>Action, Edge, Size, Odds, Raise, BiasHyperParams"]
+    lib --> betting["betting/<br/>Action, Edge, Odds, Raise, BiasHyperParams"]
     betting --> regime["regime/<br/>Regimen, Shape, Digest, Grid, axes"]
     lib --> info["info/<br/>Abstraction, Field, Live, Path, Subgame"]
     lib --> history["history/<br/>Recall, Witness, Perfect, Arrangement, Stride"]

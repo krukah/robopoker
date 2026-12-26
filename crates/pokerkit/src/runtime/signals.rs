@@ -20,7 +20,7 @@ impl Signals {
     pub fn kys() {
         tokio::spawn(async move {
             tokio::signal::ctrl_c().await.unwrap();
-            let _ = std::io::Write::write_all(&mut std::io::stdout().lock(), b"\n");
+            std::io::Write::write_all(&mut std::io::stdout(), b"\n").ok();
             tracing::warn!("violent interrupt received, exiting immediately");
             std::process::exit(0);
         });
@@ -49,7 +49,8 @@ impl Signals {
             .and_then(|d| Signals::parse_duration(&d).map(|dur| (d, dur)))
             .inspect(|(s, dur)| {
                 let _ = DEADLINE.set(std::time::Instant::now() + *dur);
-                tracing::debug!(duration = %s, "training will stop after duration");
+                // lint:allow(happy-path-log) operator audit: announces the timed-run deadline once at startup
+                tracing::info!(duration = %s, "training will stop after duration");
             });
         tokio::spawn(async move {
             tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())

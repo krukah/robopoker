@@ -1,7 +1,7 @@
 use super::*;
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ToyGame {
@@ -36,6 +36,10 @@ impl Augmentable for ToyGame {
 
     fn augment(&self, off: Self::Off) -> Self {
         Self { pot: self.pot() + off }
+    }
+
+    fn standin(_: Self::Off) -> Self::E {
+        ToyEdge::Bet
     }
 }
 

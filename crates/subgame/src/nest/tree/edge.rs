@@ -1,8 +1,8 @@
 //! Edge type for off-tree-augmented (nested) subgames.
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
 use monge::Support;
-use pokerkit::*;
 
 /// Extends a game's canonical edges with a single off-tree action — the off-abstraction payload
 /// spliced in at the nesting entry node. Only ever appears there (see
@@ -31,6 +31,17 @@ where
         }
     }
 
+    /// The wrapped canonical edge, or the off-tree action's [`Augmentable::standin`].
+    pub fn canonical<G>(self) -> E
+    where
+        G: Augmentable<E = E, Off = Off>,
+    {
+        match self {
+            Self::Game(e) => e,
+            Self::Off(o) => G::standin(o),
+        }
+    }
+
     /// The wrapped canonical edge, if this is a canonical edge.
     pub fn game(self) -> Option<E> {
         match self {
@@ -52,15 +63,6 @@ where
     E: CfrEdge,
     Off: OffPayload,
 {
-    fn default_policy(&self) -> Probability {
-        // An off-tree edge has no blueprint analog, so 0.0 leaves the
-        // `CfrEdge` default of a uniform prior.
-        match self {
-            Self::Game(e) => e.default_policy(),
-            Self::Off(_) => 0.0,
-        }
-    }
-
     fn default_regret(&self) -> Utility {
         match self {
             Self::Game(e) => e.default_regret(),

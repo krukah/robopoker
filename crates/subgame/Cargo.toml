@@ -2,7 +2,7 @@
 name         = "subgame"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Safe + depth-limited subgame solving (world-partitioned belief + depth-limited continuation)"
 license      = "MIT"
@@ -14,12 +14,11 @@ categories   = ["algorithms", "mathematics", "game-development"]
 doctest = false
 
 [dependencies]
-tracing  = { workspace = true }
-pokerkit = { workspace = true }
 mccfr    = { version = "3.0", path = "../mccfr", default-features = false }
 monge    = { workspace = true }
 petgraph = { workspace = true }
 rand     = "0.9"
+smallvec = "1"
 
 [lints]
 workspace = true

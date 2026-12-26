@@ -12,13 +12,14 @@ Wire format (serde):
 
 ```json
 { "kind": "fish" }
-{ "kind": "bot", "depth": false, "world": true, "dirac": false }
+{ "kind": "bot", "depth": true, "world": true, "dirac": false }
 ```
 
 CLI grammar:
 
 - `fish` — random opponent (no model, not in the cube)
 - `base` — the empty flag-set cube cell (raw blueprint sample)
-- `+`-joined flags from `{depth, world, dirac}` in canonical order:
-  `depth`, `world`, `dirac`, `depth+world`, `depth+dirac`,
-  `world+dirac`, `depth+world+dirac`
+- `dirac`, `depth+world`, `depth+world+dirac` — flags joined in canonical order
+
+`depth` and `world` go together: a bot with one of them is retired. Its label and
+UUID still name the hands it played, but it no longer parses or takes a seat.

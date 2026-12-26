@@ -1,6 +1,6 @@
 use super::*;
 
-const ACCESS_TOKEN_DURATION: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+const ACCESS_TOKEN_DURATION: std::time::Duration = std::time::Duration::from_mins(15);
 
 pub struct Crypto {
     encoding: jsonwebtoken::EncodingKey,

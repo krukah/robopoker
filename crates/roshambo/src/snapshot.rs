@@ -6,10 +6,10 @@ pub struct Snapshot {
     epoch: usize,
     iterated: Simplex,
     averaged: Simplex,
-    regrets: [Utility; 3],
-    weights: [Probability; 3],
+    regrets: [Accrual; 3],
+    weights: [Mass; 3],
     payoffs: [Utility; 3],
-    visits: [u32; 3],
+    visits: [u64; 3],
 }
 
 impl Snapshot {
@@ -17,10 +17,10 @@ impl Snapshot {
         epoch: usize,
         iterated: Simplex,
         averaged: Simplex,
-        regrets: [Utility; 3],
-        weights: [Probability; 3],
+        regrets: [Accrual; 3],
+        weights: [Mass; 3],
         payoffs: [Utility; 3],
-        visits: [u32; 3],
+        visits: [u64; 3],
     ) -> Self {
         Self {
             epoch,
@@ -45,11 +45,11 @@ impl Snapshot {
         &self.averaged
     }
 
-    pub fn regrets(&self) -> &[Utility; 3] {
+    pub fn regrets(&self) -> &[Accrual; 3] {
         &self.regrets
     }
 
-    pub fn weights(&self) -> &[Probability; 3] {
+    pub fn weights(&self) -> &[Mass; 3] {
         &self.weights
     }
 
@@ -57,7 +57,7 @@ impl Snapshot {
         &self.payoffs
     }
 
-    pub fn visits(&self) -> &[u32; 3] {
+    pub fn visits(&self) -> &[u64; 3] {
         &self.visits
     }
 }

@@ -1,17 +1,38 @@
 //! Axis-typed raise grid for action translation.
 
+use super::*;
+use crate::*;
+use deuce::Street;
 use pokerkit::*;
 
-/// Axis-typed raise grid. The variant tag is the axis discriminant —
-/// callers dispatch on it to choose the right `Lattice` axis
-/// without a magic `opening: bool`.
+/// The raises one `(street, depth)` cell offers. The variant is the axis they are sized on, so
+/// callers dispatch on it to choose the right [`Lattice`] axis.
 #[derive(Debug, Clone, Copy, Eq, Hash, PartialEq)]
 pub enum Grid {
-    /// BB-relative open sizes (preflop depth=0 under Pluribus).
+    /// Big blinds: the preflop opens.
     Opening(&'static [Chips]),
-    /// Indices into `RAISES` for pot-fraction raise sizes. Callers
-    /// resolve to `(numer, denom)` via `RAISES[i]` on each iteration.
-    /// This collapses the per-cell typed constants — everything
-    /// dispatches off the single `PLURIBUS_INDICES` source-of-truth.
-    Postflop(&'static [usize]),
+    /// Fractions of the pot, as indices into [`RAISES`]: every other raise. Empty where only
+    /// all-in is left.
+    Raising(&'static [usize]),
+}
+
+impl Grid {
+    /// The active regime's cell.
+    pub fn at(street: Street, depth: usize) -> Self {
+        <dyn Regimen>::active().grid(street, depth)
+    }
+
+    /// The cell's edges, read off its static tables without allocating.
+    pub fn edges(self) -> impl Iterator<Item = Edge> {
+        let (opens, raises): (&'static [Chips], &'static [usize]) = match self {
+            Self::Opening(opens) => (opens, &[]),
+            Self::Raising(raises) => (&[], raises),
+        };
+        opens.iter().copied().map(Edge::Open).chain(
+            raises
+                .iter()
+                .map(|&i| RAISES[i])
+                .map(|(n, d)| Edge::Raise(Odds::new(n, d))),
+        )
+    }
 }

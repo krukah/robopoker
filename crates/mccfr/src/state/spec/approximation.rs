@@ -20,19 +20,16 @@ pub trait Approximation {
     fn refine(r: &Self::R, e: Self::E) -> MoveOf<Self>;
 
     /// The descents of an exact move list played from `root`.
-    fn descents<I>(root: Self::R, moves: I) -> Vec<Descent<TurnOf<Self>, Self::E>>
+    fn descents<I>(root: Self::R, moves: I) -> impl Iterator<Item = Descent<TurnOf<Self>, Self::E>>
     where
         I: IntoIterator<Item = MoveOf<Self>>,
     {
-        moves
-            .into_iter()
-            .scan((root, Vec::new()), |(r, past), m| {
-                let edge = Self::coarsen(r, past.iter().rev().copied(), m);
-                let turn = r.turn();
-                *r = r.apply(m);
-                past.push(edge);
-                Some(Descent(turn, edge))
-            })
-            .collect()
+        let mut past = smallvec::SmallVec::<[Self::E; 16]>::new();
+        moves.into_iter().scan(root, move |r, m| {
+            let descent = Descent(r.turn(), Self::coarsen(r, past.iter().rev().copied(), m));
+            past.push(descent.1);
+            *r = r.apply(m);
+            Some(descent)
+        })
     }
 }

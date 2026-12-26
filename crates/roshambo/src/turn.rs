@@ -46,11 +46,7 @@ impl CfrPublic for RpsTurn {
     type G = RpsGame;
 
     fn menu(&self) -> impl Iterator<Item = RpsEdge> + use<> {
-        match self {
-            Self::Terminal => vec![],
-            _ => vec![RpsEdge::R, RpsEdge::P, RpsEdge::S],
-        }
-        .into_iter()
+        [RpsEdge::R, RpsEdge::P, RpsEdge::S].into_iter().take(self.count())
     }
 
     fn count(&self) -> usize {

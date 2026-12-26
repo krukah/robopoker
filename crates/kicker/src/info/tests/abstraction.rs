@@ -8,7 +8,7 @@ fn is_quantize_inverse_floatize() {
     for p in (0..=100u8).map(|x| Probability::from(x) / 100.) {
         let q = Abstraction::quantize(p);
         let f = Abstraction::floatize(q);
-        assert!((p - f).abs() < 1. / Numeric::count(Abstraction::N));
+        assert!((p - f).abs() < 1. / Abstraction::N as f32);
     }
 }
 

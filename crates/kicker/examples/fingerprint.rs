@@ -8,7 +8,7 @@ use kicker::Slumbot;
 use std::io::Write;
 
 fn main() -> std::io::Result<()> {
-    let ref mut out = std::io::stdout().lock();
+    let mut out = std::io::stdout().lock();
     for regimen in [&Pluribus as &dyn Regimen, &Slumbot] {
         writeln!(out, "{}\n{}\n", regimen.digest(), regimen.config())?;
     }

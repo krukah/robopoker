@@ -29,7 +29,12 @@ impl<const N: usize> DepthSampler<N> for MiniSolver {
         &self.1
     }
 
-    fn payoffs(&self, prefix: &Prefix<GameOf<Self>>, game: &GameOf<Self>, _: TurnOf<Self>) -> Payoffs<N> {
-        Payoffs::uniform(self.1.frontier_payoff(&self.encode(game, prefix.nearest())))
+    fn payoff<R>(&self, at: &Horizon<GameOf<Self>>, _: Picks, _: &mut R) -> mccfr::units::Utility
+    where
+        R: rand::Rng + ?Sized,
+    {
+        self.1.frontier_payoff(&self.encode(at.game(), at.prefix().nearest()))
     }
+
+    fn holding(&self, _: &GameOf<Self>, _: TurnOf<Self>) -> SecretOf<Self> {}
 }

@@ -50,7 +50,7 @@ where
         C: Prune<K>,
     {
         let mut km = TestLayer {
-            metric: self.metric(),
+            metric: *self.metric(),
             points: self.points().to_vec().try_into().expect("N"),
             kmeans: *self.centroids(),
             bounds: vec![C::default(); N].try_into().expect("N"),
@@ -81,8 +81,8 @@ where
             .for_each(|h| *h = Histogram::from(Observation::from(Street::Turn)));
     }
 
-    fn metric(&self) -> Metric {
-        self.metric
+    fn metric(&self) -> &Metric {
+        &self.metric
     }
 
     fn centroids_mut(&mut self) -> &mut [Histogram; K] {
@@ -132,8 +132,8 @@ where
             .map(|i| self.neighbor(i).1)
             .map(|d| d * d)
             .sum::<Energy>()
-            / pokerkit::Numeric::count(N))
-        .sqrt()
+            / N as Energy)
+            .sqrt()
     }
 }
 

@@ -42,9 +42,8 @@ where
         }
     }
 
-    /// Train over `trees / batch_size` batches, checking for interrupt between each.
-    ///
-    /// For production training, use the trainer binary which calls `step()` directly.
+    /// Train over `trees / batch_size` batches. A run that must stop early calls [`Self::step`]
+    /// directly and does its own checking.
     #[must_use]
     fn solve(mut self, trees: usize) -> Self
     where
@@ -52,26 +51,22 @@ where
     {
         for _ in 0..trees / Self::batch_size() {
             self.step();
-            if pokerkit::Signals::interrupted() {
-                break;
-            }
         }
         self
     }
 
     /// Run `step()` in a tight loop until `deadline` expires.
     ///
-    /// Returns the iteration count and wall-clock elapsed. Used by realtime
-    /// / subgame players to burn a fixed wall-clock budget on Monte Carlo
-    /// CFR refinement; per-decision regret is harvested at the relevant
-    /// infoset via [`Harvest`](super::Harvest).
-    fn spend(&mut self, deadline: std::time::Duration) -> (usize, std::time::Duration) {
+    /// Used by realtime / subgame players to burn a fixed wall-clock budget on Monte Carlo CFR
+    /// refinement; per-decision regret is harvested at the relevant infoset via
+    /// [`Harvest`](super::Harvest).
+    fn spend(&mut self, deadline: std::time::Duration) -> Spent {
         let t0 = std::time::Instant::now();
         let iterations = std::iter::repeat_with(|| ())
             .take_while(|()| t0.elapsed() < deadline)
             .map(|()| self.step())
             .count();
-        (iterations, t0.elapsed())
+        Spent::new(iterations, t0.elapsed())
     }
 
     /// Accumulate regret for each edge in the counterfactual, discounted per `Self::R`.
@@ -79,7 +74,7 @@ where
         let info = cfr.info();
         let vector = cfr.regret();
         let epoch = self.profile().t();
-        for (edge, delta) in vector {
+        for Scored(edge, delta) in vector {
             let total = self.profile().cum_regret(info, edge);
             let updated = Self::R::gain(total, *delta, epoch);
             *self.storage().mut_regret(info, edge) = updated;
@@ -91,7 +86,7 @@ where
         let info = cfr.info();
         let vector = cfr.policy();
         let epoch = self.profile().t();
-        for (edge, delta) in vector {
+        for Scored(edge, delta) in vector {
             let total = self.profile().cum_weight(info, edge);
             let updated = Self::W::learn(total, *delta, epoch);
             *self.storage().mut_weight(info, edge) = updated;
@@ -107,7 +102,7 @@ where
         for edge in info.menu() {
             let n = self.profile().cum_visits(info, &edge);
             let ev = self.storage().mut_payoff(info, &edge);
-            *ev += (cfr.payoff() - *ev) / (n + 1).to_f32();
+            *ev += (cfr.payoff() - *ev) / (n + 1) as crate::units::Utility;
         }
     }
 
@@ -119,32 +114,15 @@ where
         }
     }
 
-    /// Product of external (opponent) strategy probabilities along a linear edge path.
-    ///
-    /// Uses [`Encoding::replay`] to walk **downward** from root, yielding the same
-    /// [`Choice`]s as [`Node::decisions`] (which walks **upward**).
-    fn external_reach(
-        &self,
-        root: GameOf<Self>,
-        hero: TurnOf<Self>,
-        path: impl IntoIterator<Item = EdgeOf<Self>>,
-    ) -> pokerkit::Probability {
-        self.encoder()
-            .replay(root, path)
-            .into_iter()
-            .filter(|choice| choice.turn().is_opponent(&hero))
-            .map(|choice| self.profile().averaged_policy(choice.info(), choice.edge()))
-            .product()
-    }
-
     /// On sampled batches, folds this worker thread's CPU time for `f` into the CPU meter (see the
     /// `cpu` module), scaled by [`Solver::SAMPLE_EVERY`] to stand for the batches it skips.
     fn measured<R>(&self, f: impl FnOnce() -> R) -> R {
         if self.sampled() {
-            let (out, cpu) = crate::cpu::Cpu::measure(f);
+            let clock = crate::cpu::Cpu::start();
+            let out = f();
             self.profile()
                 .metrics()
-                .inspect(|m| m.add_cpu(cpu * Self::SAMPLE_EVERY as u32));
+                .inspect(|m| m.add_cpu(clock.elapsed() * Self::SAMPLE_EVERY as u32));
             out
         } else {
             f()
@@ -229,11 +207,9 @@ where
 
     /// Regret + policy + EV vectors at a given [`InfoSet`].
     ///
-    /// The fused `dfs` returns regret and value together, avoiding a second traversal.
+    /// The fused `dfs` finds regret and value together, avoiding a second traversal.
     fn update_vector(&self, ref infoset: InfoSet<Self::F>) -> Decisions<Self::F> {
-        let policy = self.profile().policy_vector(infoset);
-        let (regret, payoff) = self.profile().dfs(infoset);
-        Decisions::new(infoset.info(), regret, policy, payoff)
+        Decisions::new(infoset.info(), self.profile().policy_vector(infoset), self.profile().dfs(infoset))
     }
 
     /// Whether this batch records the per-tree and per-infoset histograms.

@@ -6,6 +6,8 @@
 //! needing direct DB access.
 
 mod backend;
+mod backend_error;
 pub mod handlers;
 
 pub use backend::Backend;
+pub use backend_error::BackendError;

@@ -1,12 +1,11 @@
-//! Bayesian belief over an opponent's private information given observed actions.
-//! `Posterior<P>` unifies `Range = Posterior<Observation>` (hole-level) with `Reach =
-//! Posterior<Abstraction>` (abstraction-level).
+//! Bayesian belief over a player's private information given observed actions, whether told
+//! apart by hand ([`Suppose::range`]) or by secret ([`Suppose::posterior`]).
 //!
 //! The likelihood P(actions | private) is the product of blueprint action probabilities along
 //! the observed history.
-use crate::CfrSecret;
+use crate::units::Probability;
+use crate::*;
 use monge::Density;
-use pokerkit::Probability;
 use std::collections::BTreeMap;
 
 /// Unnormalized distribution mapping each private value to its reach
@@ -14,11 +13,11 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone)]
 pub struct Posterior<P>(BTreeMap<P, Probability>)
 where
-    P: CfrSecret;
+    P: Copy + Ord;
 
 impl<P> Default for Posterior<P>
 where
-    P: CfrSecret,
+    P: Copy + Ord,
 {
     fn default() -> Self {
         Self(BTreeMap::default())
@@ -27,7 +26,7 @@ where
 
 impl<P> Posterior<P>
 where
-    P: CfrSecret,
+    P: Copy + Ord,
 {
     /// Adds probability mass, returning self for chaining.
     #[must_use]
@@ -46,6 +45,14 @@ where
         self.0.values().sum()
     }
 
+    pub fn contains(&self, private: &P) -> bool {
+        self.0.contains_key(private)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = Scored<P>> + Clone + '_ {
+        self.0.iter().map(|(private, prob)| Scored(*private, *prob))
+    }
+
     /// Normalizes to sum to 1.
     #[must_use]
     pub fn normalize(mut self) -> Self {
@@ -61,11 +68,11 @@ where
     /// Projects to coarser granularity via a mapping function.
     pub fn project<Q, F>(self, f: F) -> Posterior<Q>
     where
-        Q: CfrSecret,
+        Q: Copy + Ord,
         F: Fn(P) -> Q,
     {
         self.into_iter()
-            .fold(Posterior::default(), |post, (p, prob)| post.add(f(p), prob))
+            .fold(Posterior::default(), |post, Scored(p, prob)| post.add(f(p), prob))
     }
 }
 
@@ -86,25 +93,26 @@ where
 
 impl<P> IntoIterator for Posterior<P>
 where
-    P: CfrSecret,
+    P: Copy + Ord,
 {
-    type Item = (P, Probability);
-    type IntoIter = std::collections::btree_map::IntoIter<P, Probability>;
+    type Item = Scored<P>;
+    type IntoIter =
+        std::iter::Map<std::collections::btree_map::IntoIter<P, Probability>, fn((P, Probability)) -> Scored<P>>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
+        self.0.into_iter().map(|(p, prob)| Scored(p, prob))
     }
 }
 
-impl<P> FromIterator<(P, Probability)> for Posterior<P>
+impl<P> FromIterator<Scored<P>> for Posterior<P>
 where
-    P: CfrSecret,
+    P: Copy + Ord,
 {
     fn from_iter<I>(iter: I) -> Self
     where
-        I: IntoIterator<Item = (P, Probability)>,
+        I: IntoIterator<Item = Scored<P>>,
     {
         iter.into_iter()
-            .fold(Self::default(), |post, (p, prob)| post.add(p, prob))
+            .fold(Self::default(), |post, Scored(p, prob)| post.add(p, prob))
     }
 }

@@ -56,16 +56,16 @@ impl<const K: usize> Bounds<K> {
     }
 
     /// Gets lower bound for centroid j.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     fn lower(&self, j: usize) -> f32 {
-        // SAFETY: j is a centroid index, and every centroid index is < K, the length of `lower`.
+        // SAFETY: j names a centroid, so j < K.
         unsafe { *self.lowers().get_unchecked(j) }
     }
 
     /// Sets lower bound for centroid j.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     fn set_lower(&mut self, j: usize, value: f32) {
-        // SAFETY: j is a centroid index, and every centroid index is < K, the length of `lower`.
+        // SAFETY: j names a centroid, so j < K.
         unsafe { *self.lowers_mut().get_unchecked_mut(j) = value }
     }
 
@@ -75,9 +75,9 @@ impl<const K: usize> Bounds<K> {
     /// 1. j ≠ c(x) — not currently assigned
     /// 2. u(x) > l(x,j) — upper bound exceeds lower bound
     /// 3. u(x) > d(c(x),j)/2 — upper bound exceeds half inter-centroid distance
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn has_shifted(&self, pairs: &[[f32; K]; K], j: usize) -> bool {
-        // SAFETY: self.j() and j are centroid indices, both < K, the size of each axis of `pairs`.
+        // SAFETY: j and the assignment self.j() both name centroids, so both are < K.
         unsafe {
             self.j() != j && self.u() > self.lower(j) && self.u() > 0.5 * pairs.get_unchecked(self.j()).get_unchecked(j)
         }
@@ -85,9 +85,9 @@ impl<const K: usize> Bounds<K> {
 
     /// Checks if this point can skip Step 3 entirely.
     /// True when u(x) ≤ s(c(x)) where s(c) = min_{c'≠c} d(c,c')/2.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn can_exclude(&self, midpoints: &[f32; K]) -> bool {
-        // SAFETY: self.j() is the assigned centroid index, < K, the length of `midpoints`.
+        // SAFETY: the assignment self.j() names a centroid, so it is < K.
         unsafe { self.u() <= *midpoints.get_unchecked(self.j()) }
     }
 
@@ -137,14 +137,14 @@ impl<const K: usize> Prune<K> for Bounds<K> {
 
     /// Elkan's steps 5–6: each lower bound drops by its centroid's movement, the upper bound
     /// grows by the assigned centroid's.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     fn update(&mut self, drift: &Drift<K>) {
         let movements = drift.as_array();
         self.lowers_mut()
             .iter_mut()
             .zip(movements.iter())
             .for_each(|(lower, movement)| *lower = (*lower - movement).max(0.0));
-        // SAFETY: self.j() is the assigned centroid index, < K, the length of `movements`.
+        // SAFETY: the assignment self.j() names a centroid, so it is < K.
         unsafe { *self.error_mut() += *movements.get_unchecked(self.j()) }
         *self.stale_mut() = true;
     }

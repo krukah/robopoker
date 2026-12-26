@@ -3,12 +3,16 @@ use super::super::*;
 use deuce::*;
 use kicker::*;
 use mccfr::*;
+use subgame::*;
 
 impl NlheEncoder {
     /// Minimal encoder: `encode` only looks up the game's own observation,
     /// so one entry suffices.
     fn minimal(game: &NlheGame) -> Self {
-        Self(std::iter::once((Isomorphism::from(game.sweat()), Abstraction::default())).collect())
+        Self(
+            std::iter::once((Isomorphism::from(game.sweat()), Abstraction::default())).collect(),
+            std::marker::PhantomData,
+        )
     }
 }
 
@@ -40,6 +44,16 @@ fn encode_resets_the_subgame_at_every_chance_edge() {
     let game = NlheGame::root();
     let info = NlheEncoder::minimal(&game).encode(&game, past.into_iter().rev());
     assert_eq!(Vec::<Edge>::from(info.subgame()), vec![Edge::Check], "only the post-Draw street survives");
+}
+
+/// A call that closes the street, or an all-in, awaits a deal with the old board still out.
+#[test]
+fn a_street_closing_call_is_a_frontier() {
+    let closed = [Edge::Call, Edge::Check]
+        .into_iter()
+        .map(NlheEdge::from)
+        .fold(NlheGame::root(), |game, edge| game.apply(edge));
+    assert!(DepthGame::<_, 4>::new(closed, NlheTurn::from(0), NlheTurn::from(0)).at_frontier());
 }
 
 /// Within one street the key is the full action sequence, unchanged.

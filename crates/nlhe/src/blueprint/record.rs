@@ -8,14 +8,14 @@ use pokerkit::*;
 pub struct Record {
     info: NlheInfo,
     edge: Edge,
-    weight: Probability,
-    regret: Utility,
+    weight: Mass,
+    regret: Accrual,
     payoff: Utility,
-    visits: u32,
+    visits: u64,
 }
 
 impl Record {
-    pub fn new(info: NlheInfo, edge: Edge, weight: Probability, regret: Utility, payoff: Utility, visits: u32) -> Self {
+    pub fn new(info: NlheInfo, edge: Edge, weight: Mass, regret: Accrual, payoff: Utility, visits: u64) -> Self {
         Self {
             info,
             edge,
@@ -34,11 +34,11 @@ impl Record {
         &self.edge
     }
 
-    pub fn weight(&self) -> Probability {
+    pub fn weight(&self) -> Mass {
         self.weight
     }
 
-    pub fn regret(&self) -> Utility {
+    pub fn regret(&self) -> Accrual {
         self.regret
     }
 
@@ -46,7 +46,7 @@ impl Record {
         self.payoff
     }
 
-    pub fn visits(&self) -> u32 {
+    pub fn visits(&self) -> u64 {
         self.visits
     }
 }

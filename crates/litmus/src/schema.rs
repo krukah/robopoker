@@ -3,8 +3,6 @@
 //! Mirrors the v4 compositional schema: top-level `hands` / `histories` /
 //! `categories` libraries, plus `tests` (concrete cases) and `families`
 //! (matrix templates that expand to multiple cases).
-//!
-//! See `scripts/litmus/README.md` for the human-facing schema documentation.
 
 use super::*;
 
@@ -14,13 +12,16 @@ pub struct Schema;
 impl Schema {
     /// Load and parse `scenarios.json` from a path.
     pub fn load(path: &std::path::Path) -> Result<Scenarios, LitmusError> {
-        let text = std::fs::read_to_string(path).map_err(|source| LitmusError::Read {
-            path: path.to_path_buf(),
-            source,
-        })?;
-        serde_json::from_str(&text).map_err(|source| LitmusError::Json {
-            path: path.to_path_buf(),
-            source,
-        })
+        std::fs::read_to_string(path)
+            .map_err(|source| LitmusError::Read {
+                path: path.to_path_buf(),
+                source,
+            })
+            .and_then(|text| {
+                serde_json::from_str(&text).map_err(|source| LitmusError::Schema {
+                    path: path.to_path_buf(),
+                    source,
+                })
+            })
     }
 }

@@ -39,14 +39,14 @@ flowchart TD
     REC -->|"walk::&lt;6&gt;"| TRACE["Trace<br/>engine structural diff"]
     OUT --> TRACE
     OUT -->|shape / reduce| SHAPE["Shape, Reduction<br/>does this hand fit our tree?"]
-    OUT -->|calibrate| CAL["Calibration<br/>observed sizes vs. Size grid"]
+    OUT -->|calibrate| CAL["Calibration<br/>observed sizes vs. raise grid"]
     SHAPE -->|project| PROJ["Projection<br/>substituted heads-up preflop"]
     PROJ -->|spots| SPOT["Spot<br/>one decision: witness + game + cards"]
     SPOT -->|"Verdict / Agreement"| AGREE["did we choose the same?"]
     SPOT -->|"worlds → duel → Ledger"| DUEL["what was it worth?"]
     ORACLE[["Oracle<br/>Witness → Policy"]] --> AGREE
     ORACLE --> DUEL
-    KICK[("kicker::GameN&lt;6&gt;<br/>Size::grid")] --> TRACE
+    KICK[("kicker::GameN&lt;6&gt;<br/>Grid::at")] --> TRACE
     KICK --> CAL
 ```
 
@@ -63,7 +63,7 @@ never has to depend on the blueprint or the database.
 |---|---|
 | `history/` | `.phh` → `Record` / `Step`, chip-exact `Replay` → `Outcome` / `Node`, and `Trace` (the `kicker` walk) |
 | `reduce/` | `Shape`, `Seats`, `Reduction`, `Projection`, and the `Spot`s they yield |
-| `sizing/` | Tier 1: `Calibrate` → `Calibration` of `Cell`s against the `Size` grid |
+| `sizing/` | Tier 1: `Calibrate` → `Calibration` of `Cell`s against the raise `Grid` |
 | `judge/` | `Oracle` and its `Policy` answer; Tier 2 `Verdict` / `Agreement` |
 | `rollout/` | Tier 3: `World` runouts, `Playout`, `Wager`, `Duel`, `Ledger` |
 
@@ -136,7 +136,7 @@ measures them, which is not the way a poker player would:
   be the same `cbr 210`.
 
 Matching that exactly is the point: the numbers have to describe the anchors
-`Size::translate` will actually pick between.
+`Raise::translate` will actually pick between.
 
 ## What the reduction keeps and drops
 
@@ -155,7 +155,7 @@ difference there.
 
 ```bash
 cargo run --release -p phh-cli -- conform      # settlement + turn order + engine structure
-cargo run --release -p phh-cli -- calibrate    # observed bet sizes vs. the Size grid
+cargo run --release -p phh-cli -- calibrate    # observed bet sizes vs. the raise grid
 cargo run --release -p phh-cli -- calibrate --player Pluribus
 cargo run --release -p phh-cli -- agree --player Pluribus   # did we choose the same? (over HTTP, --api)
 cargo run --release -p phh-cli -- duel  --player Pluribus   # what was it worth? ($DB_URL, or --api)

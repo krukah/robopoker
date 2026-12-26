@@ -3,7 +3,7 @@ name         = "roshambo"
 publish      = false
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Rock-Paper-Scissors solver for MCCFR framework validation"
 license      = "MIT"
@@ -28,8 +28,10 @@ pokerkit = { workspace = true }
 mccfr    = { version = "3.0", path = "../mccfr", default-features = false }
 subgame  = { workspace = true }
 monge    = { workspace = true }
-paste    = "1.0"
 rand     = { workspace = true }
+
+[dev-dependencies]
+paste = "1.0"
 
 [lints]
 workspace = true

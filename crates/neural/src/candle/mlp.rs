@@ -24,14 +24,20 @@ impl Architecture for MLP {
             .collect::<Result<Vec<_>>>()
             .map(Self)
     }
+
+    fn features(&self, x: &Tensor) -> Result<Tensor> {
+        let (_, body) = self.0.split_last().expect("an mlp has a head");
+        body.iter().try_fold(x.clone(), |x, layer| layer.forward(&x)?.relu())
+    }
+
+    fn readout(&self) -> &Linear {
+        self.0.last().expect("an mlp has a head")
+    }
 }
 
 impl Module for MLP {
     fn forward(&self, x: &Tensor) -> Result<Tensor> {
-        let (head, body) = self.0.split_last().expect("an mlp has a head");
-        body.iter()
-            .try_fold(x.clone(), |x, layer| layer.forward(&x)?.relu())
-            .and_then(|x| head.forward(&x))
+        self.features(x).and_then(|x| self.readout().forward(&x))
     }
 }
 

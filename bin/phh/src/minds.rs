@@ -1,14 +1,39 @@
 use crate::mind::Mind;
+use kicker::Hindsight;
+use kicker::Retrospect;
 use parlor::Blueprint;
-use parlor::Depth;
 use parlor::Dirac;
+use parlor::Search;
 use parlor::VariantExt;
-use parlor::World;
 use phh::Oracle;
 use pokerkit::Variant;
+use std::future::Future;
+use std::pin::Pin;
 
-/// Oracle construction by variant.
-pub(crate) struct Minds;
+/// Oracle construction by variant: the `--variant` token, and whether to re-solve.
+pub(crate) struct Minds(Variant, bool);
+
+impl From<(Variant, bool)> for Minds {
+    fn from((variant, solve): (Variant, bool)) -> Self {
+        Self(variant, solve)
+    }
+}
+
+/// Hydrates the blueprint `--lookback` names, then mounts the oracle over it.
+impl Retrospect for Minds {
+    type Output = Pin<Box<dyn Future<Output = Option<Box<dyn Oracle>>>>>;
+
+    fn retrospect<H>(self) -> Self::Output
+    where
+        H: Hindsight,
+    {
+        Box::pin(async move {
+            let model = parlor::Players::hydrate::<H>(daybook::Pool::db().await).await;
+            Self::mind(self.0, model, self.1)
+        })
+    }
+}
+
 impl Minds {
     /// Looks a bot up by its `--variant` token.
     ///
@@ -16,17 +41,16 @@ impl Minds {
     /// blueprint lookup — microseconds. [`parlor::Brain::distrib`] is that plus a fresh subgame CFR re-
     /// solve on any variant that carries one — seconds.
     #[rustfmt::skip]
-    pub fn mind(variant: Variant, model: &'static nlhe::Flagship, solve: bool) -> Option<Box<dyn Oracle>> {
+    fn mind<H>(variant: Variant, model: &'static nlhe::Flagship<H>, solve: bool) -> Option<Box<dyn Oracle>>
+    where
+        H: Hindsight,
+    {
         let tag = variant.tag()?;
-        Some(match (tag.config().depth(), tag.config().world(), tag.config().dirac()) {
-            (false, false, false) => Mind::<                  Blueprint   >::boxed(tag, model, solve),
-            (false, false, true ) => Mind::<Dirac<            Blueprint  >>::boxed(tag, model, solve),
-            (true,  false, false) => Mind::<            Depth<Blueprint>  >::boxed(tag, model, solve),
-            (true,  false, true ) => Mind::<Dirac<      Depth<Blueprint> >>::boxed(tag, model, solve),
-            (false, true,  false) => Mind::<      World<      Blueprint > >::boxed(tag, model, solve),
-            (false, true,  true ) => Mind::<Dirac<World<      Blueprint >>>::boxed(tag, model, solve),
-            (true,  true,  false) => Mind::<      World<Depth<Blueprint>> >::boxed(tag, model, solve),
-            (true,  true,  true ) => Mind::<Dirac<World<Depth<Blueprint>>>>::boxed(tag, model, solve),
+        Some(match (tag.config().searches(), tag.config().dirac()) {
+            (false, false) => Mind::<             Blueprint<H>  >::boxed(tag, model, solve),
+            (false, true ) => Mind::<Dirac<       Blueprint<H> >>::boxed(tag, model, solve),
+            (true,  false) => Mind::<      Search<Blueprint<H>> >::boxed(tag, model, solve),
+            (true,  true ) => Mind::<Dirac<Search<Blueprint<H>>>>::boxed(tag, model, solve),
         })
     }
 }

@@ -31,9 +31,9 @@ impl Pool {
     pub fn checkpoint(&self) -> Option<Checkpoint> {
         let mut prior = self.prior().lock().unwrap();
         if prior.0.elapsed() >= TrainingHyperParams::get().log_interval() {
-            let secs = prior.0.elapsed().as_secs().max(1).to_f64();
+            let secs = prior.0.elapsed().as_secs().max(1) as f64;
             let curr = self.infos();
-            let rate = (curr - prior.1).to_f64() / secs;
+            let rate = (curr - prior.1) as f64 / secs;
             *prior = (Instant::now(), curr);
             // Distributed workers are separate processes; per-thread CPU
             // utilization isn't metered here (it's a FastSession/in-memory metric).

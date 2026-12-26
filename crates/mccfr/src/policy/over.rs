@@ -1,14 +1,15 @@
 //! Per-edge scalar vectors, tagged by meaning.
+use crate::units::Probability;
 use crate::*;
-use pokerkit::Probability;
 
-/// A vector of per-edge scalars, tagged by what the numbers *mean*.
+/// A vector of per-edge scalars, tagged by what the numbers *mean*. A menu of ordinary length is
+/// held inline, off the heap.
 ///
-/// Regret increments and strategy distributions are both `Vec<(E, f32)>`, and both used to be
-/// spelled `Policy<E>` — so passing one where the other was expected type-checked silently. The
+/// Regret increments and strategy distributions have the same shape, and both used to be spelled
+/// `Policy<E>` — so passing one where the other was expected type-checked silently. The
 /// [`Meaning`] marker makes it a compile error.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Over<E, K>(Vec<(E, Probability)>, std::marker::PhantomData<K>)
+pub struct Over<E, K>(smallvec::SmallVec<[Scored<E>; 8]>, std::marker::PhantomData<K>)
 where
     E: CfrEdge,
     K: Meaning;
@@ -19,7 +20,7 @@ where
     K: Meaning,
 {
     fn default() -> Self {
-        Self::new(Vec::new())
+        std::iter::empty().collect()
     }
 }
 
@@ -28,12 +29,29 @@ where
     E: CfrEdge,
     K: Meaning,
 {
-    pub fn new(scalars: Vec<(E, Probability)>) -> Self {
-        Self(scalars, std::marker::PhantomData)
+    pub fn total(&self) -> Probability {
+        self.iter().map(|Scored(_, score)| score).sum()
     }
 
-    pub fn into_inner(self) -> Vec<(E, Probability)> {
-        self.0
+    /// Adds to `edge`'s scalar, which starts at zero.
+    pub fn accumulate(&mut self, edge: E, score: Probability) {
+        match self.0.iter_mut().find(|Scored(e, _)| *e == edge) {
+            Some(Scored(_, total)) => *total += score,
+            None => self.0.push(Scored(edge, score)),
+        }
+    }
+}
+
+impl<E> Over<E, Policy>
+where
+    E: CfrEdge,
+{
+    /// Scales to sum to 1.
+    #[must_use]
+    pub fn normalize(mut self) -> Self {
+        let total = self.total();
+        self.0.iter_mut().for_each(|Scored(_, score)| *score /= total);
+        self
     }
 }
 
@@ -42,7 +60,7 @@ where
     E: CfrEdge,
     K: Meaning,
 {
-    type Target = [(E, Probability)];
+    type Target = [Scored<E>];
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -54,8 +72,8 @@ where
     E: CfrEdge,
     K: Meaning,
 {
-    type Item = (E, Probability);
-    type IntoIter = std::vec::IntoIter<(E, Probability)>;
+    type Item = Scored<E>;
+    type IntoIter = smallvec::IntoIter<[Scored<E>; 8]>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()
@@ -67,24 +85,24 @@ where
     E: CfrEdge,
     K: Meaning,
 {
-    type Item = &'vector (E, Probability);
-    type IntoIter = std::slice::Iter<'vector, (E, Probability)>;
+    type Item = &'vector Scored<E>;
+    type IntoIter = std::slice::Iter<'vector, Scored<E>>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter()
     }
 }
 
-impl<E, K> FromIterator<(E, Probability)> for Over<E, K>
+impl<E, K> FromIterator<Scored<E>> for Over<E, K>
 where
     E: CfrEdge,
     K: Meaning,
 {
     fn from_iter<I>(iter: I) -> Self
     where
-        I: IntoIterator<Item = (E, Probability)>,
+        I: IntoIterator<Item = Scored<E>>,
     {
-        Self::new(iter.into_iter().collect())
+        Self(iter.into_iter().collect(), std::marker::PhantomData)
     }
 }
 
@@ -96,10 +114,12 @@ where
     type Support = E;
 
     fn density(&self, x: &E) -> Probability {
-        self.0.iter().find(|(e, _)| e == x).map_or(0.0, |(_, p)| *p)
+        self.iter()
+            .find(|Scored(edge, _)| edge == x)
+            .map_or(0.0, |Scored(_, score)| *score)
     }
 
     fn support(&self) -> impl Iterator<Item = E> {
-        self.0.iter().map(|(e, _)| *e)
+        self.iter().map(|Scored(edge, _)| *edge)
     }
 }

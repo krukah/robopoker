@@ -6,12 +6,12 @@
 //!
 //! Read `delta` against `t`.
 
-use crate::cli_error::CliError;
+use crate::CliError;
 use crate::minds::Minds;
 use crate::render::Table;
+use kicker::Retrospect;
 use phh::Ledger;
 use phh::Record;
-use pokerkit::Config;
 use pokerkit::Variant;
 use std::io::Write;
 
@@ -28,8 +28,7 @@ const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
-    /// Cell of the bot zoo to score: `base`, `depth`, `world`, `dirac`, or a
-    /// `+`-joined combination in that order.
+    /// Bot to score: `base`, `dirac`, `depth+world`, or `depth+world+dirac`.
     #[arg(long, default_value = "base")]
     pub variant: String,
 
@@ -103,7 +102,12 @@ impl Args {
     pub async fn run(records: &[Record], args: &Args) -> Result<(), CliError> {
         let spots = phh::Spot::harvest(records, args.player(), args.others());
         let spots = &spots[..args.limit().unwrap_or(spots.len()).min(spots.len())];
-        writeln!(std::io::stderr(), "rolling out {} spots × {} worlds ...", Table::commas(spots.len()), args.worlds())?;
+        writeln!(
+            std::io::stderr().lock(),
+            "rolling out {} spots × {} worlds ...",
+            Table::commas(spots.len()),
+            args.worlds()
+        )?;
         let ledger = match args.api() {
             Some(api) => Args::remote(api, spots, args)?,
             None => Args::local(spots, args).await?,
@@ -115,10 +119,12 @@ impl Args {
     /// The in-memory path: hydrate the blueprint once, then roll out serially. Every
     /// lookup is a map read, so there is nothing for concurrency to hide.
     async fn local(spots: &[phh::Spot], args: &Args) -> Result<Ledger, CliError> {
-        let variant = Variant::parse(args.variant()).ok_or_else(|| CliError::Variant(args.variant().to_string()))?;
-        writeln!(std::io::stderr(), "hydrating the blueprint ...")?;
-        let model = parlor::Players::hydrate_blueprint(daybook::Pool::db().await).await;
-        let oracle = Minds::mind(variant, model, args.solve()).ok_or(CliError::Fish)?;
+        let variant = Variant::parse(args.variant()).ok_or(CliError::Variant)?;
+        writeln!(std::io::stderr().lock(), "hydrating the blueprint ...")?;
+        let oracle = Minds::from((variant, args.solve()))
+            .active()
+            .await
+            .ok_or(CliError::Fish)?;
         Ok(spots
             .iter()
             .filter_map(|spot| {
@@ -134,23 +140,16 @@ impl Args {
     /// runs a CFR re-solve on the backend at roughly a second apiece, so pair those
     /// with a small `--limit` unless you mean to occupy the deployment for hours.
     fn remote(api: &str, spots: &[phh::Spot], args: &Args) -> Result<Ledger, CliError> {
-        let variant = Variant::parse(args.variant()).ok_or_else(|| CliError::Variant(args.variant().to_string()))?;
-        if variant.config().is_some_and(|Config { dirac, .. }| dirac) {
-            writeln!(
-                std::io::stderr(),
-                "note: /strategy has no dirac route — scoring `{}` without it",
-                variant.label()
-            )?;
-        }
+        let variant = Variant::parse(args.variant()).ok_or(CliError::Variant)?;
         let route = crate::remote::Remote::endpoint(variant).ok_or(CliError::Fish)?;
         let oracle = crate::remote::Remote::new(api, route);
         writeln!(
-            std::io::stderr(),
+            std::io::stderr().lock(),
             "route /strategy/{route}{}",
             if oracle.solves() { " — a CFR re-solve per lookup" } else { "" }
         )?;
         let ledger = crate::remote::Remote::ledger(&oracle, spots, args.worlds(), args.seed());
-        writeln!(std::io::stderr(), "{} distinct information sets queried", Table::commas(oracle.hits()))?;
+        writeln!(std::io::stderr().lock(), "{} distinct information sets queried", Table::commas(oracle.hits()))?;
         Ok(ledger)
     }
 
@@ -205,7 +204,6 @@ impl Args {
              and a negative one is not. `t` is `delta` in standard errors; inside ±2 the sign is\n\
              noise. Blueprint had nothing to say at {} rollout decisions.",
             Table::commas(all.misses()),
-        )?;
-        Ok(())
+        )
     }
 }

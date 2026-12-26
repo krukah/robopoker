@@ -1,8 +1,8 @@
-/// The site's `--font-text` stack: Barlow, then the platform sans.
-pub const TEXT: &str = "Barlow, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
+/// The krukah skin's `--font-text` stack: Fragment Mono, then the platform mono.
+pub const TEXT: &str = "'Fragment Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace";
 
-/// The site's `--font-data` stack: IBM Plex Mono, then the platform mono.
-pub const DATA: &str = "'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace";
+/// The krukah skin's `--font-data` stack: the same face, so the reel sets in one mono.
+pub const DATA: &str = "'Fragment Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace";
 
 /// Tracking of the uppercase gutter captions, as `.tm-tree-gut` sets it.
 pub const TRACK: &str = "0.1em";
