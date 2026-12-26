@@ -3,7 +3,7 @@ name         = "bouncer"
 publish      = false
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "JWT and Argon2 authentication for robopoker"
 license      = "MIT"
@@ -17,7 +17,7 @@ doctest = false
 
 [features]
 default = []
-server  = ["tokio-postgres", "const_format", "daybook", "actix-web", "serde_json"]
+server  = ["tokio-postgres", "daybook", "actix-web", "serde_json"]
 
 [dependencies]
 pokerkit       = { workspace = true }
@@ -29,7 +29,6 @@ rand           = { workspace = true }
 serde          = { version = "1.0", features = ["derive"] }
 uuid           = { version = "1", features = ["v5", "v7", "serde"] }
 tokio-postgres = { version = "0.7", optional = true }
-const_format   = { version = "0.2", optional = true }
 actix-web      = { version = "4.4", optional = true }
 serde_json     = { version = "1", optional = true }
 

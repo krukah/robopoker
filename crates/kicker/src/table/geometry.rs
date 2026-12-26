@@ -1,6 +1,6 @@
 //! Pot geometry — discrete SPR (stack-to-pot ratio) bucket on the infoset.
 //!
-//! `Edge::Raise(Size::SPR(n,d))` is pot-relative, but the *meaning* of a pot-relative size
+//! `Edge::Raise` is pot-relative, but the *meaning* of a pot-relative size
 //! depends on stack depth. A 300%-pot bet on a 6bb pot at 100bb stack is a 18bb feeler; the
 //! same encoded edge on a 60bb pot is functionally identical to all-in.
 use crate::GameN;
@@ -65,20 +65,6 @@ impl From<u8> for SPR {
             1 => Self::Low,
             2 => Self::Mid,
             _ => Self::Deep,
-        }
-    }
-}
-
-impl TryFrom<&str> for SPR {
-    type Error = crate::NotationError;
-
-    fn try_from(s: &str) -> Result<Self, Self::Error> {
-        match s.to_ascii_lowercase().as_str() {
-            "committed" => Ok(Self::Committed),
-            "low" => Ok(Self::Low),
-            "mid" => Ok(Self::Mid),
-            "deep" => Ok(Self::Deep),
-            _ => Err(crate::NotationError::format(crate::Notation::Spr, s)),
         }
     }
 }

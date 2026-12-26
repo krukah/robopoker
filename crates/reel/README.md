@@ -104,37 +104,33 @@ Every directory re-exports flat, so the public API is `reel::*` regardless of de
 
 ## Registers
 
-Every slot a `Palette` exposes is one CSS token from the closed-source
-client's theme, so the reels match the live site. Change a value there,
-change it here.
+`Paper` and `Ink` are the krukah design system's light and dark tokens
+(krukah/design `tokens.json`), slotted as the site maps them. Change a value there, change it here.
 
 | Slot | Token | `Paper` (light) | `Ink` (dark) |
 |---|---|---|---|
-| `bg` | `--tm-bg` | `#eeebe4` paper | `#0c0d0f` ink |
-| `fg` | `--tm-fg` | `#16181a` paperInk | `#e9eaec` inkText |
-| `muted` | `--tm-muted` | `#6d6961` | `#8b929b` |
-| `border` | `--tm-border` | `#d6d2c8` paperRule | `#2a2e34` inkLine |
-| `inverse` | `--tm-inverse` | `#faf9f6` | `#0c0d0f` |
-| `ground` | `--tree-band-a` | `#e6e2d6` | `#15161a` |
-| `stripe` | `--tree-stripe` | white 22% | white 4.5% |
-| `felt` | `--felt` | `#2f5a4b` | `#164e51` |
-| `pocket` | `--street-private` | `#d6d0c1` | `#2b2b33` |
-| `settle` | `--street-settle` | `#e9d5aa` | `#4a3a14` |
-| `white` / `black` / `red` | `--card-*` | `#fff` / `#000` / `#dc2626` | same |
-| `gold` | `--accent-gold` | `#946512` | `#fbbf24` |
-| `observed` | `--hist-obs-stroke` | `#a8322c` | `#f87171` |
-| `range` | `--range-color` | `#7a4a12` sepia | `#eadcc2` cream |
-| `action` | `--action-{fold,check,call,raise,allin}` | muted printed inks | 400-tier |
+| `bg` / `inverse` / `ground` | `--tm-bg` · `--tree-band-a` | `#fafafa` bg | `#000000` bg |
+| `fg` / `range` | `--tm-fg` · `--range-color` | `#111111` ink | `#f2f2f2` ink |
+| `muted` | `--tm-muted` | `#4d4d4d` dim | `#a8a8a8` dim |
+| `border` | `--tm-border` | `#d9d9d9` line | `#262626` line |
+| `stripe` | `--tree-band-b` | black 2.5% | white 2% |
+| `felt` | `--felt` | `#096125` green ink | `#0f2813` green fill |
+| `pocket` | `--street-private` | `#f0f0f0` panel | `#0a0a0a` panel |
+| `settle` | `--street-settle` | violet fill | violet fill |
+| `white` / `black` / `red` | `--card-*` | `#fafafa` / `#111111` / red line | same |
+| `gold` | `--accent-gold` | violet line | violet line |
+| `observed` | `--hist-obs-stroke` | red line | red line |
+| `action` | `--action-*` | fold `faint`; check green, call blue, raise amber, all-in red (line step) | same, dark ramp |
 
-`Deed::Raise` grades gold to red over pot ratio in every world (`Paint::grade`,
-shared with the client), and `regret` is the reel's own: `Paper` blends fold
-grey toward the raise/call inks, `Ink` toward the bright warm/cool pair.
+`Deed::Raise` grades the raise ink to the all-in ink over pot ratio in every
+world: `Paint::grade` in hex for `Paper` and `Ink`, and for `Css` a
+`color-mix()` of the theme's raise and all-in inks. `regret` blends the fold ink
+toward the raise ink for gain and the call ink for loss, in all three.
 
-Type follows the site too: `Face::Text` and `Face::Caps` are `--font-text`
-(Barlow, with `Caps` tracked 0.1em like the tree's gutter), `Face::Data` is
-`--font-data` (IBM Plex Mono) for chip counts and axes, and `Face::Pip` is the
-suit glyph. Install both families before rasterizing so the rasters match; an
-SVG viewed elsewhere falls back to the platform sans/mono.
+Type is one face at one weight: Fragment Mono for `Face::Text`, `Caps` (tracked
+0.1em like the tree's gutter) and `Data`, and the suit glyph for `Face::Pip`.
+Blocks are square. Install Fragment Mono before rasterizing so the rasters
+match; an SVG viewed elsewhere falls back to the platform mono.
 
 ## The settlement column
 

@@ -1,5 +1,5 @@
+use crate::units::Utility;
 use crate::*;
-use pokerkit::Utility;
 
 /// The memoryless game state for CFR traversal: transitions via actions and
 /// payoffs at terminal nodes.
@@ -17,11 +17,7 @@ pub trait CfrGame: Clone + Copy + Send + Sync {
     fn apply(&self, edge: Self::E) -> Self;
     fn payoff(&self, turn: Self::T) -> Utility;
 
-    /// Coarse depth indicator for street-level boundary detection.
-    ///
-    /// Override for games with distinct phases (e.g. poker streets) where
-    /// subgame solving should stop at phase boundaries rather than expanding
-    /// the full remaining tree.
+    /// Coarse phase indicator (e.g. the poker street), for grouping states by phase.
     fn depth(&self) -> usize {
         0
     }

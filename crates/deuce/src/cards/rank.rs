@@ -1,5 +1,3 @@
-use crate::CardError;
-
 /// Card rank from Two (lowest) to Ace (highest).
 ///
 /// Ranks are encoded as `0..13` and ordered naturally for hand comparison.
@@ -93,7 +91,7 @@ impl From<Rank> for u64 {
 
 /// str isomorphism
 impl TryFrom<&str> for Rank {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match s.trim().to_uppercase().as_str() {
@@ -110,7 +108,7 @@ impl TryFrom<&str> for Rank {
             "Q" => Ok(Rank::Queen),
             "K" => Ok(Rank::King),
             "A" => Ok(Rank::Ace),
-            _ => Err(CardError::Rank(s.to_string())),
+            _ => Err(format!("invalid rank str: {s}")),
         }
     }
 }

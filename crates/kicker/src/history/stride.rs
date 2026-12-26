@@ -1,7 +1,7 @@
 use super::*;
 
 /// One step of a [`Recall::walk`]: the state a history passed through, whose turn it was there,
-/// and the canonical edge its action maps to.
+/// and the on-tree edge its action reads as.
 ///
 /// The `game` is the real state *before* the action, carrying the community cards actually
 /// dealt.
@@ -14,17 +14,24 @@ pub struct Stride {
 
 impl Stride {
     /// Whose turn it was at this state — [`Turn::Chance`] at a card deal.
-    pub fn turn(&self) -> Turn {
+    pub fn turn(self) -> Turn {
         self.turn
     }
 
     /// The state before the action, holding the cards actually dealt.
-    pub fn game(&self) -> Game {
+    pub fn game(self) -> Game {
         self.game
     }
 
-    /// The canonical ([`Game::edgify`]) edge for the action taken here.
-    pub fn edge(&self) -> Edge {
+    /// The same step taken from `game`: another telling of the hand, where the bet still reads as
+    /// it was.
+    #[must_use]
+    pub fn retell(self, game: Game) -> Self {
+        Self { game, ..self }
+    }
+
+    /// The [`Game::approximate`] edge for the action taken here.
+    pub fn edge(self) -> Edge {
         self.edge
     }
 }

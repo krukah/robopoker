@@ -56,7 +56,7 @@ impl FullSecret {
 
     fn ranks(self) -> impl Iterator<Item = f32> {
         self.0.streets().into_iter().flat_map(|hand| {
-            (0..Self::RANKS).map(move |rank| hand.filter(|card| u8::from(card.rank()) == rank).count().to_f32() / 4.)
+            (0..Self::RANKS).map(move |rank| hand.filter(|card| u8::from(card.rank()) == rank).count() as f32 / 4.)
         })
     }
 
@@ -64,7 +64,7 @@ impl FullSecret {
         self.0
             .streets()
             .into_iter()
-            .flat_map(|hand| Suit::all().map(|suit| hand.of(&suit).size().to_f32() / 4.))
+            .flat_map(|hand| Suit::all().map(|suit| hand.of(&suit).size() as f32 / 4.))
     }
 
     fn predicates(self) -> impl Iterator<Item = f32> {

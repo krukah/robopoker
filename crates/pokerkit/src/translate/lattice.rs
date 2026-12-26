@@ -151,7 +151,9 @@ where
     /// The `(1+x)` term assumes the axis is non-negative — see [`Axis`]. The `lo != hi`
     /// precondition is asserted; callers must check `Bracket::is_clamped` first.
     pub fn pharmonic(&self, bracket: Bracket, observed: Scalar<A>) -> f64 {
-        assert!(!bracket.is_clamped(), "pharmonic requires distinct bracketing anchors");
+        if bracket.is_clamped() {
+            unreachable!("pharmonic requires distinct bracketing anchors")
+        }
         let a = self.pairs()[bracket.lo().idx()].0;
         let b = self.pairs()[bracket.hi().idx()].0;
         let x = observed.value();

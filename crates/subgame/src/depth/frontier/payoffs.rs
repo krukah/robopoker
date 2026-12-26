@@ -1,23 +1,17 @@
-//! L×L payoff matrix for the frontier normal-form game.
+//! What each reply to a frontier's first pick is worth.
 use crate::Continuation;
-use pokerkit::Utility;
+use mccfr::units::Utility;
 
-/// L×L payoff matrix indexed by continuation strategy pairs.
+/// The internal player's payoff per reply.
 #[derive(Debug, Clone, Copy)]
-pub struct Payoffs<const D: usize>([[Utility; D]; D]);
+pub struct Payoffs<const D: usize>([Utility; D]);
 
 impl<const D: usize> Payoffs<D> {
-    pub fn uniform(value: Utility) -> Self {
-        Self([[value; D]; D])
+    pub fn tabulate(mut f: impl FnMut(Continuation) -> Utility) -> Self {
+        Self(std::array::from_fn(|reply| f(Continuation::from(reply))))
     }
 
-    pub fn tabulate(f: impl Fn(Continuation, Continuation) -> Utility) -> Self {
-        use std::array::from_fn;
-        let cs = Continuation::all::<D>().collect::<Vec<_>>();
-        Self(from_fn(|i| from_fn(|j| f(cs[i], cs[j]))))
-    }
-
-    pub fn get(&self, row: Continuation, col: Continuation) -> Utility {
-        self.0[row.index()][col.index()]
+    pub fn get(&self, reply: Continuation) -> Utility {
+        self.0[reply.index()]
     }
 }

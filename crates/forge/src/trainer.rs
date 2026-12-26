@@ -29,16 +29,19 @@ pub trait Trainer: Send + Sync + Sized {
     }
 
     async fn train(mut self) {
-        tracing::debug!(
+        // lint:allow(happy-path-log) training milestone: a blueprint run starts
+        tracing::info!(
             session_type = self.session_type(),
             regime = %pokerkit::Regime::current(),
+            lookback = %pokerkit::Lookback::current(),
             "training blueprint"
         );
-        // lint:allow(happy-path-log) tells the operator how to stop the training CLI
+        // lint:allow(happy-path-log) operator instruction for a graceful stop
         tracing::info!("press 'Q + ↵' to stop gracefully");
         let labels = [
             vitals::KeyValue::new("session_type", self.session_type()),
             vitals::KeyValue::new("regime", format!("{}", pokerkit::Regime::current())),
+            vitals::KeyValue::new("lookback", format!("{}", pokerkit::Lookback::current())),
         ];
         let metrics = vitals::metrics::Handles::get();
         let mut last_nodes = 0usize;
@@ -50,7 +53,7 @@ pub trait Trainer: Send + Sync + Sized {
             metrics.mccfr_steps().add(1, &labels);
             self.checkpoint()
                 .await
-                // lint:allow(happy-path-log) periodic progress of a long-running training job
+                // lint:allow(happy-path-log) training milestone: periodic progress at the log interval
                 .inspect(|cp| tracing::info!(nodes = cp.nodes(), infos = cp.infos(), "checkpoint: {}", cp))
                 .inspect(|cp| {
                     metrics
@@ -69,7 +72,7 @@ pub trait Trainer: Send + Sync + Sized {
             let flush_span = tracing::info_span!("mccfr.flush", session_type = self.session_type(), epoch,);
             self.flush().instrument(flush_span).await;
             if pokerkit::Signals::interrupted() {
-                // lint:allow(happy-path-log) the training run's final summary for the operator
+                // lint:allow(happy-path-log) training milestone: the run's final summary
                 tracing::info!("{}", self.summary().await);
                 break;
             }

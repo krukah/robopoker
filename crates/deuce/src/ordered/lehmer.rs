@@ -36,14 +36,13 @@ impl Lehmer {
     /// Lehmer code from card ordering. Each position counts how many
     /// subsequent cards have a smaller u8 encoding (= lower canonical rank).
     fn encode(cards: [Card; 5], n: u8) -> u8 {
-        let n = usize::from(n);
-        (0..n)
+        (0..n as usize)
             .map(|i| {
-                cards[i + 1..n]
+                cards[i + 1..n as usize]
                     .iter()
                     .filter(|c| u8::from(**c) < u8::from(cards[i]))
                     .count() as u8
-                    * Self::factorial(n - 1 - i)
+                    * Self::factorial(n as usize - 1 - i)
             })
             .sum()
     }

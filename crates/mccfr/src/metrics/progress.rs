@@ -1,4 +1,3 @@
-use crate::ToFloat;
 use std::time::Duration;
 
 /// Training progress counters shared across trainer implementations, plus
@@ -14,7 +13,7 @@ pub trait Progress {
     fn elapsed(&self) -> Duration;
     /// Aligned columns with I/sec throughput.
     fn format(&self) -> String {
-        let rates = self.infos().to_f64() / self.elapsed().as_secs().max(1).to_f64();
+        let rates = self.infos() as f64 / self.elapsed().as_secs().max(1) as f64;
         format!(
             "{:<20}{:<20}{:<20}{:<20}",
             format!("batch {}", self.epoch()),

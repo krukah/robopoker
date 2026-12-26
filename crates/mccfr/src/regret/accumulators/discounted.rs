@@ -1,7 +1,6 @@
 //! Discounted CFR regret schedule (DCFR, α=1.5, β=0.5).
 
 use super::*;
-use crate::ToFloat;
 
 /// Discounted CFR regret schedule.
 ///
@@ -14,15 +13,16 @@ use crate::ToFloat;
 pub struct DiscountedRegret;
 
 impl DiscountedRegret {
-    const ALPHA: f32 = 1.5;
-    const BETA: f32 = 0.5;
+    const ALPHA: Accrual = 1.5;
+    const BETA: Accrual = 0.5;
     const PERIOD: usize = 1;
 }
 
 impl RegretSchedule for DiscountedRegret {
-    fn accumulate(accumulated: Utility, immediate: Utility, epoch: usize) -> Utility {
-        let t = epoch.to_f32();
-        let p = Self::PERIOD.to_f32();
+    fn accumulate(accumulated: Accrual, immediate: Utility, epoch: usize) -> Accrual {
+        let t = epoch as Accrual;
+        let p = Self::PERIOD as Accrual;
+        let immediate = Accrual::from(immediate);
         if !epoch.is_multiple_of(Self::PERIOD) {
             accumulated + immediate
         } else if accumulated > 0.0 {

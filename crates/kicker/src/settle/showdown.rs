@@ -8,15 +8,15 @@ use pokerkit::Chips;
 /// players receiving nothing. Iterates by strength tier: take the strongest
 /// unprocessed hand, compute the side pot that tier is eligible for, split it
 /// among everyone at that strength, repeat until all chips are distributed.
-pub struct Showdown {
-    payouts: Vec<Settlement>,
+pub struct Showdown<const P: usize> {
+    payouts: [Settlement; P],
     distributing: Chips,
     distributed: Chips,
     best: Strength,
 }
 
-impl From<Vec<Settlement>> for Showdown {
-    fn from(payouts: Vec<Settlement>) -> Self {
+impl<const P: usize> From<[Settlement; P]> for Showdown<P> {
+    fn from(payouts: [Settlement; P]) -> Self {
         Self {
             payouts,
             distributing: 0 as Chips,
@@ -26,16 +26,16 @@ impl From<Vec<Settlement>> for Showdown {
     }
 }
 
-impl Showdown {
+impl<const P: usize> Showdown<P> {
     fn payouts(&self) -> &[Settlement] {
         &self.payouts
     }
 
-    fn payouts_mut(&mut self) -> &mut Vec<Settlement> {
+    fn payouts_mut(&mut self) -> &mut [Settlement] {
         &mut self.payouts
     }
 
-    fn into_payouts(self) -> Vec<Settlement> {
+    fn into_payouts(self) -> [Settlement; P] {
         self.payouts
     }
 
@@ -64,7 +64,7 @@ impl Showdown {
     }
 
     /// Distributes all chips and returns final settlements.
-    pub fn settle(mut self) -> Vec<Settlement> {
+    pub fn settle(mut self) -> [Settlement; P] {
         'winners: while let Some(strength) = self.strongest() {
             *self.best_mut() = strength;
             while let Some(amount) = self.remaining() {
@@ -112,22 +112,15 @@ impl Showdown {
         let chips = self.winnings();
         let best = self.best();
         let distributed = self.distributed();
-        let mut winners = self
-            .payouts_mut()
+        let won = |p: &Settlement| {
+            p.pnl().status() != State::Folding && p.strength() == &best && p.pnl().risked() > distributed
+        };
+        let count = self.payouts().iter().filter(|p| won(p)).count() as Chips;
+        self.payouts_mut()
             .iter_mut()
-            .filter(|p| p.pnl().status() != State::Folding)
-            .filter(|p| p.strength() == &best)
-            .filter(|p| p.pnl().risked() > distributed)
-            .collect::<Vec<&mut Settlement>>();
-        let n = winners.len();
-        let share = chips / n as Chips;
-        let bonus = chips % n as Chips;
-        for winner in &mut winners {
-            winner.add(share);
-        }
-        for winner in winners.iter_mut().take(bonus as usize) {
-            winner.add(1);
-        }
+            .filter(|p| won(p))
+            .enumerate()
+            .for_each(|(i, winner)| winner.add(chips / count + Chips::from((i as Chips) < chips % count)));
     }
 
     fn is_complete(&self) -> bool {

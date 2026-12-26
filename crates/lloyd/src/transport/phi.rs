@@ -30,7 +30,7 @@ impl<const N: usize> Phi<N> {
     /// Creates a uniform potential (log(1/n) at each element).
     pub fn uniform(bins: &Bins<N>) -> Self {
         let mut phi = Self::empty();
-        let v = (1. / Numeric::count(bins.n())).ln();
+        let v = (1. / bins.n() as Probability).ln();
         bins.support().for_each(|a| phi.set(&a, v));
         phi
     }
@@ -43,9 +43,9 @@ impl<const N: usize> Phi<N> {
     }
 
     /// Gets potential value at an abstraction.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn density(&self, x: &Abstraction) -> Entropy {
-        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        // SAFETY: an abstraction on this street indexes below N.
         unsafe { *self.0.get_unchecked(x.index()) }
     }
 
@@ -59,16 +59,16 @@ impl<const N: usize> Phi<N> {
     }
 
     /// Adds delta to potential value.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn increment(&mut self, x: &Abstraction, delta: Entropy) {
-        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        // SAFETY: an abstraction on this street indexes below N.
         unsafe { self.0.get_unchecked_mut(x.index()).add_assign(delta) }
     }
 
     /// Sets potential value.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn set(&mut self, x: &Abstraction, value: Entropy) {
-        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
+        // SAFETY: an abstraction on this street indexes below N.
         unsafe { *self.0.get_unchecked_mut(x.index()) = value }
     }
 

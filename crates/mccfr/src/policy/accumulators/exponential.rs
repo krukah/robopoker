@@ -7,11 +7,11 @@ use super::*;
 pub struct ExponentialWeight;
 
 impl ExponentialWeight {
-    const DECAY: f32 = 0.9999;
+    const DECAY: Mass = 0.9999;
 }
 
 impl WeightSchedule for ExponentialWeight {
-    fn accumulate(accumulated: Probability, immediate: Probability, _: usize) -> Probability {
-        accumulated * Self::DECAY + immediate
+    fn accumulate(accumulated: Mass, immediate: Probability, _: usize) -> Mass {
+        accumulated * Self::DECAY + Mass::from(immediate)
     }
 }

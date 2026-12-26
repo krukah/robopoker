@@ -71,12 +71,7 @@ impl Table {
     pub fn pct(part: usize, whole: usize) -> String {
         match whole {
             0 => "—".to_string(),
-            w => format!("{:.1}%", Table::percent(part, w)),
+            w => format!("{:.1}%", 100.0 * (part as f64 / w as f64)),
         }
-    }
-
-    /// `part` of `whole`, in percent.
-    pub fn percent(part: usize, whole: usize) -> f64 {
-        100.0 * part as f64 / whole as f64
     }
 }

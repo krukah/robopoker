@@ -2,7 +2,7 @@
 name         = "pokerkit"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Core type aliases, traits, and constants for robopoker"
 license      = "MIT"

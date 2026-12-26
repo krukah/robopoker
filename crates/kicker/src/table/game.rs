@@ -1,5 +1,4 @@
 use super::*;
-use crate::RuleError;
 use deuce::*;
 use pokerkit::Translated;
 use pokerkit::*;
@@ -11,7 +10,7 @@ use std::ops::Not;
 /// it, so the same CFR node can be arrived at via different action sequences.
 /// Transitions are functional — [`apply`](Self::apply) returns a new `GameN`, so
 /// tree traversal needs no undo logic.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GameN<const P: usize> {
     pot: Chips,
     board: Board,
@@ -133,6 +132,11 @@ impl<const P: usize> GameN<P> {
         self.pot
     }
 
+    /// Chips in the pot before this street's bets.
+    pub fn banked(&self) -> Chips {
+        self.pot() - self.seats_ref().iter().map(Seat::stake).sum::<Chips>()
+    }
+
     /// All player seats.
     pub fn seats(&self) -> [Seat; P] {
         self.seats
@@ -244,7 +248,7 @@ impl<const P: usize> GameN<P> {
 /// Action validation and application.
 impl<const P: usize> GameN<P> {
     /// Applies an action mutably and returns a clone of the new state.
-    #[must_use]
+    #[allow(clippy::return_self_not_must_use, reason = "mutates in place; the returned copy is optional")]
     pub fn consume(&mut self, action: Action) -> Self {
         self.act(action);
         *self
@@ -257,9 +261,9 @@ impl<const P: usize> GameN<P> {
     }
 
     /// Fallible version of [`apply`](Self::apply).
-    pub fn try_apply(&self, action: Action) -> Result<Self, RuleError> {
+    pub fn try_apply(&self, action: Action) -> Result<Self, PlayError> {
         if !self.is_allowed(&action) {
-            return Err(RuleError::Illegal {
+            return Err(PlayError::Illegal {
                 action,
                 turn: self.turn(),
             });
@@ -326,7 +330,7 @@ impl<const P: usize> GameN<P> {
                     && cards.clone().all(|c| self.deck().contains(&c))
                     && cards.count() == self.board().street().next().n_revealed()
             }
-            other => self.legal().contains(other),
+            other => self.options().any(|action| action == *other),
         }
     }
 }
@@ -644,22 +648,14 @@ impl<const P: usize> GameN<P> {
 /// Showdown and payout logic.
 impl<const P: usize> GameN<P> {
     /// Computes final chip distributions at a terminal node.
-    pub fn settlements(&self) -> Vec<Settlement> {
+    pub fn settlements(&self) -> [Settlement; P] {
         debug_assert!(self.must_stop(), "non terminal game state:\n{self}");
-        Showdown::from(self.ledger()).settle()
+        Showdown::from(std::array::from_fn(|position| self.settlement(position))).settle()
     }
 
     /// Returns true if this is a showdown (multiple players remain).
     pub fn is_showdown(&self) -> bool {
         self.seats_ref().iter().filter(|s| s.state().is_active()).count() > 1
-    }
-
-    fn ledger(&self) -> Vec<Settlement> {
-        self.seats_ref()
-            .iter()
-            .enumerate()
-            .map(|(position, _)| self.settlement(position))
-            .collect()
     }
 
     fn settlement(&self, position: usize) -> Settlement {
@@ -788,14 +784,17 @@ impl<const P: usize> GameN<P> {
     /// available at this `(street, depth)` cell. Only a raise looks the grid up.
     fn unfold(&self, depth: usize, action: Action) -> impl Iterator<Item = Edge> {
         let raise = matches!(action, Action::Raise(_));
-        Edge::sized(raise.then(|| Size::grid(self.street(), depth)).flatten())
+        raise
+            .then(|| Edge::raises(self.street(), depth))
+            .into_iter()
+            .flatten()
             .chain((!raise).then(|| Edge::from(action)))
     }
 
     /// Converts an abstract [`Edge`] back into a concrete [`Action`]. The resulting action may
     /// be illegal; use [`Self::snap`] to coerce.
     ///
-    /// A faithful inverse of [`Self::edgify`] — for every arm but one. [`Edge::Draw`] carries
+    /// [`Self::translate`] reads it back as the same edge — for every arm but one. [`Edge::Draw`] carries
     /// no cards, so there is nothing to recover; sampling a fresh runout is [`Self::reveal`]'s
     /// job, and takes an `rng` to say so. Panics rather than silently dealing.
     pub fn actionize(&self, edge: Edge) -> Action {
@@ -810,67 +809,66 @@ impl<const P: usize> GameN<P> {
         }
     }
 
-    /// Converts a concrete [`Action`] into an abstract [`Edge`].
-    /// Raise amounts snap to the closest grid size; other actions map directly.
-    pub fn edgify(&self, action: Action, depth: usize) -> Edge {
-        match action {
-            Action::Fold => Edge::Fold,
-            Action::Check => Edge::Check,
-            Action::Draw(_) => Edge::Draw,
-            Action::Call(_) | Action::Blind(_) => Edge::Call,
-            Action::Shove(_) => Edge::Shove,
-            Action::Raise(chips) => self.snap_to_edge(chips, depth),
-        }
-    }
-
-    /// Universal action-translation hook: returns either an on-tree [`Edge`]
-    /// or an off-tree [`Action`] (the original raise amount, only emitted by
-    /// injection-style policies like `Exact` or `EpsilonPrune`).
-    ///
-    /// [`Self::edgify`] is the [`Translation::Snap`] shorthand.
-    pub fn translate<R>(
-        &self,
-        action: Action,
-        depth: usize,
-        policy: &Translation,
-        rng: &mut R,
-    ) -> Translated<Edge, Action>
+    /// Translates an action under the policy `T`: an on-tree [`Edge`], or under [`Exact`] the
+    /// off-tree raise itself. A raise of the whole stack is a shove, and one the menu has no
+    /// size for reads against the street's last cell.
+    pub fn translate<T, R>(&self, action: Action, depth: usize, rng: &mut R) -> Translated<Edge, T::Free<Action>>
     where
+        T: Translate,
         R: rand::Rng + ?Sized,
     {
         match action {
-            Action::Fold => Translated::Snap(Edge::Fold),
-            Action::Check => Translated::Snap(Edge::Check),
-            Action::Draw(_) => Translated::Snap(Edge::Draw),
-            Action::Call(_) | Action::Blind(_) => Translated::Snap(Edge::Call),
-            Action::Shove(_) => Translated::Snap(Edge::Shove),
-            Action::Raise(chips) => {
-                // depth > MAX_RAISE_REPEATS carries an empty abstract raise grid, so there is
-                // no raise cell to snap to.
-                if Edge::raises(self.street(), depth).next().is_none() {
-                    return Translated::Snap(if chips >= self.to_shove() {
-                        Edge::Shove
-                    } else {
-                        self.snap_to_edge(chips, pokerkit::MAX_RAISE_REPEATS)
-                    });
-                }
-                // An off-grid raise at or above the all-in threshold is a shove.
-                // `Free` is reserved for off-grid raises the nester re-solves.
-                match Size::translate(Raise::new(chips, self.pot(), self.street(), depth), policy, rng) {
-                    Translated::Snap(Size::BBs(n)) => Translated::Snap(Edge::Open(n)),
-                    Translated::Snap(Size::SPR(n, d)) => Translated::Snap(Edge::Raise(Odds::new(n, d))),
-                    Translated::Free(c) if c >= self.to_shove() => Translated::Snap(Edge::Shove),
-                    Translated::Free(c) => Translated::Free(Action::Raise(c)),
-                }
-            }
+            Action::Blind(_) => Translated::Snap(Edge::Call),
+            Action::Raise(chips) if chips >= self.to_shove() => Translated::Snap(Edge::Shove),
+            Action::Raise(chips) if Edge::raises(self.street(), depth).next().is_none() => Translated::Snap(
+                self.wager(chips, pokerkit::MAX_RAISE_REPEATS)
+                    .translate::<Snap, _, _>((), rng)
+                    .snapped(),
+            ),
+            Action::Raise(chips) => self.wager(chips, depth).translate::<T, _, _>(action, rng),
+            _ => Translated::Snap(Edge::from(action)),
         }
     }
 
-    /// Snaps a chip amount to the nearest edge in the grid.
-    fn snap_to_edge(&self, chips: Chips, depth: usize) -> Edge {
-        Edge::raises(self.street(), depth)
-            .min_by_key(|e| (i32::from(e.into_chips(self.pot())) - i32::from(chips)).abs())
-            .unwrap_or(Edge::Shove)
+    /// A raise of `chips` made here, `depth` raises into the street.
+    pub fn wager(&self, chips: Chips, depth: usize) -> Raise {
+        Raise::new(chips, self.to_shove(), self.pot(), self.street(), depth)
+    }
+
+    /// The on-tree edge for an action, under the active [`Translation`]: the one place its name
+    /// becomes a [`Snapping`] type.
+    pub fn approximate(&self, action: Action, depth: usize) -> Edge {
+        match Translation::current() {
+            Translation::Snap => self.settle::<Snap>(action, depth),
+            Translation::Harmonic => self.settle::<Harmonic>(action, depth),
+            Translation::Phargmax => self.settle::<Phargmax>(action, depth),
+            Translation::Exact => self.settle::<Hybrid>(action, depth),
+        }
+    }
+
+    /// Seeds the policy's draw by the state and the action, so one bet maps to one edge however
+    /// often a decision replays it: a solve's prefix and the hero's key must agree.
+    pub(super) fn settle<T>(&self, action: Action, depth: usize) -> Edge
+    where
+        T: Snapping,
+    {
+        use rand::SeedableRng;
+        use std::hash::BuildHasher;
+        let seed = std::hash::BuildHasherDefault::<std::hash::DefaultHasher>::default().hash_one((self, action));
+        self.translate::<T, _>(action, depth, &mut rand::rngs::SmallRng::seed_from_u64(seed))
+            .snapped()
+    }
+
+    /// This state as training would hold it, had the raise out of `before` been its on-tree
+    /// `edge`: the menus that follow an off-grid size are not ones a blueprint has seen. Itself
+    /// when the two disagree on who acts.
+    #[must_use]
+    pub fn retold(&self, before: &Self, edge: Edge) -> Self {
+        Some(edge)
+            .filter(Edge::is_aggro)
+            .map(|edge| before.apply(before.snap(before.actionize(edge))))
+            .filter(|told| told.turn() == self.turn())
+            .unwrap_or(*self)
     }
 
     /// Maps an action to the nearest legal action in the current state.

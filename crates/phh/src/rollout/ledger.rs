@@ -42,7 +42,7 @@ impl Ledger {
     /// Population standard deviation of the per-decision gain, in big blinds.
     pub fn spread(&self) -> Utility {
         let mean = self.mean(Duel::delta);
-        self.mean(|d| (f64::from(d.delta()) - mean).powi(2) as Utility).sqrt() as Utility
+        (self.mean(|d| (f64::from(d.delta()) - mean).powi(2) as Utility).sqrt()) as Utility
     }
 
     /// [`delta`](Self::delta) per hundred decisions — the headline. Not bb/100

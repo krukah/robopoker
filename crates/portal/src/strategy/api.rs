@@ -1,10 +1,8 @@
-use crate::BlueprintUse;
-use crate::PortalError;
-use crate::PortalQuery;
+use super::*;
 use daybook::*;
 use kicker::*;
+use mccfr::Scored;
 use nlhe::*;
-use parlor::Solved;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::Arc;
@@ -26,7 +24,7 @@ const CACHE_ENABLED: bool = false;
 
 pub struct StrategyAPI {
     client: Arc<Client>,
-    blueprint: Option<&'static nlhe::Flagship>,
+    blueprint: Option<&'static dyn parlor::Model>,
 }
 
 impl StrategyAPI {
@@ -38,7 +36,7 @@ impl StrategyAPI {
     }
 
     #[must_use]
-    pub fn with_blueprint(self, blueprint: Option<&'static nlhe::Flagship>) -> Self {
+    pub fn with_blueprint(self, blueprint: Option<&'static dyn parlor::Model>) -> Self {
         Self { blueprint, ..self }
     }
 
@@ -46,11 +44,11 @@ impl StrategyAPI {
         &self.client
     }
 
-    fn blueprint(&self) -> Option<&'static nlhe::Flagship> {
+    fn blueprint(&self) -> Option<&'static dyn parlor::Model> {
         self.blueprint
     }
 
-    pub async fn policy(&self, recall: Witness) -> Result<Option<ApiStrategy>, PortalError> {
+    pub async fn policy(&self, recall: Witness) -> Result<Option<ApiStrategy>, StrategyError> {
         let recall = recall.validate()?;
         Ok(nlhe::Lookup::lookup(self.client(), &recall)
             .await
@@ -60,47 +58,33 @@ impl StrategyAPI {
     /// Blueprint policy over every private holding at the live decision.
     /// This is intentionally an in-memory projection: it shares the hydrated
     /// encoder/profile behind range posteriors and avoids 1,326 round trips.
-    pub fn strategies(&self, recall: Witness) -> Result<ApiStrategyRange, PortalError> {
+    pub fn strategies(&self, recall: Witness) -> Result<ApiStrategyRange, StrategyError> {
         let recall = recall.validate_observation()?;
-        let blueprint = self
-            .blueprint()
-            .ok_or(PortalError::NoBlueprint(BlueprintUse::StrategyRange))?;
+        let blueprint = self.blueprint().ok_or(StrategyError::Range)?;
         Ok(ApiStrategyRange {
             entries: blueprint
                 .strategies(&recall)
                 .into_iter()
-                .map(|(obs, policy)| ApiStrategyRangeEntry { obs, policy })
+                .map(|combo| ApiStrategyRangeEntry {
+                    obs: combo.observation(),
+                    policy: combo.into_policy(),
+                })
                 .collect(),
         })
     }
 
-    /// Runs a depth-limited subgame solve from the recall's current
-    /// decision and returns the refined policy as an [`ApiSolved`]
-    /// envelope. Expensive (seconds-scale); memoized via `cache_or`
-    /// keyed by `(Witness, Kind::Depth)`.
-    pub async fn solve_depth(&self, recall: Witness) -> Result<ApiSolved, PortalError> {
-        self.solve(recall, Kind::Depth).await
-    }
-
-    /// Runs a safe (world-partitioned) subgame solve to terminal nodes.
-    pub async fn solve_world(&self, recall: Witness) -> Result<ApiSolved, PortalError> {
-        self.solve(recall, Kind::World).await
-    }
-
-    /// Runs a combined safe + depth-limited subgame solve.
-    pub async fn solve_full(&self, recall: Witness) -> Result<ApiSolved, PortalError> {
+    /// Runs a subgame solve from the recall's current decision and returns
+    /// the refined policy as an [`ApiSolved`] envelope. Expensive
+    /// (seconds-scale); memoized via `cache_or`.
+    pub async fn solve_full(&self, recall: Witness) -> Result<ApiSolved, StrategyError> {
         self.solve(recall, Kind::Full).await
     }
 
-    /// Common dispatch for the three subgame solvers. Validates the
-    /// witness, requires an in-memory blueprint, runs the solve on a
-    /// blocking thread, and wraps the result in an `ApiSolved`. The
-    /// `Kind` selects which `flagship.adapt_*` is invoked.
-    async fn solve(&self, recall: Witness, kind: Kind) -> Result<ApiSolved, PortalError> {
+    /// Validates the witness, requires an in-memory blueprint, runs the
+    /// solve on a blocking thread, and wraps the result in an `ApiSolved`.
+    async fn solve(&self, recall: Witness, kind: Kind) -> Result<ApiSolved, StrategyError> {
         let recall = recall.validate()?;
-        let blueprint = self
-            .blueprint()
-            .ok_or(PortalError::NoBlueprint(BlueprintUse::SubgameSolve))?;
+        let blueprint = self.blueprint().ok_or(StrategyError::Solve)?;
         let key = (recall.clone(), kind);
         Ok(StrategyAPI::cache_or(key, || async move {
             let recall_inner = recall.clone();
@@ -112,7 +96,7 @@ impl StrategyAPI {
     }
 
     /// Opponent's hole-card-level posterior range from hero's POV.
-    pub fn range(&self, recall: Witness) -> Result<ApiOpponentRange, PortalError> {
+    pub fn range(&self, recall: Witness) -> Result<ApiOpponentRange, StrategyError> {
         self.posterior(recall, nlhe::NlheTurn::opponent)
     }
 
@@ -120,27 +104,25 @@ impl StrategyAPI {
     /// opponent could form over hero's hand from hero's observed action
     /// history. Same response shape as [`Self::range`]; only the subject
     /// seat differs.
-    pub fn signalled(&self, recall: Witness) -> Result<ApiOpponentRange, PortalError> {
+    pub fn signalled(&self, recall: Witness) -> Result<ApiOpponentRange, StrategyError> {
         self.posterior(recall, nlhe::NlheTurn::narrator)
     }
 
     /// Common shape for `/strategy/range` and `/strategy/signalled`: validate the witness,
     /// require an in-memory blueprint, and project the subject's `(observation, probability)`
-    fn posterior<F>(&self, recall: Witness, subject: F) -> Result<ApiOpponentRange, PortalError>
+    fn posterior<F>(&self, recall: Witness, subject: F) -> Result<ApiOpponentRange, StrategyError>
     where
         F: Fn(&Witness) -> nlhe::NlheTurn,
     {
         let recall = recall.validate_observation()?;
-        let blueprint = self
-            .blueprint()
-            .ok_or(PortalError::NoBlueprint(BlueprintUse::Posterior))?;
+        let blueprint = self.blueprint().ok_or(StrategyError::Posterior)?;
         let subject = subject(&recall);
         Ok(ApiOpponentRange {
             decisions: blueprint.decisions(&recall, subject),
             entries: blueprint
                 .observations(&recall, subject)
                 .into_iter()
-                .map(|(obs, weight)| ApiRangeEntry { obs, weight })
+                .map(|Scored(obs, weight)| ApiRangeEntry { obs, weight })
                 .collect(),
         })
     }
@@ -151,7 +133,7 @@ impl StrategyAPI {
     ///
     /// one weight per decision point. Treats rare and common decisions equally, so the long-
     /// tail of low-visit nodes dominates.
-    pub async fn grid_usage(&self) -> Result<Vec<ApiGridUsage>, PortalError> {
+    pub async fn grid_usage(&self) -> Result<Vec<ApiGridUsage>, StrategyError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
@@ -172,11 +154,7 @@ impl StrategyAPI {
                 blueprint()
             ))
         });
-        let rows = self
-            .client()
-            .query(sql, &[])
-            .await
-            .map_err(PortalError::query(PortalQuery::GridUsage))?;
+        let rows = self.client().query(sql, &[]).await.map_err(StrategyError::Grid)?;
         Ok(rows
             .into_iter()
             .map(|r| ApiGridUsage {
@@ -244,22 +222,20 @@ impl StrategyAPI {
     /// `ApiSolved` envelope. Pulled out so [`StrategyAPI::solve`] can run
     /// it in a blocking thread without straddling the `Nlhe` borrow
     /// across an `await`.
-    fn run_solve(blueprint: &'static Flagship, recall: &Witness, kind: Kind) -> ApiSolved {
-        let info = NlheInfo::from((recall, blueprint.encoder().abstraction(&recall.seen())));
+    fn run_solve(blueprint: &'static dyn parlor::Model, recall: &Witness, kind: Kind) -> ApiSolved {
         let deadline = Duration::from_millis(DEFAULT_SOLVE_DEADLINE_MS);
         let solved = match kind {
-            Kind::Depth => Solved::run(blueprint.adapt_leaf(recall), info, deadline),
-            Kind::World => Solved::run(blueprint.adapt_safe(recall), info, deadline),
-            Kind::Full => Solved::run(blueprint.adapt_full(recall), info, deadline),
+            Kind::Full => blueprint.full(recall, deadline),
             Kind::Blueprint => {
                 unreachable!("Kind::Blueprint goes through the lookup path, not solve")
             }
         };
+        let subgame = recall.subgame();
         let policy = ApiStrategy {
-            history: info.subgame(),
-            present: Abstraction::from(info.bucket()),
-            choices: info.choices(),
-            field: info.field(),
+            history: subgame,
+            present: blueprint.abstraction(&recall.seen()),
+            choices: recall.head().choices(subgame.aggression()),
+            field: recall.head().field(),
             spr: recall.head().geometry().tag(),
             accumulated: solved.policy().clone(),
             visits: solved.visits().clone(),

@@ -46,7 +46,7 @@ fn net_mut_invalidates() {
     let ref info = DeepProfile::<KuhnNet>::open();
     let mut profile = DeepProfile::<KuhnNet>::kuhn();
     assert_eq!(profile.iterated_strategy(info).density(&KuhnEdge::Bet), 0.5);
-    let bet = Over::new(vec![(KuhnEdge::Check, -1.), (KuhnEdge::Bet, 1.)]);
+    let bet = Over::from_iter([Scored(KuhnEdge::Check, -1.), Scored(KuhnEdge::Bet, 1.)]);
     profile
         .net_mut()
         .see_regret(KuhnTurn::Player(0), Sample::new(*info, 1, bet));

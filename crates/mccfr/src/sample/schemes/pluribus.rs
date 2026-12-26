@@ -34,7 +34,8 @@ impl SamplingScheme for PluribusSampling {
             return branches;
         }
         let pruned = branches.clone().retain(|all, edge| {
-            profile.cum_regret(info, &edge) > hyper.threshold() || all.leaf(edge).game().turn().is_terminal()
+            profile.cum_regret(info, &edge) > crate::units::Accrual::from(hyper.threshold())
+                || all.leaf(edge).game().turn().is_terminal()
         });
         if pruned.is_empty() { branches } else { pruned }
     }

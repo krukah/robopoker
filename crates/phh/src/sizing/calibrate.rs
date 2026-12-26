@@ -43,23 +43,23 @@ impl Calibrate {
                     false => cell.observed_mut().push(node.pot_fraction()),
                 }
             });
-        cells.iter_mut().for_each(|c| c.observed_mut().sort_by(f64::total_cmp));
+        for c in &mut cells {
+            c.observed_mut().sort_by(f64::total_cmp);
+        }
         Calibration::new(cells)
     }
 
     /// Builds an empty cell carrying the anchors the engine would offer there.
     fn cell(street: Street, depth: usize) -> Cell {
-        let (anchors, opening) = match Size::grid(street, depth) {
-            Some(Grid::Opening(bbs)) => (bbs.iter().map(|n| (f64::from(*n), format!("{n}bb"))).collect(), true),
-            Some(Grid::Postflop(idx)) => (
-                idx.iter()
-                    .map(|i| RAISES[*i])
-                    .map(|(n, d)| (f64::from(n) / f64::from(d), format!("{n}/{d}")))
-                    .collect(),
-                false,
-            ),
-            None => (Vec::new(), false),
-        };
-        Cell::new(street, depth, anchors, opening, Vec::new(), 0)
+        Cell::new(
+            street,
+            depth,
+            Edge::raises(street, depth)
+                .map(|edge| (edge.ratio(), edge.to_string()))
+                .collect(),
+            matches!(Grid::at(street, depth), Grid::Opening(_)),
+            Vec::new(),
+            0,
+        )
     }
 }

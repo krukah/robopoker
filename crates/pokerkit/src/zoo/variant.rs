@@ -81,11 +81,17 @@ impl Variant {
         matches!(self, Self::Bot { .. })
     }
 
+    /// Bots with half a search. They lost to the plain blueprint, and keep a name only for the
+    /// hands they have already played.
+    pub fn retired(self) -> bool {
+        matches!(self, Self::Bot { depth, world, .. } if depth != world)
+    }
+
     /// True if this variant can be chosen as the hero's opponent in a
-    /// live game. Currently every variant is spawnable locally except
-    /// the slumbot.com adversary which lives outside the zoo.
+    /// live game. Fish plays at random, which is no opponent at all, so
+    /// it stays a benchmark and history label only.
     pub fn live_spawnable(self) -> bool {
-        true
+        !matches!(self, Self::Fish) && !self.retired()
     }
 
     /// All variants in canonical UI display order: 8 cube cells first
@@ -105,7 +111,7 @@ impl Variant {
         ]
     }
 
-    /// Parse one CLI / wire token. Returns `None` on unknown tokens;
+    /// Parse one CLI / wire token. Returns `None` on unknown and [retired](Self::retired) tokens;
     /// caller decides between hard-fail and skip.
     pub fn parse(token: &str) -> Option<Self> {
         match token.trim() {
@@ -115,7 +121,7 @@ impl Variant {
                 world: false,
                 dirac: false,
             }),
-            other => Variant::parse_flags(other),
+            other => Variant::parse_flags(other).filter(|bot| !bot.retired()),
         }
     }
 }

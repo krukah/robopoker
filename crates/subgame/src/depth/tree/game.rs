@@ -1,7 +1,7 @@
 //! Game state augmented with frontier continuation choices.
 use crate::*;
+use mccfr::units::Utility;
 use mccfr::*;
-use pokerkit::Utility;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DepthGame<G, const D: usize>
@@ -9,8 +9,8 @@ where
     G: CfrGame,
 {
     inner: G,
-    origin: Option<usize>,
     internal: G::T,
+    leader: DepthSeat,
     phase: DepthPhase<D>,
 }
 
@@ -18,11 +18,13 @@ impl<G, const D: usize> DepthGame<G, D>
 where
     G: CfrGame,
 {
-    pub fn new(inner: G, internal: G::T, origin: Option<usize>) -> Self {
+    /// At frontiers the `walker` replies. Picks are simultaneous, so the order changes no
+    /// strategy, but the other player samples its pick and leaves one row of payoffs to price.
+    pub fn new(inner: G, internal: G::T, walker: G::T) -> Self {
         Self {
             inner,
-            origin,
             internal,
+            leader: if walker == internal { DepthSeat::External } else { DepthSeat::Internal },
             phase: DepthPhase::Delegate,
         }
     }
@@ -35,43 +37,49 @@ where
         &self.phase
     }
 
-    pub fn origin(&self) -> Option<usize> {
-        self.origin
-    }
-
     pub fn internal(&self) -> G::T {
         self.internal
     }
 
-    /// The other player (derived from `internal` in a 2-player game).
-    fn external(&self) -> G::T {
-        (0..G::T::players())
-            .map(G::T::from)
-            .filter(|t| !t.is_terminal() && !t.is_chance())
-            .find(|t| t != &self.internal())
-            .expect("two-player game")
+    pub fn leader(&self) -> DepthSeat {
+        self.leader
     }
 
-    /// Transition from Delegate to Frontier with computed payoffs.
+    fn player(&self, seat: DepthSeat) -> G::T {
+        match seat {
+            DepthSeat::Internal => self.internal(),
+            DepthSeat::External => (0..G::T::players())
+                .map(G::T::from)
+                .find(|t| t != &self.internal())
+                .expect("two-player game"),
+        }
+    }
+
+    /// Whose pick this is, at a node of the frontier game.
+    pub fn picker(&self) -> Option<DepthSeat> {
+        match self.phase() {
+            DepthPhase::Delegate => self.at_frontier().then(|| self.leader()),
+            DepthPhase::Led(_) | DepthPhase::Staked(_) => Some(self.leader().other()),
+            DepthPhase::Settled(_) => None,
+        }
+    }
+
+    /// Prices the replies to the leader's pick.
     #[must_use]
-    pub fn to_frontier(self, payoffs: Payoffs<D>) -> Self {
+    pub fn stake(self, payoffs: Payoffs<D>) -> Self {
         Self {
-            phase: DepthPhase::Frontier(payoffs),
+            phase: DepthPhase::Staked(payoffs),
             ..self
         }
     }
 
-    /// True iff the base game is at a chance node beyond the origin depth.
-    /// Returns `false` when `origin` is `None` (frontier detection disabled).
+    /// True iff the base game awaits a deal or says it is one. The encoder grows no chance node,
+    /// so every deal is a frontier: as a plain leaf, it would read the last actor's payoff.
     pub fn at_frontier(&self) -> bool {
+        let turn = self.inner().turn();
         matches!(self.phase(), DepthPhase::Delegate)
-            && self.inner().turn().is_chance()
-            && self.origin().is_some_and(|o| self.inner().depth() > o)
-    }
-
-    /// True iff in the middle of the frontier normal-form game (not yet resolved).
-    pub fn is_choosing(&self) -> bool {
-        matches!(self.phase(), DepthPhase::Frontier(_) | DepthPhase::Internal(_, _))
+            && !turn.is_terminal()
+            && (turn.is_chance() || self.inner().is_frontier())
     }
 }
 
@@ -88,10 +96,10 @@ where
 
     fn turn(&self) -> Self::T {
         match self.phase() {
-            DepthPhase::Delegate => self.inner().turn(),
-            DepthPhase::Frontier(_) => self.internal(),
-            DepthPhase::Internal(_, _) => self.external(),
-            DepthPhase::External(_, _, _) => G::T::terminal(),
+            DepthPhase::Settled(_) => G::T::terminal(),
+            _ => self
+                .picker()
+                .map_or_else(|| self.inner().turn(), |seat| self.player(seat)),
         }
     }
 
@@ -101,12 +109,12 @@ where
                 inner: self.inner().apply(e),
                 ..*self
             },
-            (DepthPhase::Frontier(payoffs), DepthEdge::Pick(k)) => Self {
-                phase: DepthPhase::Internal(*payoffs, k),
+            (DepthPhase::Delegate, DepthEdge::Pick(lead)) => Self {
+                phase: DepthPhase::Led(lead),
                 ..*self
             },
-            (DepthPhase::Internal(payoffs, k), DepthEdge::Pick(j)) => Self {
-                phase: DepthPhase::External(*payoffs, *k, j),
+            (DepthPhase::Staked(payoffs), DepthEdge::Pick(reply)) => Self {
+                phase: DepthPhase::Settled(payoffs.get(reply)),
                 ..*self
             },
             _ => unreachable!("invalid frontier transition: {:?} + {:?}", self.phase(), edge),
@@ -116,10 +124,8 @@ where
     fn payoff(&self, turn: Self::T) -> Utility {
         match self.phase() {
             DepthPhase::Delegate => self.inner().payoff(turn),
-            DepthPhase::External(payoffs, k, j) => {
-                let val = payoffs.get(*k, *j);
-                if turn == self.internal() { val } else { -val }
-            }
+            DepthPhase::Settled(value) if turn == self.internal() => *value,
+            DepthPhase::Settled(value) => -value,
             _ => unreachable!("payoff called in unresolved phase"),
         }
     }

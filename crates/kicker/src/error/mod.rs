@@ -1,6 +1,5 @@
-mod notation;
-mod notation_error;
-mod rule_error;
-pub use notation::*;
-pub use notation_error::*;
-pub use rule_error::*;
+mod parse_error;
+mod play_error;
+
+pub use parse_error::*;
+pub use play_error::*;

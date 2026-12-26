@@ -22,9 +22,13 @@ impl Target {
         X: Embedder,
         K: Meaning,
     {
-        Self(target.iter().fold(vec![0.; embedder.outputs()], |mut values, &(e, y)| {
-            values[embedder.index(&e)] = y;
-            values
-        }))
+        Self(
+            target
+                .iter()
+                .fold(vec![0.; embedder.outputs()], |mut values, Scored(e, y)| {
+                    values[embedder.index(e)] = *y;
+                    values
+                }),
+        )
     }
 }

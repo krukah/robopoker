@@ -5,6 +5,21 @@ use pokerkit::Translated;
 use pokerkit::*;
 use std::ops::Not;
 
+impl Game {
+    /// Post, stop, deal, then everyone alright, calling, touched, matched.
+    fn flags(&self) -> [bool; 7] {
+        [
+            self.must_post(),
+            self.must_stop(),
+            self.must_deal(),
+            self.is_everyone_alright(),
+            self.is_everyone_calling(),
+            self.is_everyone_touched(),
+            self.is_everyone_matched(),
+        ]
+    }
+}
+
 /// The `choices` mask is part of the blueprint's info-set key, so these integers are a wire
 /// format: the trained `blueprint_pluribus_v1` rows for the two preflop raise depths are
 #[test]
@@ -53,154 +68,75 @@ fn everyone_folds_flop() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "a scripted hand reads best as one step-by-step sequence")]
 fn history_of_checks() {
     // Blinds
     let game = Game::root();
     assert_eq!(game.board().street(), Street::Pref);
     assert_eq!(game.pot(), 3);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal());
-    assert!(!game.is_everyone_alright());
-    assert!(!game.is_everyone_calling());
-    assert!(!game.is_everyone_touched());
-    assert!(!game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, false, false, false, false, false]);
     // SmallB Preflop
     let game = game.apply(Action::Call(1));
     assert_eq!(game.board().street(), Street::Pref);
     assert_eq!(game.pot(), 4); //
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal());
-    assert!(!game.is_everyone_alright());
-    assert!(!game.is_everyone_calling());
-    assert!(!game.is_everyone_touched());
-    assert!(game.is_everyone_matched()); //
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // Dealer Preflop
     let game = game.apply(Action::Check);
     assert_eq!(game.board().street(), Street::Pref);
     assert_eq!(game.pot(), 4);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(game.must_deal()); //
-    assert!(game.is_everyone_alright()); //
-    assert!(game.is_everyone_calling()); //
-    assert!(game.is_everyone_touched()); //
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, true, true, true, true, true]);
     // Flop
     let flop = game.deck().deal(game.board().street(), &mut rand::rng());
     let game = game.apply(Action::Draw(flop));
     assert_eq!(game.board().street(), Street::Flop); //
     assert_eq!(game.pot(), 4);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal()); //
-    assert!(!game.is_everyone_alright()); //
-    assert!(!game.is_everyone_calling()); //
-    assert!(!game.is_everyone_touched()); //
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // SmallB Flop
     let game = game.apply(Action::Check);
     assert_eq!(game.board().street(), Street::Flop);
     assert_eq!(game.pot(), 4);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal());
-    assert!(!game.is_everyone_alright());
-    assert!(!game.is_everyone_calling());
-    assert!(!game.is_everyone_touched());
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // Dealer Flop
     let game = game.apply(Action::Check);
     assert_eq!(game.board().street(), Street::Flop);
     assert_eq!(game.pot(), 4);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(game.must_deal()); //
-    assert!(game.is_everyone_alright()); //
-    assert!(game.is_everyone_calling()); //
-    assert!(game.is_everyone_touched()); //
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, true, true, true, true, true]);
     // Turn
     let turn = game.deck().deal(game.board().street(), &mut rand::rng());
     let game = game.apply(Action::Draw(turn));
     assert_eq!(game.board().street(), Street::Turn);
     assert_eq!(game.pot(), 4);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal()); //
-    assert!(!game.is_everyone_alright()); //
-    assert!(!game.is_everyone_calling()); //
-    assert!(!game.is_everyone_touched()); //
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // SmallB Turn
     let game = game.apply(Action::Check);
     assert_eq!(game.board().street(), Street::Turn);
     assert_eq!(game.pot(), 4);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal());
-    assert!(!game.is_everyone_alright());
-    assert!(!game.is_everyone_calling());
-    assert!(!game.is_everyone_touched());
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // Dealer Turn
     let game = game.apply(Action::Raise(4));
     assert_eq!(game.board().street(), Street::Turn);
     assert_eq!(game.pot(), 8);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal());
-    assert!(!game.is_everyone_alright());
-    assert!(!game.is_everyone_calling());
-    assert!(game.is_everyone_touched()); //
-    assert!(!game.is_everyone_matched()); //
+    assert_eq!(game.flags(), [false, false, false, false, false, true, false]);
     // SmallB Turn
     let game = game.apply(Action::Call(4));
     assert_eq!(game.board().street(), Street::Turn);
     assert_eq!(game.pot(), 12); //
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(game.must_deal()); //
-    assert!(game.is_everyone_alright()); //
-    assert!(game.is_everyone_calling()); //
-    assert!(game.is_everyone_touched());
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, true, true, true, true, true]);
     // River
     let rive = game.deck().deal(game.board().street(), &mut rand::rng());
     let game = game.apply(Action::Draw(rive));
     assert_eq!(game.board().street(), Street::Rive); //
     assert_eq!(game.pot(), 12);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal()); //
-    assert!(!game.is_everyone_alright()); //
-    assert!(!game.is_everyone_calling()); //
-    assert!(!game.is_everyone_touched()); //
-    assert!(game.is_everyone_matched()); //
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // SmallB River
     let game = game.apply(Action::Check);
     assert_eq!(game.board().street(), Street::Rive);
     assert_eq!(game.pot(), 12);
-    assert!(!game.must_post());
-    assert!(!game.must_stop());
-    assert!(!game.must_deal());
-    assert!(!game.is_everyone_alright());
-    assert!(!game.is_everyone_calling());
-    assert!(!game.is_everyone_touched());
-    assert!(game.is_everyone_matched());
+    assert_eq!(game.flags(), [false, false, false, false, false, false, true]);
     // Dealer River
     let game = game.apply(Action::Check);
     assert_eq!(game.board().street(), Street::Rive);
     assert_eq!(game.pot(), 12);
-    assert!(!game.must_post());
-    assert!(game.must_stop()); //
-    assert!(!game.must_deal());
-    assert!(game.is_everyone_alright()); //
-    assert!(game.is_everyone_calling()); //
-    assert!(game.is_everyone_touched()); //
-    assert!(game.is_everyone_matched()); //
+    assert_eq!(game.flags(), [false, true, false, true, true, true, true]);
 }
 
 /// `next()` resets game state correctly after terminal
@@ -849,21 +785,6 @@ fn three_player_preflop_actor_all_dealers() {
     }
 }
 
-/// `Game::translate` under `SNAP` is behaviorally equivalent to `Game::edgify`
-/// for raise actions — both implement classical-nearest mapping.
-#[test]
-fn translate_snap_matches_edgify_on_raise() {
-    use rand::SeedableRng;
-    use rand::rngs::SmallRng;
-    let game = Game::root();
-    let ref mut rng = SmallRng::seed_from_u64(0);
-    for chips in [4, 6, 8, 10, 16] {
-        let edgify = game.edgify(Action::Raise(chips), 0);
-        let translate = game.translate(Action::Raise(chips), 0, &Translation::Snap, rng);
-        assert_eq!(translate, Translated::Snap(edgify));
-    }
-}
-
 /// Non-raise actions always resolve `OnTree`, regardless of policy.
 #[test]
 fn translate_passes_through_non_raise() {
@@ -871,9 +792,9 @@ fn translate_passes_through_non_raise() {
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
-    assert_eq!(game.translate(Action::Fold, 0, &Translation::Snap, rng), Translated::Snap(Edge::Fold),);
-    assert_eq!(game.translate(Action::Check, 0, &Translation::Phargmax, rng), Translated::Snap(Edge::Check),);
-    assert_eq!(game.translate(Action::Call(1), 0, &Translation::Harmonic, rng), Translated::Snap(Edge::Call),);
+    assert_eq!(game.translate::<Snap, _>(Action::Fold, 0, rng), Translated::Snap(Edge::Fold),);
+    assert_eq!(game.translate::<Phargmax, _>(Action::Check, 0, rng), Translated::Snap(Edge::Check),);
+    assert_eq!(game.translate::<Harmonic, _>(Action::Call(1), 0, rng), Translated::Snap(Edge::Call),);
 }
 
 /// `Phargmax` on canonical raises produces the same edge as `Snap`
@@ -885,8 +806,8 @@ fn translate_phargmax_canonical_matches_snap() {
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
     for chips in [4, 6, 8, 10] {
-        let snap = game.translate(Action::Raise(chips), 0, &Translation::Snap, rng);
-        let phargmax = game.translate(Action::Raise(chips), 0, &Translation::Phargmax, rng);
+        let snap = game.translate::<Snap, _>(Action::Raise(chips), 0, rng);
+        let phargmax = game.translate::<Phargmax, _>(Action::Raise(chips), 0, rng);
         assert_eq!(snap, phargmax, "canonical Raise({chips}): Phargmax must match Snap");
     }
 }
@@ -899,7 +820,7 @@ fn translate_phargmax_off_tree_returns_bracketing_edge() {
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
-    let result = game.translate(Action::Raise(7), 0, &Translation::Phargmax, rng);
+    let result = game.translate::<Phargmax, _>(Action::Raise(7), 0, rng);
     let lo = Translated::Snap(Edge::Open(3));
     let hi = Translated::Snap(Edge::Open(4));
     assert!(result == lo || result == hi, "Phargmax(Raise(7)) = {result:?} must be one of {{{lo:?}, {hi:?}}}");
@@ -916,12 +837,26 @@ fn translate_harmonic_off_tree_always_in_bracket_set() {
     let lo = Translated::Snap(Edge::Open(3));
     let hi = Translated::Snap(Edge::Open(4));
     for trial in 0..100 {
-        let result = game.translate(Action::Raise(7), 0, &Translation::Harmonic, rng);
+        let result = game.translate::<Harmonic, _>(Action::Raise(7), 0, rng);
         assert!(
             result == lo || result == hi,
             "trial {trial}: Harmonic(Raise(7)) = {result:?} must be one of {{{lo:?}, {hi:?}}}",
         );
     }
+}
+
+/// Harmonic mixes across states, and never at one.
+#[test]
+fn settle_is_stable_per_state_and_mixes_across_states() {
+    let edges = std::iter::repeat_with(Game::root)
+        .take(100)
+        .map(|game| {
+            let edge = game.settle::<Harmonic>(Action::Raise(7), 0);
+            assert_eq!(edge, game.settle::<Harmonic>(Action::Raise(7), 0));
+            edge
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(edges, [Edge::Open(3), Edge::Open(4)].into());
 }
 
 /// `Exact` snaps a raise that lands on (or within the relative `EXACT_SNAP_TOLERANCE` of) a
@@ -932,8 +867,8 @@ fn translate_exact_snaps_on_anchor_else_free() {
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
-    assert_eq!(game.translate(Action::Raise(6), 0, &Translation::Exact, rng), Translated::Snap(Edge::Open(3)));
-    assert_eq!(game.translate(Action::Raise(7), 0, &Translation::Exact, rng), Translated::Free(Action::Raise(7)));
+    assert_eq!(game.translate::<Exact, _>(Action::Raise(6), 0, rng), Translated::Snap(Edge::Open(3)));
+    assert_eq!(game.translate::<Exact, _>(Action::Raise(7), 0, rng), Translated::Free(Action::Raise(7)));
 }
 
 /// The shove guard: an off-grid raise at or above the all-in threshold snaps to
@@ -945,35 +880,28 @@ fn translate_exact_off_grid_at_shove_snaps_to_shove() {
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
     let shove = game.to_shove();
-    assert_eq!(game.translate(Action::Raise(shove), 0, &Translation::Exact, rng), Translated::Snap(Edge::Shove));
-    assert_eq!(
-        game.translate(Action::Raise(shove + 50), 0, &Translation::Exact, rng),
-        Translated::Snap(Edge::Shove)
-    );
+    assert_eq!(game.translate::<Exact, _>(Action::Raise(shove), 0, rng), Translated::Snap(Edge::Shove));
+    assert_eq!(game.translate::<Exact, _>(Action::Raise(shove + 50), 0, rng), Translated::Snap(Edge::Shove));
 }
 
 /// Non-raise actions resolve to the same canonical Edge under every
-/// translation. Exhaustive over the three variants.
+/// policy.
 #[test]
 fn translate_non_raise_actions_invariant_across_translations() {
     use rand::SeedableRng;
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
-    let translations = [Translation::Snap, Translation::Harmonic, Translation::Phargmax];
     let cases = [
         (Action::Fold, Edge::Fold),
         (Action::Check, Edge::Check),
         (Action::Call(1), Edge::Call),
     ];
-    for lang in &translations {
-        for (action, expected) in &cases {
-            assert_eq!(
-                game.translate(*action, 0, lang, rng),
-                Translated::Snap(*expected),
-                "translation {lang:?} on {action:?} must produce OnTree({expected:?})",
-            );
-        }
+    for (action, expected) in cases {
+        assert_eq!(game.translate::<Snap, _>(action, 0, rng).snapped(), expected);
+        assert_eq!(game.translate::<Harmonic, _>(action, 0, rng).snapped(), expected);
+        assert_eq!(game.translate::<Phargmax, _>(action, 0, rng).snapped(), expected);
+        assert_eq!(game.translate::<Exact, _>(action, 0, rng), Translated::Snap(expected));
     }
 }
 
@@ -986,9 +914,9 @@ fn translate_snap_clamps_outside_grid() {
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
     // Below smallest: Raise(2) = 1 BB, smallest is BBs(2) = Open(2).
-    assert_eq!(game.translate(Action::Raise(2), 0, &Translation::Snap, rng), Translated::Snap(Edge::Open(2)),);
+    assert_eq!(game.translate::<Snap, _>(Action::Raise(2), 0, rng), Translated::Snap(Edge::Open(2)),);
     // Above largest: Raise(20) = 10 BB, largest is BBs(5) = Open(5).
-    assert_eq!(game.translate(Action::Raise(20), 0, &Translation::Snap, rng), Translated::Snap(Edge::Open(5)),);
+    assert_eq!(game.translate::<Snap, _>(Action::Raise(20), 0, rng), Translated::Snap(Edge::Open(5)),);
 }
 
 /// 6-player: BB raises their option after five limps; all five call;
@@ -1318,12 +1246,10 @@ fn past_cap_min_raise_is_not_a_shove() {
         let Some(action) = game.legal().iter().find(|a| matches!(a, Action::Raise(_))).copied() else {
             break;
         };
-        let edge = game
-            .translate(action, past.aggression(), &Translation::Snap, rng)
-            .snapped();
+        let edge = game.translate::<Snap, _>(action, past.aggression(), rng).snapped();
         edges.push(edge);
         past = Subgame::saturated(Vec::<Edge>::from(past).into_iter().chain(std::iter::once(edge)));
-        game.act(action);
+        game.consume(action);
         if !game.turn().is_choice() {
             break;
         }

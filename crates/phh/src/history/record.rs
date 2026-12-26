@@ -37,7 +37,7 @@ pub struct Record {
 }
 
 impl Record {
-    #[expect(clippy::too_many_arguments, reason = "memberwise constructor: one argument per private field")]
+    #[expect(clippy::too_many_arguments, reason = "one argument per PHH field; the parser fills the record whole")]
     pub(crate) fn new(
         variant: String,
         antes: Vec<Amount>,

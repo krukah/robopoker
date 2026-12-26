@@ -1,7 +1,7 @@
 //! One hand against Slumbot, end to end.
 
 use crate::client::*;
-use crate::spar_error::*;
+use crate::error::*;
 use crate::translate::*;
 use bout::Outcome;
 use bout::Recorder;
@@ -79,7 +79,7 @@ impl<'hand> Hand<'hand> {
             return Err(SparError::Stalled(self.witness().head().turn()));
         };
         if Turn::Choice(seat) != self.hero() {
-            return Err(SparError::OutOfTurn);
+            return Err(SparError::Silent);
         }
         let game = self.witness().head();
         let clock = std::time::Instant::now();

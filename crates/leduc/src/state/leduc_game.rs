@@ -28,10 +28,13 @@ impl LeducGame {
 
     pub(crate) fn spots(&self) -> (Spot, Option<Spot>) {
         match &self.node() {
-            Node::Start | Node::Dealt | Node::Over(Outcome::FoldR1(_)) => (Spot::Open, None),
-            Node::R1(s) | Node::Over(Outcome::FoldR2(_, s, _)) => (*s, None),
+            Node::Start | Node::Dealt => (Spot::Open, None),
+            Node::R1(s) => (*s, None),
             Node::Deal(s) => (*s, Some(Spot::Open)),
-            Node::R2(_, r1, r2) | Node::Over(Outcome::Showdown(_, r1, r2)) => (*r1, Some(*r2)),
+            Node::Over(Outcome::FoldR1(r1)) => (*r1, None),
+            Node::R2(_, r1, r2) | Node::Over(Outcome::FoldR2(_, r1, r2) | Outcome::Showdown(_, r1, r2)) => {
+                (*r1, Some(*r2))
+            }
         }
     }
 
@@ -111,24 +114,19 @@ impl CfrGame for LeducGame {
         if let (Node::Dealt, LeducEdge::Deal(c)) = (&self.node(), edge) {
             return Self { hole: [self.hole()[0], c], node: Node::R1(Spot::Open) };
         }
+        if let Node::R1(spot) | Node::R2(_, _, spot) = self.node() {
+            debug_assert!(spot.menu().contains(&edge), "{edge} is off the menu at {spot:?}");
+        }
         let node = match (&self.node(), edge) {
-            (Node::R1(Spot::Open), LeducEdge::Check)              => Node::R1(Spot::Checked),
-            (Node::R1(Spot::Open), LeducEdge::Raise)              => Node::R1(Spot::Raised),
-            (Node::R1(Spot::Checked), LeducEdge::Check)           => Node::Deal(Spot::Checked),
-            (Node::R1(Spot::Checked), LeducEdge::Raise)           => Node::R1(Spot::CheckRaised),
-            (Node::R1(Spot::Raised), LeducEdge::Call)             => Node::Deal(Spot::Raised),
-            (Node::R1(Spot::Raised), LeducEdge::Fold)             => Node::Over(Outcome::FoldR1(1)),
-            (Node::R1(Spot::CheckRaised), LeducEdge::Call)        => Node::Deal(Spot::CheckRaised),
-            (Node::R1(Spot::CheckRaised), LeducEdge::Fold)        => Node::Over(Outcome::FoldR1(0)),
-            (Node::Deal(r), LeducEdge::Deal(c))                   => Node::R2(c, *r, Spot::Open),
-            (Node::R2(c, r, Spot::Open), LeducEdge::Check)        => Node::R2(*c, *r, Spot::Checked),
-            (Node::R2(c, r, Spot::Open), LeducEdge::Raise)        => Node::R2(*c, *r, Spot::Raised),
-            (Node::R2(c, r, Spot::Checked), LeducEdge::Check)     => Node::Over(Outcome::Showdown(*c, *r, Spot::Checked)),
-            (Node::R2(c, r, Spot::Checked), LeducEdge::Raise)     => Node::R2(*c, *r, Spot::CheckRaised),
-            (Node::R2(c, r, Spot::Raised), LeducEdge::Call)       => Node::Over(Outcome::Showdown(*c, *r, Spot::Raised)),
-            (Node::R2(c, r, Spot::Raised), LeducEdge::Fold)       => Node::Over(Outcome::FoldR2(*c, *r, 1)),
-            (Node::R2(c, r, Spot::CheckRaised), LeducEdge::Call)  => Node::Over(Outcome::Showdown(*c, *r, Spot::CheckRaised)),
-            (Node::R2(c, r, Spot::CheckRaised), LeducEdge::Fold)  => Node::Over(Outcome::FoldR2(*c, *r, 0)),
+            (Node::R1(s), LeducEdge::Raise)                         => Node::R1(s.raise()),
+            (Node::R1(Spot::Open), LeducEdge::Check)                => Node::R1(Spot::Check),
+            (Node::R1(s), LeducEdge::Check | LeducEdge::Call)       => Node::Deal(*s),
+            (Node::R1(s), LeducEdge::Fold)                          => Node::Over(Outcome::FoldR1(*s)),
+            (Node::Deal(r), LeducEdge::Deal(c))                     => Node::R2(c, *r, Spot::Open),
+            (Node::R2(c, r, s), LeducEdge::Raise)                   => Node::R2(*c, *r, s.raise()),
+            (Node::R2(c, r, Spot::Open), LeducEdge::Check)          => Node::R2(*c, *r, Spot::Check),
+            (Node::R2(c, r, s), LeducEdge::Check | LeducEdge::Call) => Node::Over(Outcome::Showdown(*c, *r, *s)),
+            (Node::R2(c, r, s), LeducEdge::Fold)                    => Node::Over(Outcome::FoldR2(*c, *r, *s)),
             _ => unreachable!(),
         };
         Self { node, ..*self }

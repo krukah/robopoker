@@ -1,6 +1,6 @@
 //! Hyperparameters for depth-limited frontier evaluation.
 
-use pokerkit::Probability;
+use mccfr::units::Probability;
 
 /// Depth-limited frontier evaluation parameters. The number of continuation
 /// strategies each player picks from is the const generic `FRONTIER_LEAVES`,
@@ -33,13 +33,8 @@ impl FrontierHyperParams {
 
 impl Default for FrontierHyperParams {
     fn default() -> Self {
-        Self {
-            bias: 5.0,
-            // Monte Carlo rollouts per (k, j) continuation pair for
-            // frontier evaluation. More = lower variance, slower solving.
-            rollouts: 1 << 4,
-        }
+        Self { bias: 5.0, rollouts: 1 }
     }
 }
 
-pokerkit::hyperparams!(FrontierHyperParams);
+mccfr::hyperparams!(FrontierHyperParams);

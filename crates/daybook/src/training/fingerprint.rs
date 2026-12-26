@@ -91,7 +91,7 @@ impl Fingerprint {
         let live = <dyn kicker::Regimen>::active().config();
         match Self::read(client).await {
             None => {
-                // lint:allow(happy-path-log) audit line: the first run writes the fingerprint of record
+                // lint:allow(happy-path-log) recording a first fingerprint persists the run's regime
                 tracing::info!(%regime, "regime fingerprint absent — recording first run");
                 Self::write(client, &live).await;
             }

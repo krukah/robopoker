@@ -30,20 +30,15 @@ where
 {
     type G = X::G;
 
-    fn menu(&self) -> impl Iterator<Item = <Self::G as CfrGame>::E> + use<X> {
+    fn menu(&self) -> impl Iterator<Item = MenuOf<Self>> + use<X> {
         self.1.menu()
     }
 
     fn count(&self) -> usize {
         self.1.count()
     }
-}
 
-impl<I> Unwrap<I> for WorldInfo<I>
-where
-    I: CfrInfo,
-{
-    fn inner(&self) -> I {
-        I::join(self.public().inner(), self.secret())
+    fn observed(&self) -> Option<MenuOf<Self>> {
+        self.1.observed()
     }
 }

@@ -6,7 +6,7 @@ pub struct ApiColdInfoset {
     pub past: Subgame,
     pub present: Abstraction,
     pub choices: Path,
-    pub visits: i32,
+    pub visits: i64,
     pub edges: i64,
 }
 
@@ -23,7 +23,7 @@ impl ApiColdInfoset {
         self.choices
     }
 
-    pub fn visits(&self) -> i32 {
+    pub fn visits(&self) -> i64 {
         self.visits
     }
 

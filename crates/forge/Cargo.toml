@@ -3,7 +3,7 @@ name         = "forge"
 publish      = false
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Automated MCCFR training pipeline orchestration"
 license      = "MIT"
@@ -12,7 +12,6 @@ keywords     = ["training", "mccfr", "automation", "pipeline"]
 categories   = ["algorithms", "command-line-utilities"]
 
 [lib]
-test    = false
 doctest = false
 
 [features]
@@ -31,11 +30,11 @@ monge          = { workspace = true }
 vitals         = { workspace = true }
 tokio-postgres = "0.7"
 async-trait    = "0.1"
-const_format   = "0.2"
 futures        = "0.3"
 tracing        = { workspace = true }
 num_cpus       = "1.16"
 rand           = { workspace = true }
+parquet        = { version = "57", default-features = false, features = ["zstd"] }
 
 [lints]
 workspace = true

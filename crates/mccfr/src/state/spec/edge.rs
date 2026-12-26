@@ -18,13 +18,8 @@ pub trait CfrEdge:
     + std::hash::Hash // can be ignored
     + std::fmt::Debug
 {
-    /// Default initial policy weight for CFR warmstart (0.0 = uniform).
-    fn default_policy(&self) -> pokerkit::Probability {
-        0.0
-    }
-
-    /// Default initial regret for CFR warmstart (0.0 = no bias).
-    fn default_regret(&self) -> pokerkit::Utility {
+    /// The regret training starts this edge from (0.0 = no bias).
+    fn default_regret(&self) -> crate::units::Utility {
         0.0
     }
 }

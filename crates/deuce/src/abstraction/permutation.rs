@@ -22,7 +22,7 @@ impl From<&Observation> for Permutation {
         colex
             .into_iter()
             .enumerate()
-            .map(|(i, (suit, _, _))| (suit as usize, Suit::all()[i]))
+            .map(|(i, (suit, _, _))| (suit as usize, Suit::from(i as u8)))
             .for_each(|(index, value)| permutation[index] = value);
         Self(permutation)
     }
@@ -38,7 +38,7 @@ impl Permutation {
     pub fn image(&self, hand: &Hand) -> Hand {
         Suit::all()
             .iter()
-            .map(|&suit| self.shift(suit, *hand))
+            .map(|suit| self.shift(*suit, *hand))
             .fold(Hand::empty(), Hand::add)
     }
 
@@ -68,20 +68,16 @@ impl Permutation {
     /// Observations — applied at several scopes to break the symmetries
     /// between strategically identical Observations.
     fn colex(observation: &Observation, suit: Suit) -> (Suit, Hand, Hand) {
-        let pocket = observation.pocket().of(&suit);
-        let public = observation.public().of(&suit);
-        (suit, pocket, public)
+        (suit, observation.pocket().of(&suit), observation.public().of(&suit))
     }
 
     /// Filter the hand to the "old" suit, then bitshift it into the "new"
     /// suit, e.g. Full Hand -> Hearts Hand -> Spades Hand.
     fn shift(self, suit: Suit, hand: Hand) -> Hand {
-        let old = suit;
-        let new = self.map(&suit);
-        let shift = new as i8 - old as i8;
+        let shift = self.map(&suit) as i8 - suit as i8;
         let cards = u64::from(suit) & u64::from(hand);
         if shift >= 0 {
-            Hand::from(cards << u64::from(shift.unsigned_abs()))
+            Hand::from(cards << shift.unsigned_abs())
         } else {
             Hand::from(cards >> u64::from(shift.unsigned_abs()))
         }

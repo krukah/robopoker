@@ -11,20 +11,27 @@ pub(crate) use tables::*;
 mod deep;
 mod epoch;
 mod fast;
+mod launch;
 mod mode;
 mod pretraining;
 mod slow;
 mod snapshot;
 mod trainer;
+mod trajectory;
 pub mod workers;
+
+#[cfg(test)]
+mod tests;
 
 pub use daybook::Fingerprint;
 pub use deep::*;
 pub use epoch::*;
 pub use fast::*;
+pub use launch::*;
 pub use mode::*;
 pub use pretraining::*;
 pub use slow::*;
 pub use snapshot::*;
 pub use trainer::*;
+pub use trajectory::*;
 pub use workers::*;

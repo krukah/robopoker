@@ -2,7 +2,7 @@ use super::*;
 use pokerkit::Utility;
 
 /// The paint seam: one geometry, many paint worlds. [`Paper`] and [`Ink`] are
-/// the site's light and dark registers as concrete hex; [`Css`] defers to the
+/// the krukah system's light and dark registers as concrete hex; [`Css`] defers to the
 /// app's theme through `var(--…)` references.
 pub trait Palette {
     /// Canvas background.
@@ -57,10 +57,6 @@ pub trait Palette {
     /// The action color of a deed.
     fn action(&self, deed: Deed) -> String;
 
-    /// Diverging regret hue: warm for gain, cool for loss, saturation floored so even small
-    /// updates read as colored.
-    fn regret(&self, gain: Utility) -> String {
-        let tint = if gain >= 0.0 { WARM } else { COOL };
-        Paint::blend(NEUTRAL, tint, FLOOR + (1.0 - FLOOR) * f64::from(gain.abs().min(1.0)))
-    }
+    /// Diverging regret hue: the raise ink for gain, the call ink for loss, from the fold ink.
+    fn regret(&self, gain: Utility) -> String;
 }

@@ -21,7 +21,7 @@ impl CfrGame for RpsGame {
     /// Returns whose turn it is based on node index.
     fn turn(&self) -> Self::T {
         match self.0 {
-            00..=00 => RpsTurn::P1,
+            0 => RpsTurn::P1,
             01..=03 => RpsTurn::P2,
             04..=12 => RpsTurn::Terminal,
             _ => unreachable!(),
@@ -61,14 +61,12 @@ impl CfrGame for RpsGame {
             RpsTurn::Terminal => unreachable!(),
         };
         let payoff = match self.0 {
-            07 => 0. + P_WIN,
-            05 => 0. - P_WIN,
-            06 => 0. + S_WIN,
-            11 => 0. + S_WIN,
-            10 => 0. - S_WIN,
-            09 => 0. - S_WIN,
-            04 | 08 | 12 => 0.0,
-            00..=03 => unreachable!("eval at terminal node, depth > 1"),
+            7 => 0. + P_WIN,
+            5 => 0. - P_WIN,
+            6 | 11 => 0. + S_WIN,
+            9 | 10 => 0. - S_WIN,
+            4 | 8 | 12 => 0.0,
+            0..=3 => unreachable!("eval at terminal node, depth > 1"),
             _ => unreachable!(),
         };
         direction * payoff

@@ -1,10 +1,10 @@
 mod consts;
 use consts::*;
 use mccfr::*;
+use std::io::Write;
 
 use roshambo::simplex;
 use roshambo::*;
-use std::io::Write;
 
 fn main() -> std::io::Result<()> {
     let mut solver = Tabular::<RpsEncoder, DiscountedRegret, LinearWeight, PluribusSampling, 1>::default();

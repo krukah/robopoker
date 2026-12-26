@@ -2,7 +2,7 @@
 name         = "kicker"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Poker game engine with state management, action handling, and settlement"
 license      = "MIT"

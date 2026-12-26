@@ -22,10 +22,15 @@ where
     /// a convenience: regret and strategy vectors are indexed by action, so every concrete node
     /// sharing an info set must agree on the menu. Two nodes offering different actions would
     /// be distinguishable to the player, and so could not be one info set.
-    fn menu(&self) -> impl Iterator<Item = <Self::G as CfrGame>::E> + use<Self>;
+    fn menu(&self) -> impl Iterator<Item = MenuOf<Self>> + use<Self>;
 
     /// How many `menu` items there are. Override when the menu's size is known without building it.
     fn count(&self) -> usize {
         self.menu().count()
+    }
+
+    /// The action known to have been taken here, where a live solve looks back past one.
+    fn observed(&self) -> Option<MenuOf<Self>> {
+        None
     }
 }

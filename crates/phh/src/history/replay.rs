@@ -18,7 +18,7 @@ impl Replay {
     /// Turn order is validated separately by [`Replay::turn_order`].
     pub fn replay(record: &Record) -> Result<Outcome, PhhError> {
         if record.variant() != "NT" {
-            return Err(PhhError::Variant(record.variant().to_string()));
+            return Err(PhhError::Game);
         }
         let n = record.n();
         let mut stacks = record.starting_stacks().to_vec();
@@ -52,7 +52,7 @@ impl Replay {
                     }
                     board.extend(cards.iter().copied());
                     street = Replay::street_of(board.len())?;
-                    table.stakes_mut().fill(0);
+                    table.stakes_mut().iter_mut().for_each(|s| *s = 0);
                     depth = 0;
                 }
                 Step::Fold(seat) | Step::CheckCall(seat) | Step::BetTo(seat, _) => {
@@ -62,10 +62,7 @@ impl Replay {
                         seat,
                         street,
                         depth,
-                        table.pot(),
-                        table.stakes()[seat],
-                        top,
-                        table.stacks()[seat],
+                        &table,
                         folded.iter().filter(|f| !**f).count(),
                         step.clone(),
                     ));
@@ -75,8 +72,8 @@ impl Replay {
                         Step::BetTo(_, to) => {
                             if *to <= table.stakes()[seat] {
                                 return Err(PhhError::Raise {
-                                    to: *to,
                                     seat,
+                                    to: *to,
                                     stake: table.stakes()[seat],
                                 });
                             }
@@ -115,12 +112,12 @@ impl Replay {
             _ => (0..n).filter(|i| !forfeits(*i)).collect(),
         };
         if contends.is_empty() {
-            return Err(PhhError::NoContenders);
+            return Err(PhhError::Contenders);
         }
         let strengths = contends
             .iter()
             .map(|&i| {
-                let hole = holes[i].ok_or(PhhError::Hidden(i))?;
+                let hole = holes[i].ok_or(PhhError::Hole(i))?;
                 Ok((i, Strength::from(Hand::add(Hand::from(hole), Hand::from(board.to_vec())))))
             })
             .collect::<Result<Vec<_>, PhhError>>()?;
@@ -148,7 +145,7 @@ impl Replay {
             let Some(best) = eligible.iter().map(|(_, s)| *s).max() else {
                 // Only forfeiting seats reached this level; their chips are dead.
                 // Cannot happen in a well-formed log, but the pot must balance.
-                return Err(PhhError::Unclaimed(level));
+                return Err(PhhError::Layer(level));
             };
             let winners = eligible
                 .iter()
@@ -158,8 +155,8 @@ impl Replay {
             let share = layer / winners.len() as Halves;
             let remainder = layer % winners.len() as Halves;
             odd |= remainder != 0;
-            for (rank, seat) in winners.iter().enumerate() {
-                payouts[*seat] += share + Halves::from((rank as Halves) < remainder);
+            for (rank, seat) in (0..).zip(&winners) {
+                payouts[*seat] += share + Halves::from(rank < remainder);
             }
         }
         Ok((payouts, odd))
@@ -171,7 +168,7 @@ impl Replay {
             3 => Ok(Street::Flop),
             4 => Ok(Street::Turn),
             5 => Ok(Street::Rive),
-            n => Err(PhhError::Street(n)),
+            n => Err(PhhError::Board(n)),
         }
     }
 

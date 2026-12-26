@@ -33,6 +33,22 @@ impl MiniBatch {
         })
     }
 
+    fn x(&self) -> &Tensor {
+        &self.x
+    }
+
+    fn y(&self) -> &Tensor {
+        &self.y
+    }
+
+    fn mask(&self) -> &Tensor {
+        &self.mask
+    }
+
+    fn weight(&self) -> &Tensor {
+        &self.weight
+    }
+
     /// The paper's loss, `Σ t · Σ_a (y(I,a) − f(I,a))²` over each row's legal edges, averaged.
     pub fn loss<A, H>(&self, net: &Fitted<A, H>) -> Result<Tensor>
     where
@@ -48,19 +64,13 @@ impl MiniBatch {
             .mean_all()
     }
 
-    fn x(&self) -> &Tensor {
-        &self.x
-    }
-
-    fn y(&self) -> &Tensor {
-        &self.y
-    }
-
-    fn mask(&self) -> &Tensor {
-        &self.mask
-    }
-
-    fn weight(&self) -> &Tensor {
-        &self.weight
+    /// This batch's share of the readout's normal equations under `net`'s features, weighted as
+    /// [`Self::loss`] weights its squared errors.
+    pub fn normal<A, H>(&self, net: &Fitted<A, H>) -> Result<Normal>
+    where
+        A: Architecture,
+        H: Head,
+    {
+        Normal::new(&net.features(self.x())?, self.y(), &self.mask().broadcast_mul(&self.weight().unsqueeze(1)?)?)
     }
 }

@@ -3,7 +3,7 @@
 /// Schema metadata for PostgreSQL tables — pure description, no I/O.
 ///
 /// All methods return `&'static str` to avoid runtime allocation and allow
-/// compile-time construction via [`const_format::concatcp!`]. The actual
+/// compile-time construction via `const_format::concatcp!`. The actual
 /// database operations live in [`Streamable`](crate::Streamable) and
 /// [`Hydrate`](crate::Hydrate).
 pub trait Schema {

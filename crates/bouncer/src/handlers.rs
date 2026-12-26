@@ -92,15 +92,11 @@ impl Handlers {
         }
     }
 
-    #[expect(
-        clippy::unused_async,
-        clippy::unused_async_trait_impl,
-        reason = "actix-web route handlers must return a future"
-    )]
-    pub async fn me(auth: Auth) -> impl Responder {
-        HttpResponse::Ok().json(UserInfo {
+    #[allow(clippy::needless_pass_by_value, reason = "actix extractors arrive by value")]
+    pub fn me(auth: Auth) -> impl Future<Output = impl Responder> {
+        std::future::ready(HttpResponse::Ok().json(UserInfo {
             id: auth.user().to_string(),
             username: auth.claims().username().to_string(),
-        })
+        }))
     }
 }

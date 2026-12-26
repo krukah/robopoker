@@ -2,6 +2,7 @@
 use super::*;
 use kicker::*;
 use mccfr::*;
+use subgame::CfrRecall;
 
 /// Chips coarsen to the nearest bet-grid edge under the process-wide [`pokerkit::Translation`];
 /// dealt cards coarsen to [`Edge::Draw`]. The grid depends on trailing aggression, which this
@@ -9,15 +10,21 @@ use mccfr::*;
 pub struct NlheGrid;
 
 impl NlheGrid {
-    /// The current street's descents of a recorded hand.
-    pub fn subgame<R>(recall: &R) -> Prefix<NlheGame>
+    /// Every descent of a recorded hand: a subgame solve's prefix, which the
+    /// [`pokerkit::Lookback`] may read past the current street.
+    pub fn prefix<R>(recall: &R) -> Prefix<NlheGame>
     where
         R: Recall,
     {
-        Self::descents(NlheRules::from(recall.root()), recall.actions().iter().copied())
-            .street()
-            .into_iter()
-            .collect()
+        Self::descents(NlheRules::from(recall.root()), recall.actions().iter().copied()).collect()
+    }
+
+    /// The way into a subgame solve rooted where `recall` ends.
+    pub fn recall<R>(recall: &R) -> CfrRecall<NlheGame>
+    where
+        R: Recall,
+    {
+        CfrRecall::new(Self::prefix(recall), NlheGame::from(recall.head()))
     }
 }
 
@@ -34,11 +41,7 @@ impl Approximation for NlheGrid {
             .take_while(NlheEdge::is_choice)
             .filter(NlheEdge::is_aggro)
             .count();
-        NlheEdge::from(
-            r.as_ref()
-                .translate(m, depth, &pokerkit::Translation::current(), &mut rand::rng())
-                .snapped(),
-        )
+        NlheEdge::from(r.as_ref().approximate(m, depth))
     }
 
     fn refine(r: &NlheRules, e: NlheEdge) -> Action {

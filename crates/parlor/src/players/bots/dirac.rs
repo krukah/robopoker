@@ -1,9 +1,7 @@
 //! [`Dirac<B>`] — sharpens an inner [`Brain`]'s distribution to a Dirac delta on its mode.
-//! Stacks alongside [`Depth`](super::Depth) and [`World`](super::World) at parity: all three
-//! are `Brain` wrappers that take a `Brain` and produce a new `Brain` with one axis modified.
 //!
-//! Canonical position is outermost (`Dirac<World<Depth<Blueprint>>>`) because depth/world
-//! layers compute a refined distribution and Dirac then commits to its mode.
+//! Canonical position is outermost (`Dirac<Nest<Search<Blueprint>>>`): the inner layers compute a
+//! distribution and Dirac then commits to its mode.
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -32,11 +30,12 @@ where
     }
 }
 
-impl<B> Mount for Dirac<B>
+impl<B, H> Mount<H> for Dirac<B>
 where
-    B: Brain + Mount,
+    B: Brain + Mount<H>,
+    H: Hindsight,
 {
-    fn mount(tag: Tag, model: &'static Flagship) -> Self {
+    fn mount(tag: Tag, model: &'static Flagship<H>) -> Self {
         Self {
             inner: B::mount(tag, model),
         }
@@ -47,18 +46,20 @@ impl<B> Brain for Dirac<B>
 where
     B: Brain,
 {
+    type H = B::H;
+
     fn tag(&self) -> Tag {
         self.inner().tag()
     }
 
-    fn model(&self) -> &'static Flagship {
+    fn model(&self) -> &'static Flagship<B::H> {
         self.inner().model()
     }
 
     /// Dirac doesn't run its own subgame solver — it transforms what
     /// the inner brain produces. Delegate `solve` so any subgame layers
     /// underneath still take the deadline.
-    fn solve(&self, recall: &Witness, info: NlheInfo, deadline: Duration) -> Option<Solved> {
+    fn solve(&self, recall: &Witness, info: NlheInfo<B::H>, deadline: Duration) -> Option<Solved> {
         self.inner().solve(recall, info, deadline)
     }
 

@@ -63,7 +63,7 @@ impl Player for Client {
                 }
                 Some(s) => match Action::try_from(s.as_str()) {
                     Err(reason) => {
-                        self.send(&ServerMessage::rejected(&reason.to_string(), legal.clone()));
+                        self.send(&ServerMessage::rejected(reason, legal.clone()));
                     }
                     Ok(a) if !recall.head().is_allowed(&a) => {
                         self.send(&ServerMessage::rejected("illegal action", legal.clone()));

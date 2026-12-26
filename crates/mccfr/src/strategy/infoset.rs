@@ -1,5 +1,8 @@
 use crate::*;
 
+/// Most info sets of a sampled tree hold a node or two, which fit inline.
+type Members = smallvec::SmallVec<[petgraph::graph::NodeIndex; 4]>;
+
 /// The tree nodes sharing one information set, since CFR updates regret and
 /// policy per info set rather than per node.
 ///
@@ -9,7 +12,7 @@ pub struct InfoSet<F>
 where
     F: CfrInfo,
 {
-    span: Vec<petgraph::graph::NodeIndex>,
+    span: Members,
     tree: std::sync::Arc<Tree<F>>,
 }
 
@@ -19,7 +22,10 @@ where
 {
     /// Creates an empty info set backed by the given tree.
     pub fn from(tree: std::sync::Arc<Tree<F>>) -> Self {
-        Self { span: Vec::new(), tree }
+        Self {
+            span: Members::new(),
+            tree,
+        }
     }
 
     /// Adds a node index to this info set.
@@ -28,8 +34,8 @@ where
     }
 
     /// Returns node handles for all nodes in this set.
-    pub fn span(&self) -> Vec<Node<'_, F>> {
-        self.indices().iter().copied().map(|i| self.tree().at(i)).collect()
+    pub fn span(&self) -> impl Iterator<Item = Node<'_, F>> {
+        self.indices().iter().map(|index| self.tree().at(*index))
     }
 
     /// First node in the set (representative for info lookup).
@@ -46,7 +52,7 @@ where
         &self.span
     }
 
-    fn indices_mut(&mut self) -> &mut Vec<petgraph::graph::NodeIndex> {
+    fn indices_mut(&mut self) -> &mut Members {
         &mut self.span
     }
 

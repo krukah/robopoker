@@ -5,6 +5,7 @@ use pokerkit::*;
 
 /// Per-hand result from replaying a stored hand.
 #[derive(Debug, Clone)]
+#[allow(clippy::struct_excessive_bools, reason = "independent per-hand flags, each read by name")]
 pub struct Recap {
     hand: ID<HandRecord>,
     /// The line, rebuilt from the stored plays.
@@ -15,11 +16,19 @@ pub struct Recap {
     won: Chips,
     pot: Chips,
     street: Street,
+    folded: bool,
+    showdown: bool,
+    vpip: bool,
+    pfr: bool,
     actions: Vec<(Street, Action)>,
 }
 
 impl Recap {
-    #[expect(clippy::too_many_arguments, reason = "memberwise constructor: one argument per private field")]
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::fn_params_excessive_bools,
+        reason = "one argument per field of a flat per-hand record"
+    )]
     pub fn new(
         hand: ID<HandRecord>,
         witness: Witness,
@@ -29,6 +38,10 @@ impl Recap {
         won: Chips,
         pot: Chips,
         street: Street,
+        folded: bool,
+        showdown: bool,
+        vpip: bool,
+        pfr: bool,
         actions: Vec<(Street, Action)>,
     ) -> Self {
         Self {
@@ -40,6 +53,10 @@ impl Recap {
             won,
             pot,
             street,
+            folded,
+            showdown,
+            vpip,
+            pfr,
             actions,
         }
     }
@@ -76,31 +93,25 @@ impl Recap {
         self.street
     }
 
-    /// Did this seat fold?
     pub fn folded(&self) -> bool {
-        self.actions().iter().any(|(_, a)| matches!(a, Action::Fold))
+        self.folded
     }
 
-    /// Did the hand reach showdown?
     pub fn showdown(&self) -> bool {
-        self.witness().head().is_showdown()
+        self.showdown
     }
 
-    /// Did this seat voluntarily put chips in preflop?
     pub fn vpip(&self) -> bool {
-        self.actions()
-            .iter()
-            .any(|(s, a)| *s == Street::Pref && matches!(a, Action::Call(_) | Action::Raise(_) | Action::Shove(_)))
+        self.vpip
     }
 
-    /// Did this seat raise preflop?
     pub fn pfr(&self) -> bool {
-        self.actions()
-            .iter()
-            .any(|(s, a)| *s == Street::Pref && matches!(a, Action::Raise(_) | Action::Shove(_)))
+        self.pfr
     }
 
     pub fn actions(&self) -> &[(Street, Action)] {
         &self.actions
     }
 }
+
+impl Recap {}

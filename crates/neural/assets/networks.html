@@ -522,8 +522,8 @@
                 <p class="note">
                     Each epoch runs <code>K</code> traversals against the nets as they stand. Regret rows from the
                     walker's infosets go to its <code>M_V,p</code>; strategy rows, <code>σᵗ</code> at the opponents'
-                    infosets, go to <code>M_Π</code>. Then only the walker's <code>advantages[p]</code> refits, from fresh
-                    weights, on its whole memory. <code>strategies</code> fits once, after the last epoch. Every row carries
+                    infosets, go to <code>M_Π</code>. Then only the walker's <code>advantages[p]</code> refits, from its
+                    last weights, on its whole memory. <code>strategies</code> fits once, after the last epoch. Every row carries
                     <code>t = epoch / players + 1</code> as its loss weight. Two players shown; both test games have two.
                 </p>
                 <div class="scroll"><div class="life" id="life"></div></div>
@@ -575,17 +575,22 @@
                 ["capacity", "65,536", "Memories::new", "rows each reservoir keeps"],
                 ["width", "64", "MLP::build", "units per hidden layer"],
                 ["depth", "2", "MLP::build", "hidden ReLU layers"],
-                ["steps", "300", "Trainer::fit", "AdamW steps per fit"],
-                ["batch", "512", "Trainer::fit", "rows per minibatch"],
-                ["rate", "0.003", "Trainer::fit", "AdamW learning rate"],
+                ["steps", "300", "Regret::steps", "AdamW steps per advantage fit"],
+                ["batch", "512", "Regret::batch", "rows per advantage minibatch"],
+                ["rate", "0.001", "Trainer::fit", "AdamW learning rate"],
+                ["warm", "true", "Trainer::fit", "refit from the last weights, not fresh ones"],
+                ["strategy_steps", "3,000", "Policy::steps", "AdamW steps for the one strategy fit"],
+                ["strategy_batch", "4,096", "Policy::batch", "rows per strategy minibatch"],
+                ["strategy_rate", "0.001", "Policy::rate", "strategy learning rate"],
             ];
             const PIPE = [
-                ["VarMap::new()", "Fresh parameters, every fit."],
+                ["prior or VarMap::new()", "The last weights under warm; fresh parameters otherwise."],
                 ["A::build(vb, inputs, outputs)", "The architecture, wrapped as Fitted<A, H>."],
                 ["minibatch", "batch rows drawn uniformly, with replacement; every row when they fit in one batch."],
                 ["MiniBatch::new", "Features n×inputs · Target n×outputs · Mask n×outputs · t ÷ t̄, where t̄ is the whole memory's mean t."],
                 ["MiniBatch::loss", "Mean over rows of (t ÷ t̄) · Σₐ maskₐ · (activate(f(x))ₐ − yₐ)²."],
-                ["AdamW::backward_step", "Repeated steps times, at lr = rate, weight decay 0. Returns the net."],
+                ["AdamW::backward_step", "Repeated H::steps() times, lr decaying linearly from H::rate() to 0, weight decay 0."],
+                ["Fitted::solve", "Regret head only: a readout solved by weighted least squares over every row, ridge toward the trained one. Predictions use it; the next fit starts from the trained one."],
             ];
             const state = {
                 game: "kuhn",
@@ -826,7 +831,7 @@
                 const chip = (cls, text, tip) => `<span class="chip ${cls}" title="${esc(tip)}">${esc(text)}</span>`;
                 const absent = chip("none", "absent", "No net yet: est_regret is 0 everywhere, so matched plays uniform.");
                 const frozen = chip("net", "frozen", "Read by every traversal this epoch; unchanged.");
-                const refit = chip("fit", "refit", "After the traversals: rebuilt from fresh weights on the whole memory.");
+                const refit = chip("fit", "refit", "After the traversals: refit from its last weights on the whole memory.");
                 const cells = [
                     `<div class="lh"></div>`,
                     ...epochs.map(

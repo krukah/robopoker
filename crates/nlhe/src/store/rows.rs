@@ -1,6 +1,8 @@
 #[cfg(feature = "server")]
 use super::*;
 #[cfg(feature = "server")]
+use kicker::*;
+#[cfg(feature = "server")]
 use mccfr::*;
 
 /// A profile's rows in the blueprint table's wire format.
@@ -10,12 +12,15 @@ pub trait Rows {
 }
 
 #[cfg(feature = "server")]
-impl Rows for Book<NlheInfo> {
+impl<H> Rows for Book<NlheInfo<H>>
+where
+    H: Hindsight,
+{
     fn rows(&self) -> impl Iterator<Item = Wire> + '_ {
         self.encounters().iter().flat_map(|(info, edges)| {
             edges
                 .iter()
-                .map(move |(edge, encounter)| Wire::from((info, edge, encounter)))
+                .map(move |Learned(edge, encounter)| Wire::from((info, edge, encounter)))
         })
     }
 }

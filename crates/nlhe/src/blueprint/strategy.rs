@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 pub struct Strategy {
     info: NlheInfo,
     accumulated: BTreeMap<Edge, Probability>,
-    visits: BTreeMap<Edge, u32>,
+    visits: BTreeMap<Edge, u64>,
     payoff: f32,
 }
 
@@ -31,7 +31,7 @@ impl Strategy {
     }
 
     /// Encounter visits per action.
-    pub fn visits(&self) -> &BTreeMap<Edge, u32> {
+    pub fn visits(&self) -> &BTreeMap<Edge, u64> {
         &self.visits
     }
 
@@ -175,7 +175,7 @@ impl Strategy {
         Self {
             info: NlheInfo::random(),
             accumulated: data.iter().map(|(a, p)| (Edge::from(*a), *p)).collect(),
-            visits: data.iter().map(|(a, _)| (Edge::from(*a), 0u32)).collect(),
+            visits: data.iter().map(|(a, _)| (Edge::from(*a), 0u64)).collect(),
             payoff: 0.0,
         }
     }

@@ -13,8 +13,8 @@ pub struct ApiBlueprintStats {
     pub max_payoff: f32,
     pub min_payoff: f32,
     pub avg_visits: f32,
-    pub max_visits: i32,
-    pub min_visits: i32,
+    pub max_visits: i64,
+    pub min_visits: i64,
 }
 
 impl ApiBlueprintStats {
@@ -62,11 +62,11 @@ impl ApiBlueprintStats {
         self.avg_visits
     }
 
-    pub fn max_visits(&self) -> i32 {
+    pub fn max_visits(&self) -> i64 {
         self.max_visits
     }
 
-    pub fn min_visits(&self) -> i32 {
+    pub fn min_visits(&self) -> i64 {
         self.min_visits
     }
 }

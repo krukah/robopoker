@@ -18,13 +18,17 @@ pub struct Case {
     /// Multi-state kinds (`pair_diff` has 2; monotonic has N).
     pub hands: Option<Vec<String>>,
 
-    /// History reference, dotted: "`preflop.bb_defends_2bb`".
+    /// History reference, dotted: "`preflop.bb_vs_open_2p5bb`".
     #[serde(default)]
     pub history: String,
     /// Monotonic-over-histories: sweep N histories at a single hand.
     /// Mutually exclusive with `hands`.
     #[serde(default)]
     pub histories: Option<Vec<String>>,
+
+    /// Usage kinds: the street a grid slot is counted on — "flop", "turn", "river".
+    #[serde(default)]
+    pub street: Option<String>,
 
     pub expect: Option<Expect>,
     pub desired: Option<String>,
@@ -63,6 +67,10 @@ impl Case {
 
     pub fn histories(&self) -> Option<&Vec<String>> {
         self.histories.as_ref()
+    }
+
+    pub fn street(&self) -> Option<&str> {
+        self.street.as_deref()
     }
 
     pub fn expect(&self) -> Option<&Expect> {

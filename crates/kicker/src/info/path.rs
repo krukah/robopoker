@@ -180,7 +180,7 @@ impl<const W: usize> From<i64> for Path<W> {
 }
 
 impl<const W: usize> TryFrom<&str> for Path<W> {
-    type Error = NotationError;
+    type Error = ParseError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         if s.is_empty() {
@@ -207,7 +207,10 @@ impl<const W: usize> std::fmt::Display for Path<W> {
     }
 }
 
-#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[allow(
+    clippy::copy_iterator,
+    reason = "Path is a packed edge word; a copy replays from the same position by design"
+)]
 impl<const W: usize> Iterator for Path<W> {
     type Item = Edge;
 

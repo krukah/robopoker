@@ -1,99 +1,99 @@
 use super::*;
 use pokerkit::Utility;
 
-/// The light register as concrete hex — `input.css` `:root` and the
-/// `studio.paper*` tailwind colours: a cream ground, hairline rules, and the
-/// muted printed inks. The default look of the standalone SVG/GIF assets.
+/// The light register as concrete hex: the krukah design system's light tokens
+/// (krukah/design/tokens.json), as the site maps them.
+/// White stock, grey hairlines, data from the seven-hue ramp. The default look of
+/// the standalone SVG/GIF assets.
 pub struct Paper;
 
 impl Paper {
-    /// Categorical cycle for games outside the poker vocabulary.
-    pub const CYCLE: [&str; 4] = ["#2f6b4f", "#2a5d8f", "#b4601f", "#a8322c"];
+    /// Categorical cycle for games outside the poker vocabulary: the ramp's line step.
+    pub const CYCLE: [&str; 4] = ["#38964d", "#3883d1", "#ad720d", "#c65a4f"];
 
-    /// Regret blend anchors: fold grey, raise ochre for gain, call blue for loss.
-    pub const BLEND: [(u32, u32, u32); 3] = [(111, 106, 99), (180, 96, 31), (42, 93, 143)];
+    /// Anchors of the raise gradient and the regret blend: fold, raise, call and all-in inks.
+    pub const BLEND: [(u32, u32, u32); 4] = [(107, 107, 107), (173, 114, 13), (56, 131, 209), (198, 90, 79)];
 }
 
 impl Palette for Paper {
     fn bg(&self) -> String {
-        "#eeebe4".into()
+        "#fafafa".into()
     }
 
     fn fg(&self) -> String {
-        "#16181a".into()
+        "#111111".into()
     }
 
     fn muted(&self) -> String {
-        "#6d6961".into()
+        "#4d4d4d".into()
     }
 
     fn border(&self) -> String {
-        "#d6d2c8".into()
+        "#d9d9d9".into()
     }
 
     fn inverse(&self) -> String {
-        "#faf9f6".into()
+        "#fafafa".into()
     }
 
     fn ground(&self) -> String {
-        "#e6e2d6".into()
+        "#fafafa".into()
     }
 
     fn stripe(&self) -> String {
-        "rgba(255, 255, 255, 0.22)".into()
+        "rgba(0, 0, 0, 0.025)".into()
     }
 
     fn felt(&self) -> String {
-        "#2f5a4b".into()
+        "#096125".into()
     }
 
     fn pocket(&self) -> String {
-        "#d6d0c1".into()
+        "#f0f0f0".into()
     }
 
     fn settle(&self) -> String {
-        "#e9d5aa".into()
+        "#eeeafc".into()
     }
 
     fn white(&self) -> String {
-        "#ffffff".into()
+        "#fafafa".into()
     }
 
     fn black(&self) -> String {
-        "#000000".into()
+        "#111111".into()
     }
 
     fn red(&self) -> String {
-        "#dc2626".into()
+        "#c65a4f".into()
     }
 
     fn gold(&self) -> String {
-        "#946512".into()
+        "#896cc9".into()
     }
 
     fn observed(&self) -> String {
-        "#a8322c".into()
+        "#c65a4f".into()
     }
 
     fn range(&self) -> String {
-        "#7a4a12".into()
+        "#111111".into()
     }
 
     fn action(&self, deed: Deed) -> String {
         match deed {
             Deed::Draw => self.felt(),
-            Deed::Fold => "#6f6a63".into(),
-            Deed::Check => "#2f6b4f".into(),
-            Deed::Call => "#2a5d8f".into(),
-            Deed::Open => "#b4601f".into(),
-            Deed::Raise(ratio) => Paint::grade(ratio),
-            Deed::Shove => "#a8322c".into(),
+            Deed::Fold => "#6b6b6b".into(),
+            Deed::Check => "#38964d".into(),
+            Deed::Call => "#3883d1".into(),
+            Deed::Open => "#ad720d".into(),
+            Deed::Raise(ratio) => Paint::grade(Self::BLEND[1], Self::BLEND[3], ratio),
+            Deed::Shove => "#c65a4f".into(),
             Deed::Nth(i) => Self::CYCLE[i % Self::CYCLE.len()].into(),
         }
     }
 
     fn regret(&self, gain: Utility) -> String {
-        let tint = if gain >= 0.0 { Self::BLEND[1] } else { Self::BLEND[2] };
-        Paint::blend(Self::BLEND[0], tint, FLOOR + (1.0 - FLOOR) * f64::from(gain.abs().min(1.0)))
+        Paint::regret(Self::BLEND[0], Self::BLEND[1], Self::BLEND[2], gain)
     }
 }

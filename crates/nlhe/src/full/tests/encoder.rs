@@ -13,7 +13,6 @@ fn retrace_agrees_with_the_game() {
         .for_each(|witness| {
             witness
                 .walk()
-                .into_iter()
                 .enumerate()
                 .filter(|(_, stride)| stride.turn().is_choice())
                 .zip(FullEncoder.retrace(&witness))
@@ -57,6 +56,5 @@ fn cards_are_canonical_and_split_by_street() {
 fn deep_cfr_walks_full_infosets() {
     let solver = DeepCfr::<FullEncoder, MockNet<FullInfo>, ExternalSampling>::default().solve(2);
     let tree = solver.tree(0);
-    let n = tree.n();
-    assert!(tree.partition().len() > 1, "one traversal: {n} nodes");
+    assert!(tree.partition().len() > 1);
 }

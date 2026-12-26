@@ -1,8 +1,8 @@
 //! Edge type for depth-limited frontier-augmented games.
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
 use monge::Support;
-use pokerkit::*;
 
 /// Base game edges extended with continuation choices.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -34,13 +34,6 @@ impl<E, const D: usize> CfrEdge for DepthEdge<E, D>
 where
     E: CfrEdge,
 {
-    fn default_policy(&self) -> Probability {
-        match self {
-            Self::Game(e) => e.default_policy(),
-            Self::Pick(_) => 1.0 / D.to_f32(),
-        }
-    }
-
     fn default_regret(&self) -> Utility {
         match self {
             Self::Game(e) => e.default_regret(),

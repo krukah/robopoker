@@ -1,5 +1,5 @@
+use crate::units::*;
 use crate::*;
-use pokerkit::*;
 
 /// The tabular profile for any family: one [`Encounter`] per info-edge pair, the epoch count,
 /// and training metrics. Implements [`Store`], and so every access trait and all the CFR math.
@@ -8,11 +8,11 @@ where
     F: CfrInfo,
 {
     epochs: usize,
-    encounters: FxHashMap<F, FxHashMap<EdgeOf<F>, Encounter>>,
+    encounters: FxHashMap<F, Table<EdgeOf<F>>>,
     metrics: Metrics,
 }
 
-/// Implement this one accessor trait — encounters as `FxHashMap<I, FxHashMap<E, Encounter>>` plus a
+/// Implement this one accessor trait — encounters as `FxHashMap<I, Table<E>>` plus a
 /// `usize` epoch — and get blanket [`Storage`], [`Profile`], and [`Clock`]
 /// impls.
 pub trait Store: CfrSpec + Sized {
@@ -20,8 +20,8 @@ pub trait Store: CfrSpec + Sized {
     /// the folds it spreads. Measured crossover on Leduc is ~200 updates.
     const SHARDED: usize = 256;
 
-    fn encounters_ref(&self) -> &FxHashMap<InfoOf<Self>, FxHashMap<EdgeOf<Self>, Encounter>>;
-    fn encounters_mut(&mut self) -> &mut FxHashMap<InfoOf<Self>, FxHashMap<EdgeOf<Self>, Encounter>>;
+    fn encounters_ref(&self) -> &FxHashMap<InfoOf<Self>, Table<EdgeOf<Self>>>;
+    fn encounters_mut(&mut self) -> &mut FxHashMap<InfoOf<Self>, Table<EdgeOf<Self>>>;
     fn epochs_ref(&self) -> usize;
     fn epochs_mut(&mut self) -> &mut usize;
     fn store_metrics(&self) -> Option<&Metrics>;
@@ -49,12 +49,10 @@ pub trait Store: CfrSpec + Sized {
         W: WeightSchedule,
     {
         let epoch = self.epochs_ref();
-        let tables = self
-            .lift(&updates.grouped())
+        self.lift(&updates.grouped())
             .into_iter()
             .map(|shard| shard.fold::<R, W>(epoch))
-            .collect::<Vec<_>>();
-        self.encounters_mut().extend(tables);
+            .for_each(|shard| self.settle(shard));
     }
 
     /// Lifts each infoset's table out of the map, folds the shards, puts the tables back, and
@@ -65,8 +63,9 @@ pub trait Store: CfrSpec + Sized {
         W: WeightSchedule,
         Self::F: 'static,
     {
-        let tables = Self::folds::<R, W>(self.lift(&updates.grouped()), self.epochs_ref());
-        self.encounters_mut().extend(tables);
+        Self::folds::<R, W>(self.lift(&updates.grouped()), self.epochs_ref())
+            .into_iter()
+            .for_each(|shard| self.settle(shard));
         updates.release();
     }
 
@@ -78,8 +77,13 @@ pub trait Store: CfrSpec + Sized {
             .collect()
     }
 
+    /// Puts a shard's table back under its infoset.
+    fn settle(&mut self, shard: Shard<'_, Self::F>) {
+        self.encounters_mut().insert(shard.info(), shard.into_table());
+    }
+
     #[cfg(feature = "server")]
-    fn folds<R, W>(shards: Vec<Shard<'_, Self::F>>, epoch: usize) -> Vec<(InfoOf<Self>, EncounterTable<Self>)>
+    fn folds<R, W>(shards: Vec<Shard<'_, Self::F>>, epoch: usize) -> Vec<Shard<'_, Self::F>>
     where
         R: RegretSchedule,
         W: WeightSchedule,
@@ -90,10 +94,7 @@ pub trait Store: CfrSpec + Sized {
     }
 
     #[cfg(not(feature = "server"))]
-    fn folds<R, W>(
-        shards: Vec<Shard<'_, Self::F>>,
-        epoch: usize,
-    ) -> Vec<(InfoOf<Self>, FxHashMap<EdgeOf<Self>, Encounter>)>
+    fn folds<R, W>(shards: Vec<Shard<'_, Self::F>>, epoch: usize) -> Vec<Shard<'_, Self::F>>
     where
         R: RegretSchedule,
         W: WeightSchedule,
@@ -106,40 +107,20 @@ impl<P> Storage for P
 where
     P: Store,
 {
-    fn mut_weight(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Probability {
-        self.encounters_mut()
-            .entry(*info)
-            .or_default()
-            .entry(*edge)
-            .or_insert_with(|| Encounter::from(edge))
-            .weight_mut()
+    fn mut_weight(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Mass {
+        self.encounters_mut().entry(*info).or_default().entry(edge).weight_mut()
     }
 
-    fn mut_regret(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Utility {
-        self.encounters_mut()
-            .entry(*info)
-            .or_default()
-            .entry(*edge)
-            .or_insert_with(|| Encounter::from(edge))
-            .regret_mut()
+    fn mut_regret(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Accrual {
+        self.encounters_mut().entry(*info).or_default().entry(edge).regret_mut()
     }
 
     fn mut_payoff(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Utility {
-        self.encounters_mut()
-            .entry(*info)
-            .or_default()
-            .entry(*edge)
-            .or_insert_with(|| Encounter::from(edge))
-            .payoff_mut()
+        self.encounters_mut().entry(*info).or_default().entry(edge).payoff_mut()
     }
 
-    fn mut_visits(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut u32 {
-        self.encounters_mut()
-            .entry(*info)
-            .or_default()
-            .entry(*edge)
-            .or_insert_with(|| Encounter::from(edge))
-            .visits_mut()
+    fn mut_visits(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut u64 {
+        self.encounters_mut().entry(*info).or_default().entry(edge).visits_mut()
     }
 }
 
@@ -155,44 +136,41 @@ where
         self.store_metrics()
     }
 
-    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
+    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
         self.encounters_ref()
             .get(info)
             .and_then(|memory| memory.get(edge))
-            .map(Encounter::weight)
-            .unwrap_or_default()
+            .map_or_default(Encounter::weight)
     }
 
-    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
+    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Accrual {
         self.encounters_ref()
             .get(info)
             .and_then(|memory| memory.get(edge))
-            .map_or_else(|| edge.default_regret(), Encounter::regret)
+            .map_or_else(|| Accrual::from(edge.default_regret()), Encounter::regret)
     }
 
     fn cum_payoff(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
         self.encounters_ref()
             .get(info)
             .and_then(|memory| memory.get(edge))
-            .map(Encounter::payoff)
-            .unwrap_or_default()
+            .map_or_default(Encounter::payoff)
     }
 
-    fn cum_visits(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> u32 {
+    fn cum_visits(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> u64 {
         self.encounters_ref()
             .get(info)
             .and_then(|memory| memory.get(edge))
-            .map(Encounter::visits)
-            .unwrap_or_default()
+            .map_or_default(Encounter::visits)
     }
 
     fn sum_regret(&self) -> Utility {
         self.encounters_ref()
             .values()
-            .flat_map(FxHashMap::values)
+            .flat_map(Table::encounters)
             .map(|e| e.regret().max(0.))
-            .sum::<Utility>()
-            / self.epochs_ref().max(1).to_f32()
+            .sum::<Accrual>() as Utility
+            / self.epochs_ref().max(1) as Utility
     }
 }
 
@@ -225,11 +203,11 @@ impl<F> Store for Book<F>
 where
     F: CfrInfo,
 {
-    fn encounters_ref(&self) -> &FxHashMap<F, FxHashMap<EdgeOf<F>, Encounter>> {
+    fn encounters_ref(&self) -> &FxHashMap<F, Table<EdgeOf<F>>> {
         self.encounters()
     }
 
-    fn encounters_mut(&mut self) -> &mut FxHashMap<F, FxHashMap<EdgeOf<F>, Encounter>> {
+    fn encounters_mut(&mut self) -> &mut FxHashMap<F, Table<EdgeOf<F>>> {
         &mut self.encounters
     }
 
@@ -251,7 +229,7 @@ where
     F: CfrInfo,
 {
     /// A profile restored at `epochs`, with metrics resuming from there.
-    pub fn new(epochs: usize, encounters: FxHashMap<F, FxHashMap<EdgeOf<F>, Encounter>>) -> Self {
+    pub fn new(epochs: usize, encounters: FxHashMap<F, Table<EdgeOf<F>>>) -> Self {
         Self {
             epochs,
             encounters,
@@ -263,7 +241,7 @@ where
         self.epochs
     }
 
-    pub fn encounters(&self) -> &FxHashMap<F, FxHashMap<EdgeOf<F>, Encounter>> {
+    pub fn encounters(&self) -> &FxHashMap<F, Table<EdgeOf<F>>> {
         &self.encounters
     }
 

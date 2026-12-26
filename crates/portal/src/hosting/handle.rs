@@ -7,12 +7,13 @@ use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::oneshot;
+use tokio::sync::watch;
 
 /// Handle to communicate with a running room.
 /// Stores channel endpoints for bridging WebSocket to Client player.
 pub struct RoomHandle {
     id: ID<Room>,
-    pacing: Pacing,
+    pace: watch::Sender<Pacing>,
     tx: UnboundedSender<String>,
     rx: Arc<Mutex<UnboundedReceiver<String>>>,
     skip: Arc<Notify>,
@@ -23,7 +24,7 @@ pub struct RoomHandle {
 impl RoomHandle {
     pub fn new(
         id: ID<Room>,
-        pacing: Pacing,
+        pace: watch::Sender<Pacing>,
         tx: UnboundedSender<String>,
         rx: Arc<Mutex<UnboundedReceiver<String>>>,
         skip: Arc<Notify>,
@@ -31,7 +32,7 @@ impl RoomHandle {
     ) -> Self {
         Self {
             id,
-            pacing,
+            pace,
             tx,
             rx,
             skip,
@@ -44,10 +45,10 @@ impl RoomHandle {
         self.id
     }
 
-    /// How the room it fronts is paced. Read off the engine at creation, so
-    /// a room paced at any tempo tells the truth to whoever connects.
-    pub fn pacing(&self) -> Pacing {
-        self.pacing
+    /// How the room it fronts is paced, and the way to repace it: the engine
+    /// reads the other end at every beat.
+    pub fn pace(&self) -> watch::Sender<Pacing> {
+        self.pace.clone()
     }
 
     pub fn tx(&self) -> UnboundedSender<String> {
@@ -76,12 +77,13 @@ impl RoomHandle {
         &mut self.bridge
     }
 
-    /// A reconnect replaces the bridge; the stale task would otherwise keep draining the shared
-    /// receiver and escape `abort`.
+    /// A reconnect aborts the previous bridge: left running, it would keep
+    /// draining the shared `rx` and split broadcasts with the new session.
     pub fn watch(&mut self, bridge: tokio::task::AbortHandle) {
-        if let Some(stale) = self.bridge_mut().replace(bridge) {
-            stale.abort();
-        }
+        self.bridge_mut()
+            .replace(bridge)
+            .as_ref()
+            .map(tokio::task::AbortHandle::abort);
     }
 
     pub fn abort(&self) {

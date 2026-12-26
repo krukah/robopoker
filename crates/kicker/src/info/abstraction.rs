@@ -1,5 +1,4 @@
-use crate::Notation;
-use crate::NotationError;
+use crate::ParseError;
 use deuce::*;
 use pokerkit::*;
 use std::hash::Hash;
@@ -58,18 +57,18 @@ impl Abstraction {
     }
 
     pub(super) fn quantize(p: Probability) -> usize {
-        (p * Numeric::count(Self::N)).round() as usize
+        (p * Self::N as f32).round() as usize
     }
 
     pub(super) fn floatize(q: usize) -> Probability {
-        Numeric::count(q) / Numeric::count(Self::N)
+        q as f32 / Self::N as f32
     }
 }
 
 impl From<(Street, usize)> for Abstraction {
     fn from((street, index): (Street, usize)) -> Self {
         let hi_bits = (street as u16) << STREET_BITS;
-        let lo_bits = u16::from(index.to_le_bytes()[0]) & INDEX_MASK;
+        let lo_bits = index as u16 & INDEX_MASK;
         Self(hi_bits | lo_bits)
     }
 }
@@ -134,21 +133,14 @@ impl From<i16> for Abstraction {
 
 /// string isomorphism
 impl TryFrom<&str> for Abstraction {
-    type Error = NotationError;
+    type Error = ParseError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        let input = s;
         let s = s.trim().split(Self::DELIM).collect::<Vec<_>>();
-        let a = s
-            .first()
-            .copied()
-            .ok_or_else(|| NotationError::format(Notation::Abstraction, input))?;
-        let b = s
-            .get(1)
-            .copied()
-            .ok_or_else(|| NotationError::format(Notation::Abstraction, input))?;
-        let street = Street::try_from(a).map_err(|_| NotationError::format(Notation::Street, a))?;
-        let index = usize::from_str_radix(b, 16).map_err(NotationError::number(Notation::AbstractionIndex))?;
+        let a = s.first().copied().ok_or(ParseError::Delimiter)?;
+        let b = s.get(1).copied().ok_or(ParseError::Delimiter)?;
+        let street = Street::try_from(a).map_err(|_| ParseError::Street)?;
+        let index = usize::from_str_radix(b, 16)?;
         Ok(Abstraction::from((street, index)))
     }
 }

@@ -1,5 +1,5 @@
+use crate::units::Utility;
 use crate::*;
-use pokerkit::Utility;
 
 /// The minimal update unit for CFR profile learning: one infoset's per-action
 /// `regret` increments, the `policy` used this iteration, and the infoset EV.
@@ -13,22 +13,16 @@ where
     F: CfrInfo,
 {
     info: F,
-    regret: Over<EdgeOf<F>, Regret>,
     policy: Over<EdgeOf<F>, Policy>,
-    payoff: Utility,
+    gains: Gains<EdgeOf<F>>,
 }
 
 impl<F> Decisions<F>
 where
     F: CfrInfo,
 {
-    pub fn new(info: F, regret: Over<EdgeOf<F>, Regret>, policy: Over<EdgeOf<F>, Policy>, payoff: Utility) -> Self {
-        Self {
-            info,
-            regret,
-            policy,
-            payoff,
-        }
+    pub fn new(info: F, policy: Over<EdgeOf<F>, Policy>, gains: Gains<EdgeOf<F>>) -> Self {
+        Self { info, policy, gains }
     }
 
     pub fn info(&self) -> &F {
@@ -36,7 +30,7 @@ where
     }
 
     pub fn regret(&self) -> &Over<EdgeOf<F>, Regret> {
-        &self.regret
+        self.gains.regret()
     }
 
     pub fn policy(&self) -> &Over<EdgeOf<F>, Policy> {
@@ -44,6 +38,6 @@ where
     }
 
     pub fn payoff(&self) -> Utility {
-        self.payoff
+        self.gains.payoff()
     }
 }

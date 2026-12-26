@@ -3,7 +3,6 @@ use dialoguer::Input;
 use dialoguer::Select;
 use kicker::*;
 use pokerkit::Chips;
-use std::io::Write;
 
 #[derive(Debug, Default)]
 pub struct Human;
@@ -19,14 +18,14 @@ impl Player for Human {
     }
 
     async fn notify(&mut self, event: &Event) {
-        let written = match event {
-            Event::Decision(recall) => writeln!(std::io::stdout().lock(), "{recall}"),
-            Event::Action(action) => writeln!(std::io::stdout().lock(), "{action}"),
-            Event::Disconnect(pos) => writeln!(std::io::stdout().lock(), "P{pos}: disconnected"),
-        };
-        if let Err(e) = written {
-            tracing::warn!(error = %e, "failed to write event to stdout");
+        use std::io::Write;
+        let mut out = std::io::stdout().lock();
+        match event {
+            Event::Decision(recall) => writeln!(out, "{recall}"),
+            Event::Action(action) => writeln!(out, "{action}"),
+            Event::Disconnect(pos) => writeln!(out, "P{pos}: disconnected"),
         }
+        .expect("write to stdout");
     }
 }
 

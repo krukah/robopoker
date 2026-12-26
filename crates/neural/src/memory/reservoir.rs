@@ -92,11 +92,11 @@ where
                 sample
                     .target()
                     .iter()
-                    .for_each(|&(e, y)| *sums.entry(e).or_default() += sample.weight() * y);
+                    .for_each(|Scored(e, y)| *sums.entry(*e).or_default() += sample.weight() * y);
                 acc
             })
             .into_iter()
-            .map(|(info, (mass, sums))| (info, sums.into_iter().map(|(e, s)| (e, s / mass)).collect()))
+            .map(|(info, (mass, sums))| (info, sums.into_iter().map(|(e, s)| Scored(e, s / mass)).collect()))
             .collect()
     }
 }

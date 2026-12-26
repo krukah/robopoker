@@ -1,5 +1,7 @@
 use crate::*;
 
+type Schedules<R, W, S> = std::marker::PhantomData<fn() -> (R, W, S)>;
+
 /// A tabular MCCFR solver for any game: its encoder, a [`Book`] profile, and the regret, weight,
 /// and sampling schedules, with `B` trees per batch. A game supplies only its encoder.
 pub struct Tabular<N, R, W, S, const B: usize>
@@ -11,8 +13,7 @@ where
 {
     profile: Book<N::F>,
     encoder: N,
-    #[expect(clippy::type_complexity, reason = "fn-pointer marker keeps Tabular Send + Sync for any schedules")]
-    schedules: std::marker::PhantomData<fn() -> (R, W, S)>,
+    schedules: Schedules<R, W, S>,
 }
 
 impl<N, R, W, S, const B: usize> Default for Tabular<N, R, W, S, B>
@@ -132,7 +133,7 @@ where
         self.profile()
             .encounters()
             .iter()
-            .flat_map(|(info, edges)| edges.keys().map(move |edge| (info, edge)))
+            .flat_map(|(info, table)| table.edges().map(move |edge| (info, edge)))
             .try_for_each(|(info, edge)| {
                 writeln!(
                     f,

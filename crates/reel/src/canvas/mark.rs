@@ -1,7 +1,7 @@
 use crate::*;
 
-/// Default corner radius of a block.
-pub const BEND: f64 = 2.0;
+/// Default corner radius of a block: square, as the krukah system draws every page element.
+pub const BEND: f64 = 0.0;
 
 /// Default font weight of a label.
 pub const BOOK: u32 = 400;
@@ -246,8 +246,7 @@ impl Mark {
                 rect.w(),
                 rect.h(),
                 rim.as_ref()
-                    .map(|(stroke, width)| format!(r#" stroke="{stroke}" stroke-width="{width:.1}""#))
-                    .unwrap_or_default(),
+                    .map_or_default(|(stroke, width)| format!(r#" stroke="{stroke}" stroke-width="{width:.1}""#)),
             ),
             Self::Label {
                 spot,
@@ -313,7 +312,6 @@ impl Mark {
     }
 
     fn seam(rim: Option<&(String, f64)>) -> String {
-        rim.map(|(stroke, width)| format!(r#" stroke="{stroke}" stroke-width="{width:.1}""#))
-            .unwrap_or_default()
+        rim.map_or_default(|(stroke, width)| format!(r#" stroke="{stroke}" stroke-width="{width:.1}""#))
     }
 }

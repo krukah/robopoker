@@ -43,7 +43,8 @@ fn bijective_path_collect() {
 
 #[test]
 fn length() {
-    let n = rand::random_range(0..=Path::<1>::CAPACITY);
+    let n = rand::random::<u64>() % (Path::<1>::CAPACITY + 1) as u64;
+    let n = n as usize;
     let path = (0..).map(|_| Edge::random()).take(n).collect::<Path>();
     assert_eq!(path.length(), n);
 }

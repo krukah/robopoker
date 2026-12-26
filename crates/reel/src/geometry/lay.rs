@@ -1,5 +1,4 @@
 use crate::*;
-use mccfr::ToFloat;
 
 /// Tile edge length.
 pub const CELL: f64 = 32.0;
@@ -51,7 +50,7 @@ pub struct Lay {
 
 impl Lay {
     pub fn new(orient: Orient, counts: Vec<usize>) -> Self {
-        let peak = counts.iter().map(|n| n.to_f64() * PIT - SEAM).fold(0.0, f64::max);
+        let peak = counts.iter().map(|n| (*n as f64) * PIT - SEAM).fold(0.0, f64::max);
         Self {
             orient,
             counts,
@@ -83,7 +82,7 @@ impl Lay {
 
     /// Canvas size (width, height).
     pub fn size(&self) -> (f64, f64) {
-        let reach = self.head() + (self.counts().len() - 1).to_f64() * (CELL + GAP) + CELL + self.orient().pick(TAIL);
+        let reach = self.head() + ((self.counts().len() - 1) as f64) * (CELL + GAP) + CELL + self.orient().pick(TAIL);
         let sweep = self.side() + self.peak() + self.orient().pick(BRIM);
         match self.orient() {
             Orient::Landscape => (reach, sweep),
@@ -93,12 +92,12 @@ impl Lay {
 
     /// Layer-axis position of layer `i`.
     fn along(&self, i: usize) -> Along {
-        Along::new(self.head() + i.to_f64() * (CELL + GAP))
+        Along::new(self.head() + i as f64 * (CELL + GAP))
     }
 
     /// Slot-axis extent of layer `i`'s tiles.
     fn extent(&self, i: usize) -> f64 {
-        self.counts()[i].to_f64() * PIT - SEAM
+        self.counts()[i] as f64 * PIT - SEAM
     }
 
     /// Slot-axis start of layer `i`'s centered content.
@@ -108,7 +107,7 @@ impl Lay {
 
     /// Slot-axis center of tile `k` in layer `i`.
     pub fn slot(&self, i: usize, k: Slot) -> Cross {
-        Cross::new(self.start(i) + k.raw().to_f64() * PIT + CELL / 2.0)
+        Cross::new(self.start(i) + k.raw() as f64 * PIT + CELL / 2.0)
     }
 
     /// Slot-axis center of the whole layer — the anchor of chance layers.
@@ -119,7 +118,7 @@ impl Lay {
     /// Screen rect of tile `k` in layer `i`.
     pub fn tile(&self, i: usize, k: Slot) -> Rect {
         self.orient()
-            .rect(Axial::new(self.along(i), Cross::new(self.start(i) + k.raw().to_f64() * PIT)), CELL, CELL)
+            .rect(Axial::new(self.along(i), Cross::new(self.start(i) + k.raw() as f64 * PIT)), CELL, CELL)
     }
 
     /// The elbow connector from slot-axis position `from` at layer `a` to

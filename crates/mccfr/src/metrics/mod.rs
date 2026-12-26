@@ -2,7 +2,9 @@
 
 mod local_epoch;
 pub(crate) use local_epoch::*;
+mod lap;
 mod metrics;
+pub(crate) use lap::*;
 pub use metrics::*;
 
 mod checkpoint;

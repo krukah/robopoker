@@ -28,14 +28,16 @@ pub trait VariantExt {
     fn member(self) -> Member;
     fn user(self) -> User;
     fn keys(self) -> [KeyValue; 4];
-    fn into_player(self, flagship: Option<&'static nlhe::Flagship>) -> Box<dyn Player>;
+    fn into_player(self, model: Option<&'static dyn crate::Model>) -> Box<dyn Player>;
 }
 
 impl VariantExt for Variant {
     /// Telemetry tag carrying both the canonical label and the cube
-    /// triple. `None` for fish.
+    /// triple. `None` for fish and [retired](Variant::retired) bots, which nothing plays.
     fn tag(self) -> Option<Tag> {
-        self.config().map(|config: Config| Tag::new(self.label(), config))
+        self.config()
+            .filter(|_| !self.retired())
+            .map(|config: Config| Tag::new(self.label(), config))
     }
 
     fn email(self) -> String {
@@ -71,10 +73,10 @@ impl VariantExt for Variant {
 
     /// Build the concrete `Player` for this variant. Consumes `self` —
     /// each Variant materializes exactly one player.
-    fn into_player(self, flagship: Option<&'static nlhe::Flagship>) -> Box<dyn Player> {
+    fn into_player(self, model: Option<&'static dyn crate::Model>) -> Box<dyn Player> {
         match self.tag() {
             None => Box::new(Fish),
-            Some(tag) => Tag::zoo(tag, flagship.expect("bot variant requires flagship")),
+            Some(tag) => model.expect("bot variant requires a blueprint").player(tag),
         }
     }
 }

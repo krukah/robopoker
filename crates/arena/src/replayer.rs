@@ -82,7 +82,7 @@ impl Replayer {
         if self.game().turn() == Turn::Chance {
             let n = self.reveals();
             if self.cursor() + n > self.board().len() {
-                return Err(ArenaError::BoardExhausted(self.cursor()));
+                return Err(ArenaError::Board(self.cursor()));
             }
             self.apply(Action::Draw(self.upcoming()))?;
             *self.cursor_mut() += n;

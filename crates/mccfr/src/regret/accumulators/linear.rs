@@ -1,7 +1,6 @@
 //! Linear discounting for CFR-D.
 
 use super::*;
-use crate::ToFloat;
 
 /// Time-weighted discounting by `t/(t+1)` each epoch, so older iterations count
 /// proportionally less.
@@ -9,9 +8,9 @@ use crate::ToFloat;
 pub struct LinearRegret;
 
 impl RegretSchedule for LinearRegret {
-    fn accumulate(accumulated: Utility, immediate: Utility, epoch: usize) -> Utility {
-        let t = epoch.to_f32();
+    fn accumulate(accumulated: Accrual, immediate: Utility, epoch: usize) -> Accrual {
+        let t = epoch as Accrual;
         let discount = t / (t + 1.0);
-        accumulated * discount + immediate
+        accumulated * discount + Accrual::from(immediate)
     }
 }

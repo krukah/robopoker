@@ -57,9 +57,9 @@ impl<const N: usize> Bins<N> {
     }
 
     /// Sets the count for a specific abstraction.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn set(&mut self, abs: Abstraction, count: usize) {
-        // SAFETY: an Abstraction of this street indexes one of its N buckets, so abs.index() < N.
+        // SAFETY: an abstraction on this street indexes below N.
         unsafe { *self.tally_mut().get_unchecked_mut(abs.index()) = count }
         *self.weight_mut() += count;
     }
@@ -70,10 +70,10 @@ impl<const N: usize> Bins<N> {
     }
 
     /// Probability mass at a specific abstraction.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn density(&self, x: &Abstraction) -> Probability {
-        // SAFETY: an Abstraction of this street indexes one of its N buckets, so x.index() < N.
-        Numeric::count(unsafe { *self.tally().get_unchecked(x.index()) }) / Numeric::count(self.weight())
+        // SAFETY: an abstraction on this street indexes below N.
+        unsafe { *self.tally().get_unchecked(x.index()) as f32 / self.weight() as f32 }
     }
 
     /// Iterates over (index, count) pairs.
@@ -87,10 +87,10 @@ impl<const N: usize> Bins<N> {
     }
 
     /// Increments the count for an abstraction by 1.
-    #[allow(unsafe_code)]
+    #[allow(unsafe_code, reason = "unchecked index on the hot path; the bound holds by construction")]
     pub fn increment(&mut self, abs: Abstraction) {
         self.weight_mut().add_assign(1usize);
-        // SAFETY: an Abstraction of this street indexes one of its N buckets, so abs.index() < N.
+        // SAFETY: an abstraction on this street indexes below N.
         unsafe { self.tally_mut().get_unchecked_mut(abs.index()).add_assign(1usize) }
     }
 
@@ -130,8 +130,8 @@ impl<const N: usize> Bins<N> {
         debug_assert!(matches!(self.peek().street(), Street::Rive));
         self.counts()
             .filter(|(_, c)| c > &&0)
-            .map(|(i, &count)| (Abstraction::from((self.street(), i)), Numeric::count(count)))
-            .map(|(a, b)| (a, b / Numeric::count(self.weight())))
+            .map(|(i, &count)| (Abstraction::from((self.street(), i)), count as f32))
+            .map(|(a, b)| (a, b / self.weight() as f32))
             .map(|(k, v)| (Probability::from(k), Probability::from(v)))
             .collect()
     }

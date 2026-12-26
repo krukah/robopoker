@@ -20,7 +20,7 @@ impl Lookup {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         SQL.get_or_init(|| {
             daybook::Pool::leaked(format!(
-                "SELECT edge, weight, visits, payoff FROM {} \
+                "SELECT edge, weight::float8 AS weight, visits::int8 AS visits, payoff FROM {} \
              WHERE past = $1 AND present = $2 AND choices = $3 AND context = $4",
                 daybook::blueprint()
             ))
@@ -38,10 +38,10 @@ impl Lookup {
             .map(|row| row.get::<_, Abstraction>(0))
             .inspect_err(|e| tracing::warn!("obs_to_abs failed: {e}"))
             .ok()?;
-        let info = NlheInfo::from((recall, abs));
+        let info = NlheInfo::<Myopic>::from((recall, abs));
         let sql = Lookup::policy_sql();
         let rows = client
-            .query(sql, &[&info.subgame(), &info.bucket(), &info.choices(), &info.field()])
+            .query(sql, &[&Past::recalled(recall), &info.bucket(), &info.choices(), &info.field()])
             .await
             .inspect_err(|e| tracing::warn!("blueprint query failed: {e}"))
             .ok()?;
@@ -61,8 +61,8 @@ impl Lookup {
                     .map(|row| {
                         Decision::new(
                             NlheEdge::from(row.get::<_, Edge>("edge")),
-                            Probability::from(row.get::<_, f32>("weight")),
-                            row.get::<_, i32>("visits").cast_unsigned(),
+                            row.get::<_, f64>("weight") as Probability,
+                            row.get::<_, i64>("visits").cast_unsigned(),
                             row.get::<_, f32>("payoff"),
                         )
                     })

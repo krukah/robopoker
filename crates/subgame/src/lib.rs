@@ -6,22 +6,30 @@
 //! suffices.
 
 mod depth;
+mod exact;
 mod nest;
 mod world;
 pub use depth::*;
+pub use exact::*;
 pub use nest::*;
 pub use world::*;
 
 mod encoder;
 mod hyperparams;
+mod lens;
 mod overlay;
+mod profile;
 mod solver;
-mod unwrap;
+mod through;
+mod view;
 mod wrap;
 
 pub use encoder::*;
 pub use hyperparams::*;
+pub use lens::*;
 pub use overlay::*;
+pub use profile::*;
 pub use solver::*;
-pub use unwrap::*;
+pub use through::*;
+pub use view::*;
 pub use wrap::*;

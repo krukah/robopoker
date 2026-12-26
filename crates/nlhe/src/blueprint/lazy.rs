@@ -1,9 +1,7 @@
 //! DB-backed lazy blueprint store for RAM-free subgame solving.
 //!
-//! The subgame solvers ([`subgame::DepthSolver`], [`subgame::WorldSolver`],
-//! [`subgame::SubGameSolver`]) touch the blueprint only through [`Profile`] + [`Clock`],
-//! over a *bounded* working set — the infosets reachable inside the subtree, plus their
-//! warmstart priors.
+//! [`subgame::SubGameSolver`] touches the blueprint only through [`Profile`] + [`Clock`],
+//! over a *bounded* working set: the infosets reachable inside the subtree.
 use super::*;
 use kicker::*;
 use mccfr::*;
@@ -15,25 +13,24 @@ use std::sync::atomic::Ordering;
 
 /// A read-only blueprint that never resides in RAM: each info is fetched on
 /// first touch through a blocking `fetch` closure and memoized thereafter.
-pub struct LazyBlueprint {
+pub struct LazyBlueprint<H = Myopic> {
     epochs: usize,
-    fetch: Box<dyn Fn(NlheInfo) -> Memory + Send + Sync>,
-    memo: Mutex<HashMap<NlheInfo, Memory>>,
+    fetch: Box<dyn Fn(NlheInfo<H>) -> Table<NlheEdge> + Send + Sync>,
+    memo: Mutex<HashMap<NlheInfo<H>, Table<NlheEdge>>>,
     fetches: AtomicUsize,
-    /// Never-read target for the [`Storage`] impl.
-    scratch: Encounter,
 }
 
-impl LazyBlueprint {
-    /// `epochs` is the blueprint's trained-iteration count (needed by
-    /// [`Profile::warmstart`]); `fetch` blocks until the info's rows arrive.
-    pub fn new(epochs: usize, fetch: impl Fn(NlheInfo) -> Memory + Send + Sync + 'static) -> Self {
+impl<H> LazyBlueprint<H>
+where
+    H: Hindsight,
+{
+    /// `epochs` is the blueprint's trained-iteration count; `fetch` blocks until the info's rows arrive.
+    pub fn new(epochs: usize, fetch: impl Fn(NlheInfo<H>) -> Table<NlheEdge> + Send + Sync + 'static) -> Self {
         Self {
             epochs,
             fetch: Box::new(fetch),
             memo: Mutex::new(HashMap::new()),
             fetches: AtomicUsize::new(0),
-            scratch: Encounter::default(),
         }
     }
 
@@ -43,37 +40,50 @@ impl LazyBlueprint {
     }
 
     /// Guarantee `info`'s row-set is memoized. One blocking fetch on miss.
-    fn hydrate(&self, info: NlheInfo) {
+    fn hydrate(&self, info: NlheInfo<H>) {
         if self.memo().lock().expect("memo").contains_key(&info) {
             return;
         }
-        let memory = (self.fetch())(info);
+        let table = (self.fetch())(info);
         self.fetches_ref().fetch_add(1, Ordering::Relaxed);
-        self.memo().lock().expect("memo").entry(info).or_insert(memory);
+        self.memo().lock().expect("memo").entry(info).or_insert(table);
     }
 
-    fn fetch(&self) -> &(dyn Fn(NlheInfo) -> Memory + Send + Sync) {
+    /// What is stored for `edge`, or its defaults if it was never trained.
+    fn encounter(&self, info: &NlheInfo<H>, edge: NlheEdge) -> Encounter {
+        self.hydrate(*info);
+        self.memo()
+            .lock()
+            .expect("memo")
+            .get(info)
+            .expect("hydrated")
+            .read(&edge)
+    }
+
+    fn fetch(&self) -> &(dyn Fn(NlheInfo<H>) -> Table<NlheEdge> + Send + Sync) {
         self.fetch.as_ref()
     }
 
-    fn memo(&self) -> &Mutex<HashMap<NlheInfo, Memory>> {
+    fn memo(&self) -> &Mutex<HashMap<NlheInfo<H>, Table<NlheEdge>>> {
         &self.memo
     }
 
     fn fetches_ref(&self) -> &AtomicUsize {
         &self.fetches
     }
-
-    fn scratch_mut(&mut self) -> &mut Encounter {
-        &mut self.scratch
-    }
 }
 
-impl CfrSpec for LazyBlueprint {
-    type F = NlheInfo;
+impl<H> CfrSpec for LazyBlueprint<H>
+where
+    H: Hindsight,
+{
+    type F = NlheInfo<H>;
 }
 
-impl Profile for LazyBlueprint {
+impl<H> Profile for LazyBlueprint<H>
+where
+    H: Hindsight,
+{
     fn t(&self) -> usize {
         self.epochs
     }
@@ -82,69 +92,30 @@ impl Profile for LazyBlueprint {
         0.0
     }
 
-    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Probability {
-        self.hydrate(*info);
-        self.memo()
-            .lock()
-            .expect("memo")
-            .get(info)
-            .expect("hydrated")
-            .weight(&Edge::from(*edge))
+    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
+        self.encounter(info, *edge).weight()
     }
 
-    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
-        self.hydrate(*info);
-        self.memo()
-            .lock()
-            .expect("memo")
-            .get(info)
-            .expect("hydrated")
-            .regret(&Edge::from(*edge))
+    fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Accrual {
+        self.encounter(info, *edge).regret()
     }
 
     fn cum_payoff(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
-        self.hydrate(*info);
-        self.memo()
-            .lock()
-            .expect("memo")
-            .get(info)
-            .expect("hydrated")
-            .payoff(&Edge::from(*edge))
+        self.encounter(info, *edge).payoff()
     }
 
-    fn cum_visits(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> u32 {
-        self.hydrate(*info);
-        self.memo()
-            .lock()
-            .expect("memo")
-            .get(info)
-            .expect("hydrated")
-            .visits(&Edge::from(*edge))
+    fn cum_visits(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> u64 {
+        self.encounter(info, *edge).visits()
     }
 }
 
-impl Clock for LazyBlueprint {
+impl<H> Clock for LazyBlueprint<H>
+where
+    H: Hindsight,
+{
     fn increment(&mut self) {}
 
     fn walker(&self) -> TurnOf<Self> {
         NlheTurn::from(0_usize)
-    }
-}
-
-impl Storage for LazyBlueprint {
-    fn mut_weight(&mut self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> &mut Probability {
-        self.scratch_mut().weight_mut()
-    }
-
-    fn mut_regret(&mut self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> &mut Utility {
-        self.scratch_mut().regret_mut()
-    }
-
-    fn mut_payoff(&mut self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> &mut Utility {
-        self.scratch_mut().payoff_mut()
-    }
-
-    fn mut_visits(&mut self, _: &InfoOf<Self>, _: &EdgeOf<Self>) -> &mut u32 {
-        self.scratch_mut().visits_mut()
     }
 }

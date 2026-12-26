@@ -1,6 +1,7 @@
 //! Fast in-memory training session
 use crate::*;
 use daybook::*;
+use kicker::Hindsight;
 use mccfr::*;
 use nlhe::Flagship;
 use nlhe::NlheBlueprint;
@@ -11,16 +12,23 @@ use std::time::Instant;
 use tokio_postgres::Client;
 use tokio_postgres::binary_copy::BinaryCopyInWriter;
 
-/// Fast in-memory training using Pluribus.
-pub struct FastSession {
+/// Fast in-memory training using Pluribus, over keys that keep `H` of earlier streets.
+pub struct FastSession<H = kicker::Myopic>
+where
+    H: Hindsight,
+{
     client: Arc<Client>,
-    solver: Flagship,
+    solver: Flagship<H>,
     flushed: Mutex<Instant>,
     exploit: Mutex<pokerkit::Utility>,
     started: Instant,
+    trajectory: Option<Trajectory>,
 }
 
-impl FastSession {
+impl<H> FastSession<H>
+where
+    H: Hindsight,
+{
     pub async fn new(client: Arc<Client>) -> Self {
         Box::pin(PreTraining::run(&client)).await;
         crate::Tables::ensure_all(&client).await;
@@ -31,6 +39,7 @@ impl FastSession {
             flushed: Mutex::new(Instant::now()),
             exploit: Mutex::new(0.),
             started: Instant::now(),
+            trajectory: Trajectory::env(),
         }
     }
 
@@ -58,20 +67,27 @@ impl FastSession {
         }
         writer.finish().await.expect("finish stream");
         self.client().merge().await;
+        if let Some(trajectory) = self.trajectory() {
+            trajectory.record(epochs, self.solver().profile().rows());
+        }
         self.client().stamp(epochs).await;
         self.client()
             .snapshot(epochs as i64, infos, nodes, exploit, elapsed, stamped)
             .await;
-        tracing::debug!(epoch = epochs, "profile sync complete");
+        // lint:allow(happy-path-log) training milestone: a checkpoint persisted at this epoch
+        tracing::info!(epoch = epochs, "profile sync complete");
     }
 }
 
-impl FastSession {
-    fn solver(&self) -> &Flagship {
+impl<H> FastSession<H>
+where
+    H: Hindsight,
+{
+    fn solver(&self) -> &Flagship<H> {
         &self.solver
     }
 
-    fn solver_mut(&mut self) -> &mut Flagship {
+    fn solver_mut(&mut self) -> &mut Flagship<H> {
         &mut self.solver
     }
 
@@ -86,10 +102,17 @@ impl FastSession {
     fn started(&self) -> Instant {
         self.started
     }
+
+    fn trajectory(&self) -> Option<&Trajectory> {
+        self.trajectory.as_ref()
+    }
 }
 
 #[async_trait::async_trait]
-impl Trainer for FastSession {
+impl<H> Trainer for FastSession<H>
+where
+    H: Hindsight,
+{
     fn client(&self) -> &Arc<Client> {
         &self.client
     }
@@ -125,7 +148,6 @@ impl Trainer for FastSession {
         if !due {
             return;
         }
-        *self.flushed().lock().expect("poison") = Instant::now();
         let e = self.solver().profile().sum_regret();
         *self.exploit().lock().expect("poison") = e;
         tracing::debug!(exploit = e, "exploitability");
@@ -133,6 +155,7 @@ impl Trainer for FastSession {
         let labels = [
             vitals::KeyValue::new("session_type", self.session_type()),
             vitals::KeyValue::new("regime", format!("{}", pokerkit::Regime::current())),
+            vitals::KeyValue::new("lookback", format!("{}", pokerkit::Lookback::current())),
         ];
         let m = vitals::metrics::Handles::get();
         m.mccfr_sum_regret().record(f64::from(e), &labels);
@@ -140,6 +163,7 @@ impl Trainer for FastSession {
         self.snapshot().await;
         m.mccfr_flush_duration_ms()
             .record(t0.elapsed().as_secs_f64() * 1000.0, &labels);
+        *self.flushed().lock().expect("poison") = Instant::now();
     }
 
     async fn sync(self) {

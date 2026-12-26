@@ -23,7 +23,7 @@ pub trait Grower: CfrSpec {
     }
 
     /// Exploitability over a fully-expanded tree, delegated to the Profile.
-    fn exploitability(&self) -> pokerkit::Utility {
+    fn exploitability(&self) -> crate::units::Utility {
         self.profile().exploitability(
             TreeBuilder::<_, _, VanillaSampling>::new(
                 self.encoder(),
@@ -40,7 +40,7 @@ pub trait Grower: CfrSpec {
     /// `exploitability_root()` deals fresh each call, so the mean converges to
     /// true expected exploitability at O(1/√n). It is an *upper* bound: per-deal
     /// best response is less constrained than per-infoset (Jensen's inequality).
-    fn mxploitability(&self, n: usize) -> pokerkit::Utility {
-        (0..n).map(|_| self.exploitability()).sum::<pokerkit::Utility>() / n.to_f32()
+    fn mxploitability(&self, n: usize) -> crate::units::Utility {
+        (0..n).map(|_| self.exploitability()).sum::<crate::units::Utility>() / n as crate::units::Utility
     }
 }

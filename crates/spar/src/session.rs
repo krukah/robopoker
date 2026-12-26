@@ -1,8 +1,8 @@
 //! Slumbot as a [`Rival`].
 
 use crate::client::*;
+use crate::error::*;
 use crate::hand::*;
-use crate::spar_error::*;
 use crate::translate::*;
 use bout::Outcome;
 use bout::Recorder;
@@ -32,11 +32,11 @@ impl Rival for Session {
     /// beyond not being rude about it.
     type Auth = ();
 
+    type Error = SparError;
+
     const ADVERSARY: Adversary = Adversary::Slumbot;
 
     const STACK: Chips = SLUMBOT_STACK;
-
-    type Error = SparError;
 
     fn fresh((): &Self::Auth, throttle: Throttle) -> Self {
         Self {

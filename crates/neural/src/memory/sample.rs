@@ -37,6 +37,6 @@ where
 
     /// Linear CFR weight on this row's squared error in both Deep CFR losses.
     pub fn weight(&self) -> Utility {
-        self.t().to_f32()
+        self.t() as Utility
     }
 }

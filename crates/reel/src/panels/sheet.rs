@@ -1,5 +1,4 @@
 use super::*;
-use mccfr::ToFloat;
 
 /// Cell edge length.
 pub const GRAIN: f64 = 28.0;
@@ -76,8 +75,8 @@ where
     pub fn size(&self) -> (f64, f64) {
         let (cols, rows) = G::grid();
         (
-            cols.to_f64() * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
-            rows.to_f64() * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
+            cols as f64 * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
+            rows as f64 * (GRAIN + GUTTER) - GUTTER + 2.0 * APRON,
         )
     }
 
@@ -92,8 +91,7 @@ where
         let mut marks = vec![
             Mark::label(Point::new(APRON, APRON / 2.0), self.title().to_string(), TITLE, self.paint().fg())
                 .anchor(Anchor::Start)
-                .face(Face::Caps)
-                .heft(700),
+                .face(Face::Caps),
         ];
         for row in 0..rows {
             for col in 0..cols {
@@ -106,8 +104,8 @@ where
                 }
                 let spot = G::spot() == (col, row) && self.hero();
                 let tile = Rect::new(
-                    APRON + col.to_f64() * (GRAIN + GUTTER),
-                    APRON + row.to_f64() * (GRAIN + GUTTER),
+                    APRON + col as f64 * (GRAIN + GUTTER),
+                    APRON + row as f64 * (GRAIN + GUTTER),
                     GRAIN,
                     GRAIN,
                 );
@@ -120,7 +118,6 @@ where
                         LEGEND,
                         self.paint().inverse(),
                     )
-                    .heft(600)
                     .fade(glow),
                 );
                 if spot {

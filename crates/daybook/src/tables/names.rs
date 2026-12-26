@@ -28,10 +28,10 @@ macro_rules! versioned {
         }
     };
 }
-/// Training-derived table: name gets the regime suffix (bet sizing) plus the version suffix
-/// (abstraction family). Every table that depends on a trained strategy is keyed by `InfoIds`
-/// that embed abstraction IDs from the active version, so regime-only suffixing would let two
-/// versions corrupt each other's strategy data.
+/// Training-derived table: name gets the regime suffix (bet sizing), the lookback suffix (info-set
+/// memory, empty for `Street`), and the version suffix (abstraction family). Every table that
+/// depends on a trained strategy is keyed by `InfoIds` that embed abstraction IDs from the active
+/// version, so regime-only suffixing would let two versions corrupt each other's strategy data.
 macro_rules! regime {
     ($name:ident, $default:expr, $doc:expr) => {
         #[doc = $doc]
@@ -39,10 +39,11 @@ macro_rules! regime {
             static T: OnceLock<&str> = OnceLock::<&str>::new();
             *T.get_or_init(|| {
                 Pool::leaked(format!(
-                    "{}{}{}{}",
+                    "{}{}{}{}{}",
                     $default,
                     pokerkit::Signals::players_suffix(),
                     pokerkit::Regime::current().suffix(),
+                    pokerkit::Lookback::current().suffix(),
                     pokerkit::Version::current().suffix(),
                 ))
             })

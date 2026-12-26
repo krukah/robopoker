@@ -1,14 +1,15 @@
 //! [`Brain`] — the trait every bot composition implements.
 //!
 //! Each cell of the bot-config hypercube is a kind of brain: [`Blueprint`](super::Blueprint) is
-//! the base (in-memory lookup); [`Depth`](super::Depth), [`World`](super::World), and
-//! `World<Depth<…>>` wrap an inner brain with a subgame solver.
+//! the base (in-memory lookup); [`Search`](super::Search) wraps an
+//! inner brain with a subgame solver, and [`Nest`](super::Nest) wraps that for off-tree bets.
 use std::collections::BTreeMap;
 use std::time::Duration;
 
 use deuce::Street;
 use kicker::*;
 use mccfr::Profile;
+use mccfr::Scored;
 use nlhe::*;
 use pokerkit::Probability;
 use pokerkit::Utility;
@@ -18,43 +19,41 @@ use super::Solved;
 use super::Tag;
 
 pub trait Brain: Send {
+    /// What the blueprint's keys keep of earlier streets.
+    type H: Hindsight;
+
     /// The bot's identity + cube coordinate. Used for telemetry labels
     /// and trace fields at every emission site downstream.
     fn tag(&self) -> Tag;
-    fn model(&self) -> &'static Flagship;
+    fn model(&self) -> &'static Flagship<Self::H>;
 
     /// Override to run a subgame solver. Default = blueprint base (no
-    /// solve). Subgame layers ([`Depth`](super::Depth),
-    /// [`World`](super::World), `World<Depth<…>>`) override to run their
-    /// `flagship.adapt_*` and harvest refined+visits.
-    fn solve(&self, _recall: &Witness, _info: NlheInfo, _deadline: Duration) -> Option<Solved> {
+    /// solve).
+    fn solve(&self, _recall: &Witness, _info: NlheInfo<Self::H>, _deadline: Duration) -> Option<Solved> {
         None
     }
 
     /// In-memory blueprint policy at the current decision. Both branches
     /// of the postflop pipeline (preflop pass-through and "no-solve"
-    /// fallback) read this; subgame impls also use it as the prior for
-    /// the visits blend.
+    /// fallback) read this; solves only measure how far they moved
+    /// from it.
     fn policy(&self, recall: &Witness) -> BTreeMap<Edge, Probability> {
         let model = self.model();
-        let info = NlheInfo::from((recall, model.encoder().abstraction(&recall.seen())));
+        let info = model.key(recall);
         model
             .profile()
             .averaged_strategy(&info)
             .into_iter()
-            .filter(|(e, _)| e.is_choice())
-            .map(|(e, p)| (Edge::from(e), p))
+            .filter(|Scored(e, _)| e.is_choice())
+            .map(|Scored(e, p)| (recall.reply(Edge::from(e)), p))
             .collect()
     }
 
-    /// Postflop pipeline shared by every brain.
-    ///
-    /// blueprint by visit counts via [`Solved::extract`] (the only extraction strategy — pure-
-    /// blueprint = use [`Blueprint`](super::Blueprint) directly).
+    /// The policy to play: the blueprint preflop or without a solve, else the solve's own.
     fn distrib(&self, recall: &Witness) -> BTreeMap<Edge, Probability> {
         let model = self.model();
         let game = recall.head();
-        let info = NlheInfo::from((recall, model.encoder().abstraction(&recall.seen())));
+        let info = model.rooted(recall);
         if game.street() == Street::Pref {
             return self.policy(recall);
         }
@@ -82,7 +81,6 @@ pub trait Brain: Send {
         span.record("iterations", solved.iterations());
         span.record("regret_norm", relative);
         solved.emit_postflop(tag, game.street(), game.pot(), relative);
-        let ref policy = self.policy(recall);
-        solved.extract(policy, tag, game.street())
+        solved.play(&self.policy(recall), tag, game.street())
     }
 }

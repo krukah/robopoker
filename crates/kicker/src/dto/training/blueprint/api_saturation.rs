@@ -5,7 +5,7 @@ pub struct ApiSaturation {
     pub max_weight: f32,
     pub max_regret: f32,
     pub max_payoff: f32,
-    pub max_visits: i32,
+    pub max_visits: i64,
     pub precision_f32: f32,
     pub weight_pct: f32,
     pub regret_pct: f32,
@@ -24,7 +24,7 @@ impl ApiSaturation {
         self.max_payoff
     }
 
-    pub fn max_visits(&self) -> i32 {
+    pub fn max_visits(&self) -> i64 {
         self.max_visits
     }
 

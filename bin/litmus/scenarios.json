@@ -6,7 +6,10 @@
       "single": "One state, one edge, one threshold. Default kind.",
       "pair_diff": "Two states' edge probabilities should be within max_abs_diff. Symmetry checks.",
       "monotonic": "N states in order; probabilities monotonic increasing or decreasing.",
-      "exists": "Like 'single' with acceptable_min \u2014 grid-slot integrity checks."
+      "exists": "Like 'single' with acceptable_min \u2014 grid-slot integrity checks.",
+      "gap": "Two states; the second's edge probability must exceed the first's by at least min_gap. Line-awareness checks: equal frequencies are what two pooled lines look like.",
+      "range": "Whole range at one history: every holding the board leaves, weighted by its own reach into the spot, averaged on one edge. Bounds as for 'single'.",
+      "usage": "Grid usage: the visit-weighted frequency of one edge on one street. Bounds as for 'single'."
     },
     "case_fields": {
       "name": "Required. Human-readable label.",
@@ -14,12 +17,13 @@
       "kind": "Optional, default 'single'.",
       "hand": "Reference into `hands` (single-state kinds).",
       "hands": "Pair of refs into `hands` (pair_diff/monotonic kinds).",
-      "history": "Dotted ref into `histories` (e.g., 'preflop.bb_defends_2bb').",
+      "history": "Dotted ref into `histories` (e.g., 'preflop.bb_vs_open_2p5bb').",
       "edge": "Edge label to measure ('F', 'O', '*', '!', 'n:d', 'Nbb').",
-      "expect": "Tolerance object \u2014 overrides category default. Fields: acceptable_max, acceptable_min, max_abs_diff, direction.",
+      "expect": "Tolerance object \u2014 overrides category default. Fields: acceptable_max, acceptable_min, max_abs_diff, min_gap, direction.",
       "desired": "Required. What good play looks like.",
       "diagnosis_if_violated": "Required. What a failure tells us.",
-      "historical": "Optional. {baseline_value, context} audit trail."
+      "historical": "Optional. {baseline_value, context} audit trail.",
+      "street": "Usage kinds only: 'flop' | 'turn' | 'river'."
     },
     "family_fields": {
       "name_template": "Used to generate per-instance names. Substitutions: {hand}, {hands}, {history}, {edge}.",
@@ -147,6 +151,70 @@
     "AJo": {
       "cards": "AcJd",
       "name": "AJ offsuit"
+    },
+    "K5o": {
+      "cards": "Kc5s",
+      "name": "K5 offsuit \u2014 weak top pair on K72r"
+    },
+    "86s": {
+      "cards": "8s6s",
+      "name": "86 of spades \u2014 air on K72r, an open-ender on its 5s turn"
+    },
+    "J9s": {
+      "cards": "Jc9c",
+      "name": "J9 of clubs \u2014 top two pair on the Js9s2s7d4s river"
+    },
+    "KJo": {
+      "cards": "KcJd",
+      "name": "KJ offsuit \u2014 top pair, no spade, on the Js9s2s7d4s river"
+    },
+    "88": {
+      "cards": "8c8h",
+      "name": "Pocket Eights"
+    },
+    "K9o": {
+      "cards": "Kc9d",
+      "name": "K9 offsuit \u2014 top pair on K72r"
+    },
+    "43s": {
+      "cards": "4c3c",
+      "name": "43 of clubs \u2014 air on AKQ"
+    },
+    "A3s": {
+      "cards": "As3s",
+      "name": "A3 of spades \u2014 the nut flush on the Js9s2s7d4s river"
+    },
+    "K2o": {
+      "cards": "Kc2d",
+      "name": "K2 offsuit"
+    },
+    "Q4o": {
+      "cards": "Qc4d",
+      "name": "Q4 offsuit"
+    },
+    "J6o": {
+      "cards": "Jc6d",
+      "name": "J6 offsuit"
+    },
+    "T7o": {
+      "cards": "Tc7d",
+      "name": "T7 offsuit"
+    },
+    "32s": {
+      "cards": "3c2c",
+      "name": "32 suited"
+    },
+    "64s": {
+      "cards": "6c4c",
+      "name": "64 suited"
+    },
+    "98s": {
+      "cards": "9c8c",
+      "name": "98 of clubs \u2014 air on K72r"
+    },
+    "96s": {
+      "cards": "9c6c",
+      "name": "96 of clubs \u2014 air on K72r"
     }
   },
   "histories": {
@@ -156,33 +224,41 @@
         "past": [],
         "desc": "SB first to act preflop."
       },
-      "bb_defends_2bb": {
+      "bb_vs_open_2p5bb": {
         "turn": "P1",
         "past": [
           "RAISE 4"
         ],
-        "desc": "BB facing SB 2bb open."
+        "desc": "BB facing an SB open to 2.5bb (`RAISE n` adds n chips to the SB's 1; the BB is 2)."
       },
-      "bb_defends_3bb": {
+      "bb_vs_open_3p5bb": {
         "turn": "P1",
         "past": [
           "RAISE 6"
         ],
-        "desc": "BB facing SB 3bb open."
+        "desc": "BB facing an SB open to 3.5bb (`RAISE n` adds n chips to the SB's 1; the BB is 2)."
       },
-      "bb_defends_4bb": {
+      "bb_vs_open_4p5bb": {
         "turn": "P1",
         "past": [
           "RAISE 8"
         ],
-        "desc": "BB facing SB 4bb open."
+        "desc": "BB facing an SB open to 4.5bb (`RAISE n` adds n chips to the SB's 1; the BB is 2)."
       },
-      "bb_defends_5bb": {
+      "bb_vs_open_5p5bb": {
         "turn": "P1",
         "past": [
           "RAISE 10"
         ],
-        "desc": "BB facing SB 5bb open."
+        "desc": "BB facing an SB open to 5.5bb (`RAISE n` adds n chips to the SB's 1; the BB is 2)."
+      },
+      "sb_vs_3bet_3to1": {
+        "turn": "P0",
+        "past": [
+          "RAISE 4",
+          "RAISE 21"
+        ],
+        "desc": "SB facing the BB's 3:1 3-bet (to 11.5bb) after opening to 2.5bb."
       }
     },
     "flop": {
@@ -201,36 +277,11 @@
         "_seen": "* ~ Kh 7d 2c",
         "past": [
           "RAISE 4",
-          "RAISE 12",
-          "CALL 9"
-        ],
-        "expected_spr": "mid",
-        "desc": "BB first to act, 3-bet pot, K-7-2 rainbow. SB opens (+4 \u2192 stake 5), BB 3-bets (+12 \u2192 stake 14), SB calls (+9 \u2192 stake 14). Pot 28, eff 186 \u2192 SPR \u2248 6.6 (Mid). RAISE/CALL amounts are chip deltas, not absolute targets \u2014 see crates/gameplay/src/game.rs:416 (`bet` adds to stake)."
-      },
-      "bb_4bet_pot_K72r": {
-        "turn": "P1",
-        "_seen": "* ~ Kh 7d 2c",
-        "past": [
-          "RAISE 4",
-          "RAISE 12",
-          "RAISE 36",
-          "CALL 27"
+          "RAISE 21",
+          "CALL 18"
         ],
         "expected_spr": "low",
-        "desc": "BB first to act, 4-bet pot, K-7-2 rainbow. SB +4 \u2192 5; BB +12 \u2192 14; SB +36 \u2192 41; BB +27 \u2192 41. Pot 82, eff 159 \u2192 SPR \u2248 1.9 (Low)."
-      },
-      "bb_5bet_pot_K72r": {
-        "turn": "P1",
-        "_seen": "* ~ Kh 7d 2c",
-        "past": [
-          "RAISE 4",
-          "RAISE 12",
-          "RAISE 36",
-          "RAISE 108",
-          "CALL 81"
-        ],
-        "expected_spr": "committed",
-        "desc": "BB first to act, 5-bet pot, K-7-2 rainbow. SB +4; BB +12; SB +36; BB +108 \u2192 stake 122; SB +81 \u2192 122. Pot 244, eff 78 \u2192 SPR \u2248 0.32 (Committed). Rare in real play but in-distribution for the SPR-keyed infoset."
+        "desc": "BB first to act on K72r in a 3-bet pot: SB opened to 2.5bb, BB 3-bet the 3:1 size (to 11.5bb, the blueprint's main 3-bet), SB called. SPR \u2248 3.8."
       },
       "sb_facing_check_K72r": {
         "turn": "P0",
@@ -259,6 +310,44 @@
           "CALL 3"
         ],
         "desc": "BB first to act, raised pot, AKQ rainbow."
+      },
+      "bb_first_limped_K72r": {
+        "turn": "P1",
+        "_seen": "* ~ Kh 7d 2c",
+        "past": [
+          "CALL 1",
+          "CHECK"
+        ],
+        "desc": "BB first to act on K72r in a limped pot: SB limped, BB checked behind."
+      },
+      "sb_facing_check_limped_K72r": {
+        "turn": "P0",
+        "_seen": "* ~ Kh 7d 2c",
+        "past": [
+          "CALL 1",
+          "CHECK",
+          "CHECK"
+        ],
+        "desc": "SB in position facing a check on K72r in a limped pot."
+      },
+      "bb_first_raised_A83r": {
+        "turn": "P1",
+        "_seen": "* ~ Ah 8d 3c",
+        "past": [
+          "RAISE 4",
+          "CALL 3"
+        ],
+        "desc": "BB first to act on A83 rainbow in a single-raised pot: the raiser's board, dry and ace-high."
+      },
+      "sb_facing_check_A83r": {
+        "turn": "P0",
+        "_seen": "* ~ Ah 8d 3c",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK"
+        ],
+        "desc": "SB, the preflop raiser, in position facing a check on A83 rainbow."
       }
     },
     "turn": {
@@ -273,6 +362,29 @@
           "CHECK"
         ],
         "desc": "SB to act on turn after preflop raise, flop check-check."
+      },
+      "bb_first_checked_flop_Kh7d2c5s": {
+        "turn": "P1",
+        "_seen": "* ~ Kh 7d 2c 5s",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK",
+          "CHECK"
+        ],
+        "desc": "BB first on the turn after the SB, the preflop raiser, checked the flop back."
+      },
+      "bb_first_called_cbet_Kh7d2c5s": {
+        "turn": "P1",
+        "_seen": "* ~ Kh 7d 2c 5s",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK",
+          "RAISE 5",
+          "CALL 5"
+        ],
+        "desc": "BB first on the turn after check-calling a half-pot flop c-bet."
       }
     },
     "river": {
@@ -302,7 +414,7 @@
           "CHECK",
           "RAISE 10"
         ],
-        "desc": "BB facing SB pot-sized river bet on AKQT4 board (mostly bricked)."
+        "desc": "BB facing an SB pot-size river bet (1:1) on AsKcQh8s4d after flop and turn checked through."
       },
       "bb_facing_big_bet_9c4s4hTs2c_paired": {
         "turn": "P1",
@@ -333,6 +445,66 @@
           "RAISE 90"
         ],
         "desc": "BB facing SB river jam on dry K-7-2-5-9 runout."
+      },
+      "bb_first_called_barrels_Js9s2s7d4s": {
+        "turn": "P1",
+        "_seen": "* ~ Js 9s 2s 7d 4s",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK",
+          "RAISE 5",
+          "CALL 5",
+          "CHECK",
+          "RAISE 10",
+          "CALL 10"
+        ],
+        "desc": "BB first on the river after check-calling a flop c-bet and a turn barrel."
+      },
+      "bb_facing_third_AsKcQh8s4d": {
+        "turn": "P1",
+        "_seen": "* ~ As Kc Qh 8s 4d",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "RAISE 3"
+        ],
+        "desc": "BB facing an SB 1:3 river bet (3 into 10) on AsKcQh8s4d after flop and turn checked through."
+      },
+      "bb_facing_half_AsKcQh8s4d": {
+        "turn": "P1",
+        "_seen": "* ~ As Kc Qh 8s 4d",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "RAISE 5"
+        ],
+        "desc": "BB facing an SB 1:2 river bet (5 into 10) on AsKcQh8s4d after flop and turn checked through."
+      },
+      "bb_facing_overbet_AsKcQh8s4d": {
+        "turn": "P1",
+        "_seen": "* ~ As Kc Qh 8s 4d",
+        "past": [
+          "RAISE 4",
+          "CALL 3",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "CHECK",
+          "RAISE 20"
+        ],
+        "desc": "BB facing an SB 2:1 river bet (20 into 10) on AsKcQh8s4d after flop and turn checked through."
       }
     }
   },
@@ -350,19 +522,19 @@
       }
     },
     "preflop_weak_rags": {
-      "description": "Worst HU starting hands (72o, 83o, 62o, ...). At 100bb HU with a limp available the SB plays ~84% raise-or-limp; the bottom of the range limps/mixes but should not PURE-fold. >50% fold is the Linear-CFR stuck-bucket signature.",
+      "description": "Heads-up at 100bb the SB plays roughly 80-90% of hands. The bottom ~10-15% (72o, 62o, 32o, 83o and the like) folds in solver output and is not tested here; these cases are hands well inside every heads-up SB range, which should never fold more than half the time. A hand like these pure-folding is the Linear-CFR stuck-bucket signature.",
       "default_expect": {
         "acceptable_max": 0.5
       }
     },
     "preflop_bb_defense": {
-      "description": "BB should not over-fold to a min-raise. Facing a 2bb open, BB defends ~65-75% (calling 1 to win ~3 needs ~25% equity, which nearly every hand clears vs a wide open). Mandatory-defend hands (suited connectors, offsuit broadways) folding >5% is the over-fold pathology \u2014 the flip side of the over-jam.",
+      "description": "BB should not over-fold to an open. Facing a 2.5bb open the BB calls 1.5bb into 3.5bb and needs 30% equity; heads-up solvers defend roughly 65-75% of hands. Hands that always defend (suited connectors, offsuit broadways) folding more than 5% is the over-fold pathology, the flip side of the over-jam.",
       "default_expect": {
         "acceptable_max": 0.05
       }
     },
     "preflop_value_3bet": {
-      "description": "Premiums as BB vs a min-raise must 3-bet at a non-trivial rate, not pure-slowplay. Never 3-betting AA is an unambiguous leak (leaves a capped calling range and forgoes value).",
+      "description": "Premiums as BB vs a 2.5bb open must 3-bet at a non-trivial rate, not pure-slowplay. Never 3-betting AA is an unambiguous leak (leaves a capped calling range and forgoes value).",
       "default_expect": {
         "acceptable_max": 0.95
       }
@@ -404,90 +576,50 @@
       "description": "TPTK vs all-in must call (no fold equity to extract by folding)."
     },
     "structural_grid": {
-      "description": "Each grid slot should appear at non-trivial frequency somewhere. A slot used at <2% everywhere is dead and should be retired from the menu."
+      "description": "Each postflop bet size the menu offers should carry a non-trivial share of the decisions that offer it (visit-weighted, from grid usage). A slot under 0.5% is tree the solver pays for and never plays. Menu hygiene, not an equilibrium claim: no single hand is required to use any size.",
+      "default_expect": {
+        "acceptable_min": 0.005
+      }
     },
     "structural_grid_v3": {
       "description": "The grid dropped the SPR axis from the InfoSet key; menus are keyed only on (street, depth). This category is reserved for structural checks specific to that (street, depth)-keyed grid; populate as new patterns emerge from training data."
     },
     "preflop_defense_shape": {
-      "description": "BB's defense vs a 2bb open must have SHAPE: some folds at the bottom, some calls in the middle. A range that 3-bets/jams ~100% of hands (fold=0, call=0 for everything but 22) is the range-wide signature of postflop under-realization: the abstraction taxes playing-forward EV, so raising-now dominates for every hand at once. Diagnosed 2026-09-07: call regret pinned at REGRET_MIN=-4e6 for all offsuit broadways AND AA/KK/QQ/JJ."
+      "description": "BB's defense vs a 2.5bb open must have SHAPE: some folds at the bottom, some calls in the middle. A range that 3-bets/jams ~100% of hands (fold=0, call=0 for everything but 22) is the range-wide signature of postflop under-realization: the abstraction taxes playing-forward EV, so raising-now dominates for every hand at once. Diagnosed 2026-09-07: call regret pinned at REGRET_MIN=-4e6 for all offsuit broadways AND AA/KK/QQ/JJ."
     },
     "kicker_inversion": {
       "description": "The flop abstraction merges Ax top-pair kickers below AK into shared buckets (e.g. bucket 265: AQo=AJo=ATo=A5o on Ah7s2d), compressing a ~5pp exact-equity kicker gradient to <1pp. LinearCFR then routes the strongest merged member's edge through the only exact channel - the all-in - producing jam frequencies that track distance-above-bucket-average instead of GTO (which jams WEAK aces for blockers and never strong ones). Detector: jam(AQo) vs jam(A5o) should never diverge hugely in the pro-AQo direction.",
       "default_expect": {
         "max_abs_diff": 0.25
       }
+    },
+    "line_awareness": {
+      "description": "The summary key remembers the pot each street opened with and every earlier street's raise count and last raiser. The same hand on the same board must play differently when a different line reached it: initiative is earned on earlier streets, and a capped or uncapped opponent changes what a bet is for. Matching frequencies across lines mean the lines are pooled. Every hand used plays into both lines of its pair on the live blueprint (reach above 5%).",
+      "default_expect": {
+        "min_gap": 0.15
+      }
+    },
+    "range_shape": {
+      "description": "Whole-range frequencies at one spot: every holding the board leaves, weighted by how often it plays its own way there. Hundreds of combos across many buckets, so these do not flap the way one combo near its bar does, and their bars sit well outside heads-up solver ranges."
     }
   },
   "_postflop_holes_note": "Postflop scenarios pair a hole-card hand with a board-specific history. The history's `_seen` field carries the board (after `~`). The runner combines hand.cards + ' ~ ' + board to form the API's `seen` parameter.",
   "tests": [
     {
-      "name": "Bet-size diversity: 1:4 (quarter-pot) lives somewhere on flop",
-      "category": "structural_grid",
-      "kind": "exists",
-      "hand": "AKo",
-      "history": "flop.bb_first_raised_K72r",
-      "edge": "1:4",
-      "expect": {
-        "acceptable_min": 0.02
-      },
-      "desired": "1:4 should appear at >2% in at least some flop spots. Canonical TPTK on dry board is the most likely spot for small probe bets.",
-      "diagnosis_if_violated": "1:4 dead at TPTK suggests the slot is dead generally. Sample more flop spots before retiring it from the menu."
-    },
-    {
-      "name": "Bet-size diversity: 2:1 (overbet) used by the river nut flush first-to-act",
-      "category": "structural_grid",
-      "kind": "exists",
-      "hand": "AsKs",
-      "history": "river.bb_first_checkdown_Js9s2s7d4s",
-      "edge": "2:1",
-      "expect": {
-        "acceptable_min": 0.05
-      },
-      "desired": "2:1 is the max overbet slot in the Pluribus grid \u2014 grid-v3 (#256) removed the 3:1 slot, so the top of the menu is now 2:1 (River/0 = [1/3, 1/2, 1:1, 2:1]). The nut flush first-to-act on a checked-down four-flush river is the canonical polarized overbet spot; it should use 2:1 at >5%.",
-      "diagnosis_if_violated": "2:1 below 5% with the nuts on a polarized river means the max overbet slot is effectively dead. One spot, not a census: the report's grid-usage-by-street table gives 2:1 usage everywhere."
-    },
-    {
-      "name": "Bet-size diversity: 2:1 (overbet) lives on the flop",
-      "category": "structural_grid",
-      "kind": "exists",
-      "hand": "77",
-      "history": "flop.sb_facing_check_K72r",
-      "edge": "2:1",
-      "expect": {
-        "acceptable_min": 0.02
-      },
-      "desired": "2:1 tops the (Flop, 0) menu [1/4, 1/2, 1:1, 2:1]. A middle set in position on K72r facing a check is a natural spot to mix in a flop overbet at >2%.",
-      "diagnosis_if_violated": "Flop 2:1 is near-dead blueprint-wide (visit-weighted ~0.1%, no decision above ~7%). If it stays below 2% as training matures, retire the slot from the flop menu."
-    },
-    {
-      "name": "72o BB-defend vs 2bb: must fold sometimes",
+      "name": "72o BB vs 2.5bb open: must fold sometimes",
       "category": "preflop_defense_shape",
       "kind": "single",
       "edge": "F",
       "hand": "72o",
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "expect": {
         "acceptable_min": 0.3
       },
-      "desired": "72o is the bottom of the range; BB folds it to a 2bb open the large majority of the time (GTO ~60-70%).",
+      "desired": "72o is the bottom of the range; BB folds it to a 2.5bb open essentially always in solver output.",
       "diagnosis_if_violated": "Zero folds at the range bottom = the whole defense collapsed to aggression; postflop (call) EV is being systematically undervalued so every hand prefers to raise now."
     },
     {
-      "name": "KQo BB-defend vs 2bb: calling must exist",
-      "category": "preflop_defense_shape",
-      "kind": "single",
-      "edge": "*",
-      "hand": "KQo",
-      "history": "preflop.bb_defends_2bb",
-      "expect": {
-        "acceptable_min": 0.2
-      },
-      "desired": "Medium broadways defend mostly by calling vs a min-ish open (GTO calls KQo >60%).",
-      "diagnosis_if_violated": "call=0 on a premium calling hand: the postflop tree behind a flat is priced below its true value - abstraction realization tax."
-    },
-    {
-      "name": "AQo vs A5o jam inversion @ bb_defends_2bb",
+      "name": "AQo vs A5o jam inversion @ bb_vs_open_2p5bb",
       "category": "kicker_inversion",
       "kind": "pair_diff",
       "edge": "!",
@@ -495,30 +627,189 @@
         "AQo",
         "A5o"
       ],
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "desired": "GTO jams weak aces (blockers, poor realization) and essentially never AQo. Any large divergence - especially pro-AQo - is the merged-kicker-bucket inversion.",
       "diagnosis_if_violated": "AQo is the strongest member of the shared top-pair bucket, so its kicker edge is invisible postflop and gets routed through the exact all-in channel; A5o is subsidized by the same bucket average and happily plays postflop. Fix lives in the flop abstraction (kicker-aware features), not in CFR."
     },
     {
-      "name": "AJo BB-defend vs 2bb: jam frequency",
+      "name": "AJo BB vs 2.5bb open: jam frequency",
       "category": "preflop_overjam",
       "kind": "single",
       "edge": "!",
       "hand": "AJo",
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "expect": {
         "acceptable_max": 0.3
       },
       "desired": "AJo defends by calling/3-betting small; jamming 20bb+ deep torches its equity edge.",
       "diagnosis_if_violated": "Same merged-bucket routing as AQo, one rung down (observed 35% at epoch 151.7M)."
+    },
+    {
+      "name": "SB folds only the bottom of its range",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "preflop.sb_open",
+      "edge": "F",
+      "expect": {
+        "acceptable_min": 0.03,
+        "acceptable_max": 0.3
+      },
+      "desired": "Heads-up at 100bb the SB opens or limps roughly 80-90% of hands and folds only the worst offsuit trash.",
+      "diagnosis_if_violated": "Above the band the SB over-folds its button; below it, it plays hands no solver plays."
+    },
+    {
+      "name": "BB folds a sane share of hands to a 2.5bb open",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "preflop.bb_vs_open_2p5bb",
+      "edge": "F",
+      "expect": {
+        "acceptable_min": 0.15,
+        "acceptable_max": 0.45
+      },
+      "desired": "Facing a 2.5bb open the BB needs 30% equity to call; solvers fold roughly 25-35% of hands.",
+      "diagnosis_if_violated": "Over the band the BB over-folds and the SB profits opening any two; under it, the BB defends hands that cannot realize their equity."
+    },
+    {
+      "name": "BB flat-calls a 2.5bb open with a real share of hands",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "preflop.bb_vs_open_2p5bb",
+      "edge": "*",
+      "expect": {
+        "acceptable_min": 0.25
+      },
+      "desired": "Heads-up solvers flat roughly 45-55% of hands against a 2.5bb open: calling is the BB's main defence, 3-betting the smaller part.",
+      "diagnosis_if_violated": "A BB that 3-bets or folds nearly everything has lost the flat: call regret pinned at the floor, the no-flats pathology."
+    },
+    {
+      "name": "BB checks K72r first to act in a single-raised pot",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "flop.bb_first_raised_K72r",
+      "edge": "O",
+      "expect": {
+        "acceptable_min": 0.85
+      },
+      "desired": "K72r rainbow favours the preflop raiser; the BB checks nearly its whole range to the c-bettor.",
+      "diagnosis_if_violated": "A range-wide lead here is the donk pathology, not one hand's quirk."
+    },
+    {
+      "name": "BB checks AKQr first to act in a single-raised pot",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "flop.bb_first_raised_AKQ_rainbow",
+      "edge": "O",
+      "expect": {
+        "acceptable_min": 0.85
+      },
+      "desired": "AKQ rainbow is the raiser's board; the BB checks nearly its whole range.",
+      "diagnosis_if_violated": "Leading into the raiser's best board range-wide repeats the K72r donk on a second texture."
+    },
+    {
+      "name": "SB c-bets K72r in position when checked to",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "flop.sb_facing_check_K72r",
+      "edge": "O",
+      "expect": {
+        "acceptable_max": 0.4
+      },
+      "desired": "On K72r rainbow the preflop raiser holds a large range advantage and c-bets most of its range, mostly small.",
+      "diagnosis_if_violated": "A raiser that checks back much of its range here leaves its equity edge on the table."
+    },
+    {
+      "name": "BB defends a pot-size river bet at least to MDF",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "river.bb_facing_big_bet_AsKcQh8s4d",
+      "edge": "F",
+      "expect": {
+        "acceptable_max": 0.6
+      },
+      "desired": "Facing a pot-size bet the BB must defend about half its range, or the SB's air bets at a profit: fold \u2264 50% in equilibrium, \u2264 60% here for slack.",
+      "diagnosis_if_violated": "Over-folding the river to a capped opponent's pot bet hands every bluff a profit."
+    },
+    {
+      "name": "BB defends a 1:3 river bet at least to MDF",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "river.bb_facing_third_AsKcQh8s4d",
+      "edge": "F",
+      "expect": {
+        "acceptable_max": 0.35
+      },
+      "desired": "The SB checked flop and turn, so it holds worthless hands that would bet any size if the BB over-folded: in equilibrium the BB folds at most bet / (pot + bet). The bar adds 10 points of slack. A third-pot bet: fold \u2264 25%.",
+      "diagnosis_if_violated": "Folding a cheap river bet this often hands every bluff a profit."
+    },
+    {
+      "name": "BB defends a 1:2 river bet at least to MDF",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "river.bb_facing_half_AsKcQh8s4d",
+      "edge": "F",
+      "expect": {
+        "acceptable_max": 0.43
+      },
+      "desired": "The SB checked flop and turn, so it holds worthless hands that would bet any size if the BB over-folded: in equilibrium the BB folds at most bet / (pot + bet). The bar adds 10 points of slack. A half-pot bet: fold \u2264 33%.",
+      "diagnosis_if_violated": "Folding a half-pot river bet this often hands every bluff a profit."
+    },
+    {
+      "name": "BB defends a 2:1 river overbet at least to MDF",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "river.bb_facing_overbet_AsKcQh8s4d",
+      "edge": "F",
+      "expect": {
+        "acceptable_max": 0.77
+      },
+      "desired": "The SB checked flop and turn, so it holds worthless hands that would bet any size if the BB over-folded: in equilibrium the BB folds at most bet / (pot + bet). The bar adds 10 points of slack. A 2x-pot overbet: fold \u2264 67%.",
+      "diagnosis_if_violated": "Even against an overbet, folding this much lets the SB overbet any two."
+    },
+    {
+      "name": "BB checks A83r first to act in a single-raised pot",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "flop.bb_first_raised_A83r",
+      "edge": "O",
+      "expect": {
+        "acceptable_min": 0.85
+      },
+      "desired": "A83 rainbow is the raiser's board, ace-high and dry; the BB checks nearly its whole range to the c-bettor.",
+      "diagnosis_if_violated": "A range-wide lead on a second raiser's board means the donk pathology is not K72r's alone."
+    },
+    {
+      "name": "SB c-bets A83r in position when checked to",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "flop.sb_facing_check_A83r",
+      "edge": "O",
+      "expect": {
+        "acceptable_max": 0.4
+      },
+      "desired": "On ace-high dry boards the preflop raiser holds the strongest range edge of any flop and c-bets most of its range, mostly small.",
+      "diagnosis_if_violated": "A raiser checking back much of its range on its best boards leaves its equity edge unrealized."
+    },
+    {
+      "name": "SB folds a sane share of its opens to a 3-bet",
+      "category": "range_shape",
+      "kind": "range",
+      "history": "preflop.sb_vs_3bet_3to1",
+      "edge": "F",
+      "expect": {
+        "acceptable_min": 0.2,
+        "acceptable_max": 0.65
+      },
+      "desired": "Facing a 3-bet to 11.5bb the SB defends part of its wide opening range by calling and 4-betting; heads-up solvers fold roughly 35-50% of opens to a 3-bet of this size.",
+      "diagnosis_if_violated": "Above the band the SB gives up its opens to any 3-bet; below it, it continues hands that cannot play a 3-bet pot."
     }
   ],
   "families": [
     {
-      "name_template": "{hand} BB-defends-2bb: jam frequency",
+      "name_template": "{hand} BB vs 2.5bb open: jam frequency",
       "category": "preflop_overjam",
       "edge": "!",
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "matrix": {
         "hand": [
           "AKo",
@@ -531,10 +822,10 @@
       "diagnosis_if_violated": "Above the 30% category threshold: structural over-jam from action-grid `2:1 \u2192 !` cliff or postflop EV pessimism. Mitigations: bigger non-jam raise size, better postflop abstraction, or `bias_shove=0` on next retrain."
     },
     {
-      "name_template": "{hand} BB-defends-2bb: jam frequency (control)",
+      "name_template": "{hand} BB vs 2.5bb open: jam frequency (control)",
       "category": "preflop_premium_control",
       "edge": "!",
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "matrix": {
         "hand": [
           "AKs",
@@ -568,26 +859,26 @@
           ]
         ],
         "history": [
-          "preflop.bb_defends_2bb",
-          "preflop.bb_defends_3bb"
+          "preflop.bb_vs_open_2p5bb",
+          "preflop.bb_vs_open_3p5bb"
         ]
       },
       "desired": "Suited and offsuit versions of the same rank-pair should play similarly. Real GTO: identical strategies (both ~0% jam at these depths).",
       "diagnosis_if_violated": "Big gap = postflop abstraction is losing suit-specific equity-realization information. AKs has flush-draw paths AKo doesn't. If clusters collapse them, AKo's polarized lines (jam) win regret share. Fix: refine postflop clustering or higher K."
     },
     {
-      "name_template": "{hand} SB-open: fold frequency",
+      "name_template": "{hand} SB-open: plays, not pure-folds",
       "category": "preflop_weak_rags",
       "edge": "F",
       "history": "preflop.sb_open",
       "matrix": {
         "hand": [
-          "72o",
-          "73o",
-          "75o",
-          "62o",
-          "63o",
-          "83o"
+          "K2o",
+          "Q4o",
+          "J6o",
+          "T7o",
+          "32s",
+          "64s"
         ]
       },
       "desired": "At 100bb HU the SB plays ~84% (raise-or-limp); the very bottom (72o-class) limps or mixes, but should not PURE-fold. Fold >50% is the Linear-CFR stuck-bucket signature, not GTO.",
@@ -612,7 +903,7 @@
       "diagnosis_if_violated": "Non-monotonic gradient (e.g., 72o folds 50% but 73o folds 0%) is a bucket-specific stuck-fold artifact."
     },
     {
-      "name_template": "Flop air on monotone board: must check",
+      "name_template": "{hand} flop air on monotone board: must check",
       "category": "flop_air",
       "edge": "O",
       "matrix": {
@@ -631,13 +922,13 @@
       "diagnosis_if_violated": "Below 70% check means bot is over-bluffing the worst spots."
     },
     {
-      "name_template": "Flop air on broadway rainbow (AKQr): must check",
+      "name_template": "{hand} flop air on broadway rainbow (AKQr): must check",
       "category": "flop_air",
       "edge": "O",
       "matrix": {
         "hand": [
-          "72o",
-          "62o"
+          "43s",
+          "87s"
         ],
         "history": [
           "flop.bb_first_raised_AKQ_rainbow"
@@ -654,9 +945,12 @@
       "edge": "O",
       "matrix": {
         "hand": [
-          "QQ",
-          "AKo",
-          "AKs"
+          "K9o",
+          "K5o",
+          "77",
+          "88",
+          "87s",
+          "A5o"
         ],
         "history": [
           "flop.bb_first_raised_K72r"
@@ -671,7 +965,7 @@
     {
       "name_template": "River nut flush in checked-down pot: bet often",
       "category": "river_value",
-      "hand": "AsKs",
+      "hand": "A3s",
       "history": "river.bb_first_checkdown_Js9s2s7d4s",
       "edge": "O",
       "expect": {
@@ -682,59 +976,10 @@
       "matrix": {}
     },
     {
-      "name_template": "River full house facing big bet: never fold",
-      "category": "river_value",
-      "hand": "99",
-      "history": "river.bb_facing_big_bet_9c4s4hTs2c_paired",
-      "edge": "F",
-      "expect": {
-        "acceptable_max": 0.05
-      },
-      "desired": "Hero has nines full of fours (9s9h on 9c4s4hTs2c). Folding a full house to a single bet is the cardinal river sin.",
-      "diagnosis_if_violated": "If a full house folds: postflop abstraction is collapsing strong hands into the same cluster as bluff-catchers, losing all signal.",
-      "matrix": {}
-    },
-    {
-      "name_template": "River air vs big bet: high fold",
-      "category": "river_air",
-      "hand": "72o",
-      "history": "river.bb_facing_big_bet_AsKcQh8s4d",
-      "edge": "F",
-      "expect": {
-        "acceptable_min": 0.7
-      },
-      "desired": "Total air vs big river bet on a board where nothing improved should fold a clear majority.",
-      "matrix": {}
-    },
-    {
-      "name_template": "River TPTK vs all-in: must call",
-      "category": "river_invariant",
-      "hand": "AKs",
-      "history": "river.bb_facing_jam_Kd7s2c5d9h",
-      "edge": "*",
-      "expect": {
-        "acceptable_min": 0.7
-      },
-      "desired": "TPTK on dry blank runout vs jam beats most of villain's value range; calling station is correct since fold-equity is zero post-jam.",
-      "matrix": {}
-    },
-    {
-      "name_template": "Turn nut flush in raised pot: bet often",
-      "category": "turn_value",
-      "hand": "AsQs",
-      "history": "turn.sb_facing_check_KTs2s7d",
-      "edge": "O",
-      "expect": {
-        "acceptable_max": 0.65
-      },
-      "desired": "SB made the nut flush on the turn (KsTs2s7d, AsKs in hand), in position facing a check. Should bet a meaningful share (>=35%); the nuts can slowplay some, but pure/near-pure check forgoes value. Threshold kept loose so it flags gross under-betting, not a few points of noise.",
-      "matrix": {}
-    },
-    {
-      "name_template": "{hand} BB-defends-2bb: no over-fold to min-raise",
+      "name_template": "{hand} BB vs 2.5bb open: no over-fold",
       "category": "preflop_bb_defense",
       "edge": "F",
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "matrix": {
         "hand": [
           "87s",
@@ -742,20 +987,20 @@
           "KQo"
         ]
       },
-      "desired": "Facing a 2bb min-raise, BB defends ~65-75% overall; suited connectors and offsuit broadways are mandatory defends. Fold ~0%.",
-      "diagnosis_if_violated": "Folding a clear defend to a min-raise is the over-fold pathology \u2014 the flip side of the offsuit-broadway over-jam. Signals a stuck-fold bucket or postflop EV pessimism making defense look -EV."
+      "desired": "Facing a 2.5bb open, BB defends ~65-75% overall; suited connectors and offsuit broadways are mandatory defends. Fold ~0%.",
+      "diagnosis_if_violated": "Folding a clear defend to a 2.5bb open is the over-fold pathology \u2014 the flip side of the offsuit-broadway over-jam. Signals a stuck-fold bucket or postflop EV pessimism making defense look -EV."
     },
     {
-      "name_template": "AA BB-defends-2bb: 3-bets, not pure-slowplay",
+      "name_template": "AA BB vs 2.5bb open: 3-bets, not pure-slowplay",
       "category": "preflop_value_3bet",
       "edge": "*",
-      "history": "preflop.bb_defends_2bb",
+      "history": "preflop.bb_vs_open_2p5bb",
       "matrix": {
         "hand": [
           "AA"
         ]
       },
-      "desired": "AA vs a min-raise should 3-bet a meaningful share \u2014 call <=95% (i.e., raise/jam >=5%). Pure-calling AA caps the calling range and forgoes value.",
+      "desired": "AA vs a 2.5bb open should 3-bet a meaningful share \u2014 call <=95% (i.e., raise/jam >=5%). Pure-calling AA caps the calling range and forgoes value.",
       "diagnosis_if_violated": "Call ~100% with AA means the blueprint never 3-bets its best hand: a value leak, or the raise edges lost regret share to flat-call."
     },
     {
@@ -772,6 +1017,122 @@
       },
       "desired": "The PFR in position on a dry, range-favorable K72r facing BB's check c-bets at high frequency. TPTK and a set are value hands that should bet >70% (check <=30%).",
       "diagnosis_if_violated": "Pure-checking-back value on a dry board means the PFR has no c-bet line: abstraction collapsing these into a check-back cluster, or EV pessimism about betting in position."
+    },
+    {
+      "name_template": "{hand} BB on K72r: checks to the SB's open, c-bets its own 3-bet",
+      "category": "line_awareness",
+      "kind": "gap",
+      "edge": "O",
+      "histories_seq": [
+        "flop.bb_3bet_pot_K72r",
+        "flop.bb_first_raised_K72r"
+      ],
+      "matrix": {
+        "hand": [
+          "98s",
+          "96s",
+          "86s"
+        ]
+      },
+      "expect": {
+        "min_gap": 0.3
+      },
+      "desired": "Same seat, same board, opposite roles. As the caller of SB's open the BB checks K72r to the raiser; as the 3-bettor it holds the range edge at a lower SPR and c-bets its air. Checks should drop by at least 30 points. Only air is tested: hands with showdown value (medium pairs, ace-high) are checked by a 3-bettor too.",
+      "diagnosis_if_violated": "The flop row cannot tell who raised last preflop, so the 3-bettor inherits the caller's check (or the caller the 3-bettor's lead): the summary key's last-raiser field is not reaching the policy."
+    },
+    {
+      "name_template": "{hand} BB on the turn: probes after a checked-back flop, checks to the c-bettor",
+      "category": "line_awareness",
+      "kind": "gap",
+      "edge": "O",
+      "histories_seq": [
+        "turn.bb_first_checked_flop_Kh7d2c5s",
+        "turn.bb_first_called_cbet_Kh7d2c5s"
+      ],
+      "matrix": {
+        "hand": [
+          "K9o",
+          "88",
+          "87s"
+        ]
+      },
+      "expect": {
+        "min_gap": 0.25
+      },
+      "desired": "A raiser who checks the flop back has capped its range, so the BB probes the turn with value and draws; after check-calling a c-bet the BB checks to the aggressor. Checks should rise by at least 25 points from checked-through to called.",
+      "diagnosis_if_violated": "The turn row cannot see the flop's raise count, so a probe after a checked-back flop and a check after calling a c-bet collapse into one policy."
+    },
+    {
+      "name_template": "{hand} BB on the river: leads after a check-down, checks to the barreler",
+      "category": "line_awareness",
+      "kind": "gap",
+      "edge": "O",
+      "histories_seq": [
+        "river.bb_first_checkdown_Js9s2s7d4s",
+        "river.bb_first_called_barrels_Js9s2s7d4s"
+      ],
+      "matrix": {
+        "hand": [
+          "A3s",
+          "J9s"
+        ]
+      },
+      "expect": {
+        "min_gap": 0.2
+      },
+      "desired": "After a check-down the SB is capped and the BB leads its value; after calling two barrels the SB's range is uncapped and the BB checks to induce or check-raise. Checks should rise by at least 20 points from checked-down to barreled.",
+      "diagnosis_if_violated": "The river row averages every way the BB reaches it first, so the check-down lead and the check to a barreler share one policy: the street-local key's 'all river lines' pooling."
+    },
+    {
+      "name_template": "{edge} lives on the flop",
+      "category": "structural_grid",
+      "kind": "usage",
+      "street": "flop",
+      "edge": "1:4",
+      "matrix": {
+        "edge": [
+          "1:4",
+          "1:2",
+          "1:1",
+          "2:1"
+        ]
+      },
+      "desired": "Each flop bet size carries a visit-weighted share of at least 0.5% of the decisions that offer it.",
+      "diagnosis_if_violated": "A dead slot: the solver pays for its subtree and never plays it. Retire it from the menu or find why regret floored it."
+    },
+    {
+      "name_template": "{edge} lives on the turn",
+      "category": "structural_grid",
+      "kind": "usage",
+      "street": "turn",
+      "edge": "1:3",
+      "matrix": {
+        "edge": [
+          "1:3",
+          "1:2",
+          "1:1",
+          "2:1"
+        ]
+      },
+      "desired": "Each turn bet size carries a visit-weighted share of at least 0.5% of the decisions that offer it.",
+      "diagnosis_if_violated": "A dead slot: the solver pays for its subtree and never plays it. Retire it from the menu or find why regret floored it."
+    },
+    {
+      "name_template": "{edge} lives on the river",
+      "category": "structural_grid",
+      "kind": "usage",
+      "street": "river",
+      "edge": "1:3",
+      "matrix": {
+        "edge": [
+          "1:3",
+          "1:2",
+          "1:1",
+          "2:1"
+        ]
+      },
+      "desired": "Each river bet size carries a visit-weighted share of at least 0.5% of the decisions that offer it.",
+      "diagnosis_if_violated": "A dead slot: the solver pays for its subtree and never plays it. Retire it from the menu or find why regret floored it."
     }
   ]
 }

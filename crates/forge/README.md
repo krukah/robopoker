@@ -44,6 +44,37 @@ cargo run --bin trainer -- --reset
 cargo run --release --bin trainer -- --deep [DIR]
 ```
 
+## Trajectory
+
+With `TRAJECTORY_DIR` set, fast training also writes every save to `<epoch>.parquet` in that directory. Each file holds the whole profile, every column of the blueprint table plus `epoch`. Postgres keeps only the latest values, so these files are the training history. One save of the 12.5M-row summary blueprint comes to roughly 100–200 MB.
+
+Query the folder with [DuckDB](https://duckdb.org). It skips files whose `epoch` falls outside the filter.
+
+```sql
+-- every row's change between two saves
+WITH t AS (FROM read_parquet('.local/trajectory/*.parquet'))
+SELECT edge, b.regret - a.regret AS regret, b.weight - a.weight AS weight, b.visits - a.visits AS visits
+FROM t a JOIN t b USING (past, present, choices, context, edge)
+WHERE a.epoch = $old AND b.epoch = $new;
+
+-- how far the current policy moved per info set: total variation of regret matching
+WITH t AS (
+  SELECT epoch, past, present, choices, context, edge,
+         coalesce(greatest(regret, 0) / nullif(sum(greatest(regret, 0)) OVER info, 0), 1 / count(*) OVER info) AS policy
+  FROM read_parquet('.local/trajectory/*.parquet')
+  WHERE epoch IN ($old, $new)
+  WINDOW info AS (PARTITION BY epoch, past, present, choices, context)
+)
+SELECT avg(tv) AS tv, avg((tv > 0)::int) AS moved FROM (
+  SELECT sum(abs(b.policy - a.policy)) / 2 AS tv
+  FROM t a JOIN t b USING (past, present, choices, context, edge)
+  WHERE a.epoch = $old AND b.epoch = $new
+  GROUP BY past, present, choices, context
+);
+```
+
+Regret and weight carry the schedule's discounting, so a raw delta mixes decay with learning. Policy distances don't depend on that scaling.
+
 ---
 
 ## Phase 1: Clustering (PreTraining)

@@ -21,7 +21,7 @@ impl Metric {
         for i in 0..32 {
             for j in (i + 1)..32 {
                 let pair = Pair::new(Street::Flop, i, j);
-                let d = pokerkit::Numeric::count(((i * 7 + j * 13) % 97) + 1) / 100.0;
+                let d = (((i * 7 + j * 13) % 97) + 1) as f32 / 100.0;
                 m.set(pair, d);
             }
         }

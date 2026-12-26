@@ -75,7 +75,7 @@ flowchart TB
   classDef generic fill:#a5f3fc,stroke:#0e7490,color:#082f36
 ```
 
-`WorldRestrict` and `Frontier` are optional encoder traits that unlock the `subgame` solvers.
+`Redeal` and `Frontier` are optional encoder traits that unlock the `subgame` solvers.
 
 ### A new game
 
@@ -84,13 +84,13 @@ Implement these, and nothing else:
 | Trait                                    | On                                               | Required items                                        |
 | ---------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
 | `CfrTurn` (+ `From<usize>`)              | your turn type                                   | `chance`, `terminal`, `players`                       |
-| `CfrEdge` (+ `monge::Support`)           | your edge type                                   | none (`default_policy`, `default_regret` optional)    |
+| `CfrEdge` (+ `monge::Support`)           | your edge type                                   | none (`default_regret` optional)                      |
 | `CfrGame`                                | your game state                                  | `type T`, `type E`, `root`, `turn`, `apply`, `payoff` |
 | `CfrPublic`                              | the public half of an info set                   | `type G`, `menu`                                      |
 | `CfrSecret`                              | the private half                                 | none (a marker)                                       |
 | `CfrInfo`                                | the info set, or use the stock `Composite<X, Y>` | `type X`, `type Y`, `public`, `secret`, `join`        |
 | `CfrSpec` + `Encoding`                 | your encoder                                     | `type F = YourInfo`, `public`, `secret`               |
-| `WorldRestrict<W>` (`subgame`, optional) | your encoder                                     | `restrict`                                            |
+| `Redeal` (`subgame`, optional)           | your encoder                                     | `redeal` (`REDRAWS` optional)                         |
 | `Frontier<D>` (`subgame`, optional)      | your encoder                                     | none; an empty impl gives uniform frontier payoffs    |
 
 Then the solver is a construction, written where it is used:
@@ -108,7 +108,7 @@ For free:
 | `Book<F>` (the profile inside `Tabular`) | `Store`, and through it `Profile`, `Storage`, `Clock`                                                                                                          |
 | blankets over those                      | `Flow` (regret matching, reach, `dfs`), `Equilibrium` (average strategy, exploitability, best response), `Solution`, and `AsyncProfile` with the `async` feature |
 | `Tabular<N, R, W, S, B>`                 | `Grower` (`tree`, `exploitability`), `Solver` (`solve`, `step`, `batch`), `Encoding` by forwarding, `Display`                                                   |
-| `subgame`'s impls for `Tabular`          | `DepthSampler<D>` and `WorldRestrict<W>`, so `DepthSolver`, `WorldSolver` and `SubGameSolver` run over it                                                          |
+| `subgame`'s impls for `Tabular`          | `DepthSampler<D>` and `Redeal`, so `SubGameSolver` runs over it                                                                                                   |
 
 ### A new storage backend for tabular regrets
 
@@ -194,7 +194,7 @@ let kuhn = Tabular::<KuhnEncoder, LinearRegret, LinearWeight, ExternalSampling, 
 let book: &Book<KuhnInfo> = kuhn.profile();
 ```
 
-Subgame solving comes the same way: `subgame` implements `DepthSampler` and `WorldRestrict` for every `Tabular` whose encoder implements `Frontier<D>` (the default is uniform frontier payoffs) and `WorldRestrict<W>`.
+Subgame solving comes the same way: `subgame` implements `DepthSampler` and `Redeal` for every `Tabular` whose encoder implements `Frontier<D>` (the default is uniform frontier payoffs) and `Redeal`.
 
 ### 3. One iteration
 
@@ -240,7 +240,6 @@ Process-global structs via `pokerkit::hyperparams!`: `get()` lazily takes `Defau
 - **`SamplingHyperParams`**: temperature T = 1.0, smoothing β = 2.0, curiosity ε = 0.05
 - **`PruningHyperParams`**: threshold −3·10⁵, explore 0.05, warmup 16,384 epochs
 - **`TrainingHyperParams`**: `regret_min` −4·10⁶, log every 60 s, flush every 30 min, 1,024 exploitability samples
-- **`WarmstartHyperParams`**: `prior_strength` 2¹⁴
 - **`BiasHyperParams`** (from `kicker`): initial regret for folds 100, raise 10, shove 0, other 50
 
 ## Training Pipeline

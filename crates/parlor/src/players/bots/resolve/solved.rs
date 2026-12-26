@@ -5,19 +5,18 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use deuce::Street;
-use kicker::Action;
 use kicker::Edge;
+use mccfr::EdgeOf;
 use mccfr::Harvest;
+use mccfr::Harvested;
+use mccfr::Reaped;
 use mccfr::Solver;
-use nlhe::NlheInfo;
 use pokerkit::Chips;
 use pokerkit::Probability;
 use pokerkit::Utility;
-use subgame::NestInfo;
-use subgame::SubgameHyperParams;
-use subgame::Wrap;
 use vitals::KeyValue;
 
+use super::OnGrid;
 use super::Tag;
 
 pub struct Solved {
@@ -27,71 +26,38 @@ pub struct Solved {
     /// variants).
     regret: Utility,
     policy: BTreeMap<Edge, Probability>,
-    visits: BTreeMap<Edge, u32>,
+    visits: BTreeMap<Edge, u64>,
+    values: BTreeMap<Edge, Utility>,
 }
 
 impl Solved {
-    /// Run the full solve pipeline — `spend` the deadline, `harvest` the
-    /// result at `info`, choice-filter, and assemble. The 3 subgame
-    /// `Brain::solve` overrides differ only in which `adapt_*` they pass
-    /// in; everything else collapses to one call here.
-    pub fn run<S>(mut solver: S, info: NlheInfo, deadline: Duration) -> Self
+    /// Run the full solve pipeline: `spend` the deadline, `harvest` the result at `info`, and keep
+    /// the edges a player can take. Every subgame brain ends here, whatever its solver wraps.
+    pub fn run<S>(mut solver: S, info: S::Base, deadline: Duration) -> Self
     where
-        S: Solver + Harvest<Base = NlheInfo>,
+        S: Solver + Harvest,
+        EdgeOf<S::Base>: OnGrid,
     {
-        let (iterations, elapsed) = solver.spend(deadline);
+        let spent = solver.spend(deadline);
         let harvest = solver.harvest(info);
-        let policy = harvest
-            .refined()
-            .iter()
-            .filter(|(e, _)| e.is_choice())
-            .map(|(e, p)| (Edge::from(*e), *p))
-            .collect();
-        let visits = harvest
-            .visits()
-            .iter()
-            .filter(|(e, _)| e.is_choice())
-            .map(|(e, v)| (Edge::from(*e), *v))
-            .collect();
         Self {
-            iterations,
-            elapsed,
+            iterations: spent.iterations(),
+            elapsed: spent.elapsed(),
             regret: harvest.regret(),
-            policy,
-            visits,
+            policy: Self::on_grid(&harvest, Reaped::policy),
+            visits: Self::on_grid(&harvest, Reaped::visits),
+            values: Self::on_grid(&harvest, Reaped::value),
         }
     }
 
-    /// Run pipeline for a nested (off-tree) solve. Same shape as [`Self::run`],
-    /// but the solver harvests over the `Nest*` wrapper types: the base is
-    /// `info.augmented()` — hero's node is a *descendant of the
-    /// off-tree edge* — and the harvested `NestEdge`s are projected back to
-    /// canonical `Edge`s (`OffTree` never appears among hero's own responses).
-    pub fn run_nested<S>(mut solver: S, info: NlheInfo, deadline: Duration) -> Self
+    fn on_grid<E, V>(harvest: &Harvested<E>, read: impl Fn(&Reaped<E>) -> V) -> BTreeMap<Edge, V>
     where
-        S: Solver + Harvest<Base = NestInfo<NlheInfo, Action>>,
+        E: OnGrid + Copy,
     {
-        let (iterations, elapsed) = solver.spend(deadline);
-        let harvest = solver.harvest(info.augmented());
-        let policy = harvest
-            .refined()
+        harvest
             .iter()
-            .filter_map(|(e, p)| e.game().map(|g| (Edge::from(g), *p)))
-            .filter(|(e, _)| e.is_choice())
-            .collect();
-        let visits = harvest
-            .visits()
-            .iter()
-            .filter_map(|(e, v)| e.game().map(|g| (Edge::from(g), *v)))
-            .filter(|(e, _)| e.is_choice())
-            .collect();
-        Self {
-            iterations,
-            elapsed,
-            regret: harvest.regret(),
-            policy,
-            visits,
-        }
+            .filter_map(|reaped| reaped.edge().on_grid().map(|edge| (edge, read(reaped))))
+            .collect()
     }
 
     pub fn iterations(&self) -> usize {
@@ -110,8 +76,13 @@ impl Solved {
         &self.policy
     }
 
-    pub fn visits(&self) -> &BTreeMap<Edge, u32> {
+    pub fn visits(&self) -> &BTreeMap<Edge, u64> {
         &self.visits
+    }
+
+    /// Each edge's mean value over the solve, on a scale shared only within this info set.
+    pub fn values(&self) -> &BTreeMap<Edge, Utility> {
+        &self.values
     }
 
     /// Emit the postflop solver-cell metrics + tracing. Called once per
@@ -137,73 +108,25 @@ impl Solved {
         );
     }
 
-    /// Visits-blend `self.refined` against a `blueprint` prior, emit the
-    /// extraction-side telemetry, and return the final policy. Wrapping
-    /// the whole pipeline here keeps `Brain::distrib` a thin orchestrator.
-    pub fn extract(
+    /// The solve's policy, played as it stands, with telemetry on how far it moved off the
+    /// `blueprint`.
+    pub fn play(
         &self,
-        policy: &BTreeMap<Edge, Probability>,
-        tag: Tag,
-        street: Street,
-    ) -> BTreeMap<Edge, Probability> {
-        let total = self.visits().values().map(|&v| u64::from(v)).sum::<u64>();
-        tracing::info_span!("subgame.extract", variant = tag.label(), total_visits = total).in_scope(|| {
-            let blend = self.blend(policy);
-            Self::emit_verify(tag, policy, &blend);
-            Self::emit_extraction_stats(tag, street, policy, &blend, total);
-            blend
-        })
-    }
-
-    /// Nested-solve extraction (Modicum): adopt the re-solved policy directly.
-    ///
-    /// Unlike [`Self::extract`], this does **not** visits-blend against the `prior`.
-    pub fn adopt_refined(
-        &self,
-        prior: &BTreeMap<Edge, Probability>,
+        blueprint: &BTreeMap<Edge, Probability>,
         tag: Tag,
         street: Street,
     ) -> BTreeMap<Edge, Probability> {
         let total = self.policy().values().sum::<Probability>().max(pokerkit::EPSILON);
-        let refined = self
+        let played = self
             .policy()
             .iter()
             .map(|(e, p)| (*e, p / total))
             .collect::<BTreeMap<Edge, Probability>>();
         tracing::info_span!("subgame.extract", variant = tag.label()).in_scope(|| {
-            Self::emit_verify(tag, prior, &refined);
-            Self::emit_extraction_stats(
-                tag,
-                street,
-                prior,
-                &refined,
-                self.visits().values().map(|&v| u64::from(v)).sum(),
-            );
+            Self::emit_verify(tag, blueprint, &played);
+            Self::emit_extraction_stats(tag, street, blueprint, &played);
         });
-        refined
-    }
-
-    /// Per-edge visits-weighted convex mix of `self.refined` and `blueprint`: `w(a) = v(a) /
-    /// (v(a) + threshold)`, `π(a) = w·refined + (1-w)·blueprint`, then renormalised.
-    fn blend(&self, policy: &BTreeMap<Edge, Probability>) -> BTreeMap<Edge, Probability> {
-        let threshold = SubgameHyperParams::get().visit_threshold() as Probability;
-        let edges = policy
-            .keys()
-            .chain(self.policy().keys())
-            .copied()
-            .collect::<BTreeSet<_>>();
-        let raw = edges
-            .into_iter()
-            .map(|e| {
-                let v = self.visits().get(&e).copied().unwrap_or(0) as Probability;
-                let w = v / (v + threshold);
-                let sg = self.policy().get(&e).copied().unwrap_or(0.0);
-                let bp = policy.get(&e).copied().unwrap_or(0.0);
-                (e, w * sg + (1.0 - w) * bp)
-            })
-            .collect::<Vec<_>>();
-        let total = raw.iter().map(|(_, p)| p).sum::<Probability>().max(pokerkit::EPSILON);
-        raw.into_iter().map(|(e, p)| (e, p / total)).collect()
+        played
     }
 
     /// Diagnostic: log blueprint and subgame-refined policy side-by-side
@@ -231,7 +154,6 @@ impl Solved {
         street: Street,
         blueprint: &BTreeMap<Edge, Probability>,
         refined: &BTreeMap<Edge, Probability>,
-        _total_visits: u64,
     ) {
         let labels = Solved::with_street(tag, street);
         let metrics = vitals::metrics::Handles::get();

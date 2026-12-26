@@ -2,7 +2,7 @@
 name         = "deuce"
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Card representation, hand evaluation, and strategic abstraction primitives"
 license      = "MIT"
@@ -24,7 +24,6 @@ pokerkit       = { workspace = true }
 tokio-postgres = { version = "0.7", optional = true }
 rand           = { workspace = true }
 serde          = { version = "1.0", features = ["derive"] }
-thiserror      = { workspace = true }
 
 [lints]
 workspace = true

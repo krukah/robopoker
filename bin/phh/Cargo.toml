@@ -1,9 +1,8 @@
 [package]
 name         = "phh-cli"
-publish      = false
 version      = "0.1.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Evaluate the blueprint against published poker hand histories"
 license      = "MIT"

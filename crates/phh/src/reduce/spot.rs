@@ -76,11 +76,11 @@ impl Spot {
     /// The abstract edge the hero's action maps to.
     ///
     /// This is the quantity a blueprint distribution is comparable against: the blueprint
-    /// speaks in edges and the log speaks in chips. Deterministic nearest-anchor snapping, so
-    /// the same played action always scores against the same edge — randomized translation
-    /// would add noise to the comparison without making it fairer.
+    /// speaks in edges and the log speaks in chips.
     pub fn edge(&self) -> Edge {
-        self.witness().head().edgify(self.played(), self.witness().aggression())
+        self.witness()
+            .head()
+            .approximate(self.played(), self.witness().aggression())
     }
 }
 
@@ -190,8 +190,7 @@ impl Spot {
                 .get(seat)
                 .copied()
                 .flatten()
-                .map(|hole| Vec::<Card>::from(Hand::from(hole)))
-                .unwrap_or_default()
+                .map_or_default(|hole| Vec::<Card>::from(Hand::from(hole)))
                 .into_iter()
                 .chain(board.iter().copied().take(street.n_board()))
                 .collect::<Vec<Card>>(),

@@ -7,15 +7,15 @@ use crate::depth::FrontierHyperParams;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SubgameHyperParams {
     timeout_ms: u64,
-    visit_threshold: u32,
+    batch: usize,
     frontier: FrontierHyperParams,
 }
 
 impl SubgameHyperParams {
-    pub fn new(timeout_ms: u64, visit_threshold: u32, frontier: FrontierHyperParams) -> Self {
+    pub fn new(timeout_ms: u64, batch: usize, frontier: FrontierHyperParams) -> Self {
         Self {
             timeout_ms,
-            visit_threshold,
+            batch: batch.max(1),
             frontier,
         }
     }
@@ -25,9 +25,9 @@ impl SubgameHyperParams {
         self.timeout_ms
     }
 
-    /// Per-edge visit count at which subgame's policy gets 50% weight.
-    pub fn visit_threshold(&self) -> u32 {
-        self.visit_threshold
+    /// Trees grown in parallel against one strategy, then folded in together.
+    pub fn batch(&self) -> usize {
+        self.batch
     }
 
     /// Depth-limited frontier evaluation parameters.
@@ -41,12 +41,10 @@ impl Default for SubgameHyperParams {
         Self {
             // Time budget (ms) for real-time subgame solving per decision.
             timeout_ms: 5000,
-            // Visit-count threshold at which subgame's policy gets 50% weight in the refined
-            // extraction. Per-action weight: `w(a) = visits(a) / (visits(a) + V)`.
-            visit_threshold: 1 << 18,
+            batch: 1 << 5,
             frontier: FrontierHyperParams::default(),
         }
     }
 }
 
-pokerkit::hyperparams!(SubgameHyperParams);
+mccfr::hyperparams!(SubgameHyperParams);

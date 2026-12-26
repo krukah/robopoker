@@ -1,4 +1,6 @@
 use super::*;
+use pokerkit::Probability;
+use pokerkit::Utility;
 
 /// Categorical cycle for games outside the poker vocabulary.
 pub const VARS: [&str; 4] = [
@@ -77,6 +79,14 @@ impl Palette for Css {
         "var(--range-color)".into()
     }
 
+    fn regret(&self, gain: Utility) -> String {
+        format!(
+            "color-mix(in oklab, var(--action-fold), {} {:.0}%)",
+            if gain >= 0.0 { "var(--action-raise)" } else { "var(--action-call)" },
+            100.0 * (FLOOR + (1.0 - FLOOR) * f64::from(gain.abs().min(1.0)))
+        )
+    }
+
     fn action(&self, deed: Deed) -> String {
         match deed {
             Deed::Draw => "var(--felt)".into(),
@@ -84,9 +94,19 @@ impl Palette for Css {
             Deed::Check => "var(--action-check)".into(),
             Deed::Call => "var(--action-call)".into(),
             Deed::Open => "var(--action-raise)".into(),
-            Deed::Raise(ratio) => Paint::grade(ratio),
+            Deed::Raise(ratio) => Css::grade(ratio),
             Deed::Shove => "var(--action-allin)".into(),
             Deed::Nth(i) => VARS[i % VARS.len()].into(),
         }
+    }
+}
+
+impl Css {
+    /// [`Paint::grade`]'s gradient, mixed by the browser between the theme's raise and all-in inks.
+    fn grade(ratio: Probability) -> String {
+        format!(
+            "color-mix(in oklab, var(--action-raise), var(--action-allin) {:.0}%)",
+            100.0 * (f64::from(ratio).clamp(RANGE.0, RANGE.1) - RANGE.0) / (RANGE.1 - RANGE.0)
+        )
     }
 }

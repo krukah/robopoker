@@ -14,12 +14,13 @@ fn permute() {
     assert_eq!(random.isomorphism(), random.permute().isomorphism());
 }
 
-/// The same hand, on suits the caller still has.
+/// The same hand, on suits the caller still has: here, those of one relabelling and no others.
 #[test]
 fn permute_within_the_deck() {
-    let arr = Arrangement::random();
-    let deck = arr.deck();
-    let seated = Arrangement::random().permute_within(deck).expect("a free relabelling");
+    let random = Arrangement::random();
+    let deck = Deck::from(Hand::from(random.permute()));
+    let seated = random.permute_within(deck).expect("a free relabelling");
+    assert_eq!(random.isomorphism(), seated.isomorphism());
     assert!(seated.iter().all(|card| deck.contains(&card)), "dealt a card the deck did not have");
 }
 

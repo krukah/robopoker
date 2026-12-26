@@ -1,7 +1,6 @@
 use super::*;
 use deuce::*;
 use kicker::*;
-use mccfr::ToFloat;
 use nlhe::*;
 use parlor::records::{Hand as HandRecord, Participant, Play};
 use pokerkit::*;
@@ -43,7 +42,7 @@ impl Aivat {
     /// Compute AIVAT delta from a batch of results and a precomputed summary.
     pub fn summarize(summary: &Summary, results: &[AivatResult]) -> AivatDelta {
         let series = results.iter().map(AivatResult::adjusted).collect::<Vec<Utility>>();
-        let n = series.len().to_f32();
+        let n = series.len() as f32;
         let won = series.iter().sum::<Utility>();
         let mean = Numeric::ratio(won, n);
         let variance = Numeric::ratio(series.iter().map(|&x| (x - mean) * (x - mean)).sum(), n);
@@ -73,12 +72,12 @@ impl Aivat {
             .iter()
             .find(|p| p.seat() == seat)
             .map(parlor::Participant::hole)
-            .ok_or(ArenaError::SeatMissing(seat))?;
+            .ok_or(ArenaError::Seat(seat))?;
         let villain_hole = parts
             .iter()
             .find(|p| p.seat() == villain_seat)
             .map(parlor::Participant::hole)
-            .ok_or(ArenaError::SeatMissing(villain_seat))?;
+            .ok_or(ArenaError::Seat(villain_seat))?;
         let hero = Turn::Choice(seat);
         let villain = Turn::Choice(villain_seat);
         let hero_arr = Replay::plays_arrangement(hero_hole, hand.board(), plays);
@@ -116,18 +115,14 @@ impl Aivat {
             // Hero action-node correction
             if walker.game().turn() == hero
                 && play.action().is_choice()
-                && let Some(delta) = self
-                    .action_node_correction(&hero_recall, walker.game(), play.action())
-                    .await?
+                && let Some(delta) = self.action_node_correction(&hero_recall, play.action()).await?
             {
                 hero_total += delta;
             }
             // Villain action-node correction (negated for hero's perspective)
             if walker.game().turn() == villain
                 && play.action().is_choice()
-                && let Some(delta) = self
-                    .action_node_correction(&villain_recall, walker.game(), play.action())
-                    .await?
+                && let Some(delta) = self.action_node_correction(&villain_recall, play.action()).await?
             {
                 villain_total -= delta;
             }
@@ -143,6 +138,7 @@ impl Aivat {
     /// Enumerates all possible deals, maps each to an abstraction bucket via
     /// isomorphism, then computes `E[baseline]` - `observed_baseline` in one query.
     /// Skipped for preflop→flop (C(48,3) = 17,296 deals is too large).
+    /// `holes` is both players' pockets, which no deal can produce.
     async fn chance_node_correction(
         &self,
         hero_recall: &Witness,
@@ -173,10 +169,9 @@ impl Aivat {
             .map(Isomorphism::from)
             .collect::<Vec<Isomorphism>>();
         let observed_iso = Isomorphism::from(Observation::from((pocket, deuce::Hand::add(board, observed))));
-        let info = NlheInfo::from((recall, Abstraction::default()));
         let Some((avg, obs)) = self
             .0
-            .eval_chance_correction(&isos, info.subgame(), info.choices(), observed_iso)
+            .eval_chance_correction(&isos, Past::recalled(recall), recall.choices(), observed_iso)
             .await?
         else {
             return Ok(None);
@@ -186,20 +181,14 @@ impl Aivat {
     }
 
     /// Look up blueprint strategy at a decision point and compute the action correction.
-    async fn action_node_correction(
-        &self,
-        recall: &Witness,
-        game: &Game,
-        observed: Action,
-    ) -> Result<Option<Utility>, ArenaError> {
+    async fn action_node_correction(&self, recall: &Witness, observed: Action) -> Result<Option<Utility>, ArenaError> {
         let iso = Isomorphism::from(recall.seen());
         let Some(abs) = self.0.eval_abstraction(iso).await? else {
             return Ok(None);
         };
-        let info = NlheInfo::from((recall, abs));
         let rows = self
             .0
-            .eval_policy(info.subgame(), info.bucket(), info.choices(), info.field())
+            .eval_policy(Past::recalled(recall), NlheSecret::from(abs), recall.choices(), recall.head().field())
             .await?;
         if rows.is_empty() {
             return Ok(None);
@@ -211,7 +200,7 @@ impl Aivat {
         if policy.iter().map(|(w, _)| w).sum::<Probability>() <= 0.0 {
             return Ok(None);
         }
-        let edge = NlheEdge::from(game.edgify(observed, recall.aggression()));
+        let edge = NlheEdge::from(recall.head().approximate(observed, recall.aggression()));
         let idx = rows.iter().position(|(e, _, _)| NlheEdge::from(*e) == edge);
         Ok(Some(Correction::action_correction(&policy, idx)))
     }

@@ -1,3 +1,4 @@
+mod audit;
 mod encoder;
 mod info;
 mod solver;

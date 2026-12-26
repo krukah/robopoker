@@ -18,18 +18,21 @@ pub trait RegretNet: CfrSpec {
         let ref regrets = self.est_regret(info);
         let best = regrets
             .iter()
-            .map(|&(_, r)| r)
+            .map(|Scored(_, r)| *r)
             .fold(Utility::NEG_INFINITY, Utility::max);
-        let ties = regrets.iter().filter(|&&(_, r)| r == best).count().to_f32();
-        let total = regrets.iter().map(|&(_, r)| r.max(0.)).sum::<Utility>();
+        let ties = regrets.iter().filter(|Scored(_, r)| *r == best).count() as Probability;
+        let total = regrets.iter().map(|Scored(_, r)| r.max(0.)).sum::<Utility>();
         regrets
             .iter()
-            .map(|&(e, r)| {
-                if total > 0. {
-                    (e, r.max(0.) / total)
-                } else {
-                    (e, Probability::from(r == best) / ties)
-                }
+            .map(|Scored(e, r)| {
+                Scored(
+                    *e,
+                    if total > 0. {
+                        r.max(0.) / total
+                    } else {
+                        Probability::from(*r == best) / ties
+                    },
+                )
             })
             .collect()
     }

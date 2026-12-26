@@ -28,5 +28,5 @@ pub type PublicOf<X> = <InfoOf<X> as CfrInfo>::X;
 
 pub type SecretOf<X> = <InfoOf<X> as CfrInfo>::Y;
 
-/// Per-edge accumulators for one infoset of `X`.
-pub type EncounterTable<X> = crate::FxHashMap<EdgeOf<X>, crate::Encounter>;
+/// An edge on the menu of a public state, which names its game directly and so has no [`EdgeOf`].
+pub type MenuOf<X> = <<X as CfrPublic>::G as CfrGame>::E;

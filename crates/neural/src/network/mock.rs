@@ -1,7 +1,7 @@
 use crate::*;
 use mccfr::*;
+use pokerkit::*;
 
-/// Per-walker advantage tables, keyed by infoset.
 type Advantages<F> = FxHashMap<TurnOf<F>, FxHashMap<F, Over<EdgeOf<F>, Regret>>>;
 
 /// Both Deep CFR networks as tables. Each fit is the exact minimizer of the paper's `t`-weighted
@@ -32,7 +32,7 @@ where
             .values()
             .find_map(|table| table.get(info))
             .cloned()
-            .unwrap_or_else(|| info.menu().map(|e| (e, 0.)).collect())
+            .unwrap_or_else(|| info.menu().map(|e| Scored(e, 0.)).collect())
     }
 
     fn see_regret(&mut self, walker: TurnOf<F>, sample: Sample<F, Regret>) {
@@ -40,11 +40,7 @@ where
     }
 
     fn fit_regret(&mut self, walker: TurnOf<F>) {
-        let table = self
-            .memories()
-            .advantages(&walker)
-            .map(Reservoir::regress)
-            .unwrap_or_default();
+        let table = self.memories().advantages(&walker).map_or_default(Reservoir::regress);
         self.advantages_mut().insert(walker, table);
     }
 }
@@ -55,8 +51,8 @@ where
 {
     fn est_strategy(&self, info: &F) -> Over<EdgeOf<F>, Policy> {
         self.strategies().get(info).cloned().unwrap_or_else(|| {
-            let n = info.public().count().to_f32();
-            info.menu().map(|e| (e, 1. / n)).collect()
+            let n = info.public().count() as Probability;
+            info.menu().map(|e| Scored(e, 1. / n)).collect()
         })
     }
 

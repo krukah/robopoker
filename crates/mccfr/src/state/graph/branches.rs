@@ -63,11 +63,11 @@ where
             .map(move |edge| Leaf::new(edge, game.apply(edge), parent))
     }
 
-    /// Keeps only the `index`th edge.
+    /// Keeps only `edge`.
     #[must_use]
-    pub fn only(self, index: usize) -> Self {
+    pub fn only(self, edge: G::E) -> Self {
         Self {
-            edges: smallvec::smallvec![self.edges()[index]],
+            edges: smallvec::smallvec![edge],
             ..self
         }
     }

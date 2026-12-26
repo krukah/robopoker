@@ -1,7 +1,7 @@
 use crate::*;
 
 /// Three-variant turn; the walk turns terminal at depth 3, and depth 2
-/// is a chance node so `current_street` has a boundary to find.
+/// is a chance node so the walk has a street boundary to cross.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum T {
     Choice,

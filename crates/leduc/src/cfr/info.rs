@@ -37,36 +37,14 @@ impl LeducPublic {
 impl LeducPublic {
     /// Current-phase edge history. Inherent rather than a `CfrPublic`
     /// member: the generic key needs identity and a menu, not a transcript.
-    pub fn subgame(&self) -> Vec<LeducEdge> {
-        let mut h = Vec::new();
-        match self.r1() {
-            Spot::Open => {}
-            Spot::Checked => h.push(LeducEdge::Check),
-            Spot::Raised => h.push(LeducEdge::Raise),
-            Spot::CheckRaised => {
-                h.push(LeducEdge::Check);
-                h.push(LeducEdge::Raise);
-            }
-        }
-        if self.board().is_some() || self.r2().is_some() {
-            match self.r1() {
-                Spot::Checked => h.push(LeducEdge::Check),
-                Spot::Raised | Spot::CheckRaised => h.push(LeducEdge::Call),
-                Spot::Open => {}
-            }
-        }
-        if let Some(r2) = self.r2() {
-            match r2 {
-                Spot::Open => {}
-                Spot::Checked => h.push(LeducEdge::Check),
-                Spot::Raised => h.push(LeducEdge::Raise),
-                Spot::CheckRaised => {
-                    h.push(LeducEdge::Check);
-                    h.push(LeducEdge::Raise);
-                }
-            }
-        }
-        h
+    pub fn subgame(&self) -> impl Iterator<Item = LeducEdge> {
+        let closed = self.board().is_some() || self.r2().is_some();
+        self.r1()
+            .history()
+            .iter()
+            .copied()
+            .chain(self.r1().closer().filter(|_| closed))
+            .chain(self.r2().into_iter().flat_map(|spot| spot.history().iter().copied()))
     }
 }
 
@@ -74,15 +52,7 @@ impl CfrPublic for LeducPublic {
     type G = LeducGame;
 
     fn menu(&self) -> impl Iterator<Item = LeducEdge> + use<> {
-        match self.r2().unwrap_or(self.r1()) {
-            Spot::Open | Spot::Checked => vec![LeducEdge::Check, LeducEdge::Raise],
-            Spot::Raised | Spot::CheckRaised => vec![LeducEdge::Fold, LeducEdge::Call],
-        }
-        .into_iter()
-    }
-
-    fn count(&self) -> usize {
-        2
+        self.r2().unwrap_or(self.r1()).menu().iter().copied()
     }
 }
 

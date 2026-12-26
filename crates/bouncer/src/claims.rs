@@ -12,7 +12,7 @@ pub struct Claims {
 
 impl Claims {
     pub fn new(user: ID<Member>, session: ID<Session>, username: String) -> Self {
-        let now = Claims::now();
+        let now = Self::now();
         Self {
             sub: user.inner(),
             sid: session.inner(),
@@ -23,10 +23,9 @@ impl Claims {
     }
 
     pub fn expired(&self) -> bool {
-        self.exp() < Claims::now()
+        self.exp() < Self::now()
     }
 
-    /// Seconds since the unix epoch.
     fn now() -> i64 {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

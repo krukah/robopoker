@@ -7,7 +7,7 @@
 //! at engine chip scale. Chip amounts round, so only whose-turn-it-is, action legality, and
 //! street boundaries are asserted.
 
-use crate::cli_error::CliError;
+use crate::CliError;
 use crate::render::Table;
 use phh::Record;
 use std::io::Write;
@@ -72,7 +72,15 @@ impl Conform {
         }
         let n = records.len();
         let mut out = std::io::stdout().lock();
-        Conform::summary(&mut out, n, settled, ordered, walked)?;
+        Conform::checks(
+            &mut out,
+            n,
+            [
+                ("settlement", settled),
+                ("turn order", ordered),
+                ("engine structure", walked),
+            ],
+        )?;
         writeln!(
             out,
             "\n{} decision nodes walked through GameN<6>; {} raises rounded to engine chip scale ({}).",
@@ -90,9 +98,36 @@ impl Conform {
         for line in &structural {
             writeln!(out, "  structure: {line}")?;
         }
+        Conform::census(&mut out, n, &census, &dead)?;
+        match (settled, ordered) {
+            (s, o) if s == n && o == n => Ok(()),
+            _ => Err(CliError::Conformance {
+                settlement: n - settled,
+                order: n - ordered,
+            }),
+        }
+    }
+
+    /// How many of `n` hands pass each check.
+    fn checks(out: &mut impl Write, n: usize, checks: [(&str, usize); 3]) -> std::io::Result<()> {
+        writeln!(out, "## Conformance\n")?;
+        let mut table = Table::new(&["check", "pass", "of", "rate"], &[24, 8, 8, 8]);
+        for (check, pass) in checks {
+            table.push(vec![check.into(), Table::commas(pass), Table::commas(n), Table::pct(pass, n)]);
+        }
+        write!(out, "{table}")
+    }
+
+    /// Which shapes the corpus holds, and the dead money in the pots that reduce.
+    fn census(
+        out: &mut impl Write,
+        n: usize,
+        census: &std::collections::BTreeMap<&str, usize>,
+        dead: &std::collections::BTreeMap<i32, usize>,
+    ) -> std::io::Result<()> {
         writeln!(out, "\n## Census — how much of this corpus our heads-up tree can reach\n")?;
         let mut table = Table::new(&["shape", "hands", "share"], &[16, 8, 8]);
-        for (label, count) in &census {
+        for (label, count) in census {
             table.push(vec![(*label).to_string(), Table::commas(*count), Table::pct(*count, n)]);
         }
         write!(out, "{table}")?;
@@ -103,38 +138,6 @@ impl Conform {
             table.push(vec![chips.to_string(), Table::commas(*count), Table::pct(*count, reducible)]);
         }
         write!(out, "{table}")?;
-        writeln!(out, "\n(rows under 1% of reducible pots elided; these are folded blinds and folded raises)")?;
-        match (settled, ordered) {
-            (s, o) if s == n && o == n => Ok(()),
-            _ => Err(CliError::Conformance {
-                settlement: n - settled,
-                order: n - ordered,
-            }),
-        }
-    }
-
-    /// The pass-rate table for the three checks.
-    fn summary(out: &mut impl Write, n: usize, settled: usize, ordered: usize, walked: usize) -> std::io::Result<()> {
-        writeln!(out, "## Conformance\n")?;
-        let mut table = Table::new(&["check", "pass", "of", "rate"], &[24, 8, 8, 8]);
-        table.push(vec![
-            "settlement".into(),
-            Table::commas(settled),
-            Table::commas(n),
-            Table::pct(settled, n),
-        ]);
-        table.push(vec![
-            "turn order".into(),
-            Table::commas(ordered),
-            Table::commas(n),
-            Table::pct(ordered, n),
-        ]);
-        table.push(vec![
-            "engine structure".into(),
-            Table::commas(walked),
-            Table::commas(n),
-            Table::pct(walked, n),
-        ]);
-        write!(out, "{table}")
+        writeln!(out, "\n(rows under 1% of reducible pots elided; these are folded blinds and folded raises)")
     }
 }

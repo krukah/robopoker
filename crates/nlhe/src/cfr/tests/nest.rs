@@ -1,8 +1,10 @@
-use super::super::nest::*;
+use super::super::*;
 use mccfr::*;
 use subgame::*;
 
-impl Nest<'static, mccfr::LinearRegret, mccfr::LinearWeight, mccfr::PluribusSampling> {
+struct Nested;
+
+impl Nested {
     fn drivable<T>()
     where
         T: Solver + Harvest,
@@ -13,12 +15,7 @@ impl Nest<'static, mccfr::LinearRegret, mccfr::LinearWeight, mccfr::PluribusSamp
 /// Compile-time proof the nested solver satisfies `Solver + Harvest`.
 #[test]
 fn nested_solver_is_drivable() {
-    Nest::drivable::<
-        SubGameSolver<
-            'static,
-            { pokerkit::N_WORLDS },
-            { pokerkit::FRONTIER_LEAVES },
-            Nest<'static, mccfr::LinearRegret, mccfr::LinearWeight, mccfr::PluribusSampling>,
-        >,
+    Nested::drivable::<
+        SubGameSolver<'static, { pokerkit::N_WORLDS }, { pokerkit::FRONTIER_LEAVES }, NestOf<'static, Flagship>>,
     >();
 }

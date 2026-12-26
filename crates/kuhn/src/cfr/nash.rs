@@ -33,7 +33,7 @@ impl KuhnNash {
     {
         Self::targets()
             .into_iter()
-            .filter(|(.., target, _)| (*target - 1.).abs() < Probability::EPSILON)
+            .filter(|(.., target, _)| *target >= 1.)
             .map(|(rank, node, edge, ..)| (rank, node, edge, policy(&Info::kuhn_info(true, rank, node), &edge)))
             .filter(|(.., p)| 1. - p >= tolerance)
             .map(|(rank, node, edge, p)| format!("{rank:?}|{node:?} {edge:?}: {p:.3} not within {tolerance:.3} of 1"))

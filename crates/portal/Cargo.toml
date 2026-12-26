@@ -3,7 +3,7 @@ name         = "portal"
 publish      = false
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Unified backend combining analysis API and game hosting"
 license      = "MIT"
@@ -48,7 +48,6 @@ tracing        = { workspace = true }
 thiserror      = { workspace = true }
 rand           = { workspace = true }
 clap           = { version = "4", features = ["derive"] }
-const_format   = "0.2"
 
 [lints]
 workspace = true

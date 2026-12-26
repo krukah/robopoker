@@ -1,18 +1,21 @@
 //! [`Nest<B>`] — Modicum-style off-tree action nesting at play time.
 //!
-//! Wraps an inner [`Brain`] (canonically `World<Depth<Blueprint>>`). When the opponent has made
+//! Wraps an inner [`Brain`] (canonically `Search<Blueprint>`). When the opponent has made
 //! an off-tree raise this street, `Nest` re-solves the augmented subgame
 //! (`flagship.adapt_nested`) instead of snapping; otherwise it delegates to the inner brain.
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use deuce::Hole;
 use deuce::Street;
 use kicker::*;
-use mccfr::Profile;
 use nlhe::*;
 use pokerkit::Probability;
 use pokerkit::Translated;
+use subgame::ByBucket;
+use subgame::Grain;
 use subgame::SubgameHyperParams;
+use subgame::Wrap;
 
 use super::Brain;
 use super::Mount;
@@ -26,11 +29,12 @@ where
     inner: B,
 }
 
-impl<B> Mount for Nest<B>
+impl<B, H> Mount<H> for Nest<B>
 where
-    B: Brain + Mount,
+    B: Brain + Mount<H>,
+    H: Hindsight,
 {
-    fn mount(tag: Tag, model: &'static Flagship) -> Self {
+    fn mount(tag: Tag, model: &'static Flagship<H>) -> Self {
         Self {
             inner: B::mount(tag, model),
         }
@@ -41,14 +45,8 @@ impl<B> Nest<B>
 where
     B: Brain,
 {
-    fn inner(&self) -> &B {
+    pub fn inner(&self) -> &B {
         &self.inner
-    }
-
-    /// Whether a translated step stayed on the abstraction grid. A line is
-    /// on-tree iff every step is `Snap`; any `Free` is an off-tree action.
-    fn is_snap(step: &Translated<Edge, Action>) -> bool {
-        matches!(step, Translated::Snap(_))
     }
 
     /// Index one-past the last `Draw` — the start of the current street in a
@@ -72,22 +70,6 @@ where
         })
     }
 
-    /// Hero's current info-set, built off-tree-safely: current-street canonical
-    /// choice edges only (off-tree `Free` edges dropped, matching how
-    /// `NestEncoder` keys hero's augmented-branch node), plus the live hand
-    /// bucket and legal actions from `recall.head()`.
-    fn safe_info(model: &Flagship, recall: &Witness, typed: &[Translated<Edge, Action>]) -> NlheInfo {
-        let subgame = typed[Self::street_start(typed)..]
-            .iter()
-            .filter_map(|s| match s {
-                Translated::Snap(e) if e.is_choice() => Some(*e),
-                _ => None,
-            })
-            .collect::<Subgame>();
-        let choices = recall.head().choices(subgame.aggression());
-        NlheInfo::from((subgame, model.encoder().abstraction(&recall.seen()), choices, recall.head().field()))
-    }
-
     /// Roll the recall back by `count` actions (removing the off-tree raise and
     /// everything after it) to reach the nesting entry — the node where the
     /// opponent is about to make the off-tree raise.
@@ -95,15 +77,26 @@ where
         (0..count).fold(recall.clone(), |r, _| r.undo())
     }
 
-    /// Off-tree-safe blueprint policy at `info` (never touches `history()`).
-    fn blueprint(model: &Flagship, info: &NlheInfo) -> BTreeMap<Edge, Probability> {
-        model
-            .profile()
-            .averaged_strategy(info)
-            .into_iter()
-            .filter(|(e, _)| e.is_choice())
-            .map(|(e, p)| (Edge::from(e), p))
-            .collect()
+    /// The nested solve at grain `G`, if the opponent has bet off-tree this street.
+    pub fn resolve<G>(&self, recall: &Witness, deadline: Duration) -> Option<Solved>
+    where
+        G: Grain,
+    {
+        let model = self.model();
+        let typed = recall.typed_history::<pokerkit::Exact>();
+        let game = recall.head();
+        Self::current_offtree(&typed)
+            .filter(|_| game.street() != Street::Pref && matches!(game.turn(), Turn::Choice(_)))
+            .map(|(index, action)| {
+                let ref entry = Self::rollback(recall, typed.len() - index);
+                let nest = model.nest(entry, action);
+                let exact = model.nested::<G>(&nest, entry);
+                Solved::run(
+                    model.adapt_nested(&exact, entry),
+                    exact.lift(model.rooted(recall).augmented(), Hole::from(recall.seen())),
+                    deadline,
+                )
+            })
     }
 }
 
@@ -111,35 +104,21 @@ impl<B> Brain for Nest<B>
 where
     B: Brain,
 {
+    type H = B::H;
+
     fn tag(&self) -> Tag {
         self.inner().tag()
     }
 
-    fn model(&self) -> &'static Flagship {
+    fn model(&self) -> &'static Flagship<B::H> {
         self.inner().model()
     }
 
     fn distrib(&self, recall: &Witness) -> BTreeMap<Edge, Probability> {
-        let typed = recall.typed_history();
-        if typed.iter().all(Self::is_snap) {
-            return self.inner().distrib(recall);
-        }
-        let model = self.model();
-        let ref info = Self::safe_info(model, recall, &typed);
-        let game = recall.head();
-        // Nest only the hand's first off-tree action, at a postflop hero node.
-        match Self::current_offtree(&typed) {
-            Some((idx, action))
-                if game.street() != Street::Pref
-                    && matches!(game.turn(), Turn::Choice(_))
-                    && typed[..idx].iter().all(Self::is_snap) =>
-            {
-                let entry = Self::rollback(recall, typed.len() - idx);
-                let deadline = Duration::from_millis(SubgameHyperParams::get().timeout_ms());
-                let solved = Solved::run_nested(model.adapt_nested(&entry, action), *info, deadline);
-                solved.adopt_refined(&Self::blueprint(model, info), self.tag(), game.street())
-            }
-            _ => Self::blueprint(model, info),
-        }
+        self.resolve::<ByBucket>(recall, Duration::from_millis(SubgameHyperParams::get().timeout_ms()))
+            .map_or_else(
+                || self.inner().distrib(recall),
+                |solved| solved.play(&self.policy(recall), self.tag(), recall.head().street()),
+            )
     }
 }

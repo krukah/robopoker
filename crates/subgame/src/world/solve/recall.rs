@@ -1,18 +1,9 @@
-//! Bundled game state and action history at the subgame entry.
-//!
-//! Carries an authoritative `Descent<T, E>` stream — turns recorded at construction by whoever
-//! actually walked the tree, not reconstructed later by re-applying edges. For games like NLHE,
-//! re-applying is unsafe: chip snapping and chance-card randomness produce a different
-//! trajectory than the original, and the divergence can silently change turn classes (e.g.
 use mccfr::*;
 
 /// The observed game state and action history at the subgame entry point.
 ///
-/// `game` is the head, not a seed, so the states cannot be re-derived from it. It is a
-/// [`Prefix`] paired with the position that prefix arrives at.
-///
-/// The descents give action-with-anchor-turn context to any consumer that wants a
-/// [`Descent`] stream.
+/// `game` is the head, not a seed, so the states cannot be re-derived from it. Nor does it help to
+/// replay the edges: chips would snap, cards deal afresh, and the turns could come out different.
 pub struct CfrRecall<G>
 where
     G: CfrGame,

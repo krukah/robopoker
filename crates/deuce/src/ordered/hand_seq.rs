@@ -12,6 +12,11 @@ pub struct HandSeq {
 }
 
 impl HandSeq {
+    /// The cards in dealt order.
+    pub fn iter(&self) -> CardSeq {
+        self.perm().arrange(*self.hand())
+    }
+
     /// Empty sequence (no cards).
     pub fn empty() -> Self {
         Self {
@@ -38,11 +43,6 @@ impl HandSeq {
     /// Cards in deal order as a zero-allocation iterator.
     pub fn cards(&self) -> CardSeq {
         self.perm().arrange(*self.hand())
-    }
-
-    /// Cards in deal order; what `&HandSeq` iterates.
-    pub fn iter(&self) -> CardSeq {
-        self.cards()
     }
 
     /// Appends cards in canonical (ascending) order.
@@ -86,7 +86,7 @@ impl IntoIterator for HandSeq {
     type IntoIter = CardSeq;
 
     fn into_iter(self) -> CardSeq {
-        self.perm().arrange(*self.hand())
+        self.iter()
     }
 }
 
@@ -95,7 +95,7 @@ impl IntoIterator for &HandSeq {
     type IntoIter = CardSeq;
 
     fn into_iter(self) -> CardSeq {
-        self.perm().arrange(*self.hand())
+        self.iter()
     }
 }
 

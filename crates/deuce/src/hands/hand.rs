@@ -23,7 +23,10 @@ impl Hand {
 
     /// Union of two disjoint hands. Panics if hands overlap. Distinct
     /// from `Add::add` (which is bitwise OR with no disjointness check).
-    #[expect(clippy::should_implement_trait, reason = "disjoint union, distinct from Add's unchecked bitwise OR")]
+    #[allow(
+        clippy::should_implement_trait,
+        reason = "a checked disjoint union, distinct from Add's unchecked OR"
+    )]
     pub fn add(lhs: Self, rhs: Self) -> Self {
         debug_assert_eq!((lhs.0 & rhs.0), 0);
         lhs + rhs
@@ -129,7 +132,7 @@ impl Hand {
 
 /// Yields cards lowest to highest index (2c → As), popping the lowest set bit
 /// until the hand is empty.
-#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[allow(clippy::copy_iterator, reason = "Hand is a u64 bitset; a copy is an independent set by design")]
 impl Iterator for Hand {
     type Item = Card;
 
@@ -199,7 +202,7 @@ impl From<Card> for Hand {
 /// str isomorphism
 /// this follows from `Vec<Card>` isomorphism
 impl TryFrom<&str> for Hand {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         Ok(Self::from(Card::parse(s)?))
@@ -253,4 +256,4 @@ impl<'de> serde::Deserialize<'de> for Hand {
 
 // SQL codec via the packed i64 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Hand as i64, |h: &Hand| u64::from(*h).cast_signed(), |v: i64| Hand::from(v.cast_unsigned()));
+pokerkit::codec!(Hand as i64, |h: &Hand| u64::from(*h).cast_signed(), |v| { Hand::from(v.cast_unsigned()) });

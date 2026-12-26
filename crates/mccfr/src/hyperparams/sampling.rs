@@ -1,4 +1,4 @@
-use pokerkit::*;
+use crate::units::*;
 
 /// Average-strategy sampling parameters.
 ///
@@ -49,4 +49,4 @@ impl Default for SamplingHyperParams {
     }
 }
 
-pokerkit::hyperparams!(SamplingHyperParams);
+crate::hyperparams!(SamplingHyperParams);

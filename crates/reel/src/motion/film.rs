@@ -1,5 +1,4 @@
 use super::*;
-use mccfr::ToFloat;
 use pokerkit::Utility;
 
 /// Time steps a phase occupies at most — equal length when probes suffice.
@@ -43,12 +42,6 @@ pub const SYM: (f64, f64) = (10.0, 8.5);
 
 /// Actor-tag and phase-label text sizes.
 pub const TAG: (f64, f64) = (10.0, 9.0);
-
-/// Bold weight for tile glyphs and token ranks.
-pub const BOLD: u32 = 700;
-
-/// Semibold weight for actor tags.
-pub const SEMI: u32 = 600;
 
 /// Regret-to-stroke-width line: base width plus swell per unit magnitude.
 pub const WIDTH: (f64, f64) = (1.2, 2.4);
@@ -330,11 +323,11 @@ where
                     let across = match token.runes().len() {
                         1 => 0.5,
                         2 => [RUNE.1, RUNE.2][r],
-                        n => (r.to_f64() + 0.5) / n.to_f64(),
+                        n => (r as f64 + 0.5) / n as f64,
                     };
-                    let (size, heft) = match rune.face() {
-                        Face::Pip => (SUIT, 400),
-                        _ => (RUNE.0, BOLD),
+                    let size = match rune.face() {
+                        Face::Pip => SUIT,
+                        _ => RUNE.0,
                     };
                     let ink = match rune.tint() {
                         Tint::Dark => self.paint().black(),
@@ -343,7 +336,6 @@ where
                     };
                     Mark::label(Point::new(tile.x() + CELL * across, tile.y() + CELL / 2.0), rune.text(), size, ink)
                         .face(rune.face())
-                        .heft(heft)
                         .fade(fade)
                 }))
                 .collect::<Vec<Mark>>()
@@ -354,7 +346,7 @@ where
     /// A centered tile glyph, sized down for multi-character symbols.
     fn glyph(tile: Rect, text: &str, fill: String) -> Mark {
         let size = if text.chars().count() <= 1 { SYM.0 } else { SYM.1 };
-        Mark::label(Point::new(tile.x() + CELL / 2.0, tile.y() + CELL / 2.0), text, size, fill).heft(BOLD)
+        Mark::label(Point::new(tile.x() + CELL / 2.0, tile.y() + CELL / 2.0), text, size, fill)
     }
 
     /// The actor label of a layer, anchored per orientation.
@@ -363,7 +355,6 @@ where
         Mark::label(spot, self.scene().layers()[i].tag(), TAG.0, self.paint().muted())
             .anchor(anchor)
             .face(Face::Caps)
-            .heft(SEMI)
     }
 
     /// The phase-band caption of a major layer — the street for a board,

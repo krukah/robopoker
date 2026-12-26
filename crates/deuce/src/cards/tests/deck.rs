@@ -7,14 +7,14 @@ use std::collections::HashSet;
 /// Every card must be reachable from a fresh deck, and reachable equally often.
 #[test]
 fn draw_is_uniform_over_a_full_deck() {
-    const TRIALS: usize = 52 * 4096;
+    const TRIALS: u32 = 52 * 4096;
     let ref mut rng = rand::rngs::StdRng::seed_from_u64(0xDEC4);
-    let mut hist = [0usize; 52];
+    let mut hist = [0u32; 52];
     for _ in 0..TRIALS {
         hist[usize::from(u8::from(Deck::new().draw(rng)))] += 1;
     }
     for (i, &count) in hist.iter().enumerate() {
-        let ratio = count as f64 / (TRIALS as f64 / 52.0);
+        let ratio = f64::from(count) / (f64::from(TRIALS) / 52.0);
         assert!(0.85 < ratio && ratio < 1.15, "{} drawn {count} times (ratio {ratio:.3})", Card::from(i as u8));
     }
 }

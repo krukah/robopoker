@@ -19,17 +19,17 @@ pub trait Rival: Send + Sized {
     /// base URL, nothing at all. Cloned once per session, so keep it cheap.
     type Auth: Clone + Send + Sync + 'static;
 
+    /// Why a hand could not be played. Logged and counted, then the session reconnects.
+    type Error: std::fmt::Display + Send;
+
     /// Who is on the other side. Fixes the villain's hand-history identity,
     /// the `rbp.<service>.*` metric namespace, and the scoreboard's
     /// `opponent` column.
     const ADVERSARY: Adversary;
 
-    /// Their starting stack expressed in our chip scale. Slumbot deals
-    /// 200 BB, which is `B_BLIND * 200` for us.
+    /// Their starting stack expressed in our chip scale. Both services on
+    /// offer deal 200 BB, which is `B_BLIND * 200` for us.
     const STACK: Chips;
-
-    /// Why a hand failed. The harness logs it and reconnects.
-    type Error: std::error::Error + Send + Sync + 'static;
 
     /// Open a transport. Also the reconnect path — the harness discards a
     /// [`Rival`] and builds another after any failed hand.

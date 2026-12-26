@@ -15,9 +15,9 @@ fn edge_accessors_and_defaults() {
     assert_eq!(game.game(), Some(ToyEdge::Bet));
     assert_eq!(game.offtree(), None);
     assert_eq!(off.offtree(), Some(50));
+    assert_eq!(off.canonical::<ToyGame>(), ToyEdge::Bet);
     assert_eq!(off.game(), None);
     assert_eq!(off.default_regret(), 0.0);
-    assert_eq!(off.default_policy(), 0.0);
 }
 
 #[test]
@@ -43,18 +43,29 @@ fn info_three_way_tagging() {
 }
 
 #[test]
-fn game_entry_flag_set_then_cleared() {
+fn stage_follows_the_first_action() {
     let entry = NestGame::entry(ToyGame::root(), 50);
-    assert!(entry.is_entry());
-    assert_eq!(entry.off(), 50);
-    let next = entry.apply(NestEdge::Game(ToyEdge::Check));
-    assert!(!next.is_entry());
-    assert_eq!(next.off(), 50, "off-tree payload threads through apply");
+    assert_eq!(entry.stage(), NestStage::Entry);
+    let declined = entry.apply(NestEdge::Game(ToyEdge::Check));
+    assert_eq!(declined.stage(), NestStage::Declined);
+    assert_eq!(declined.off(), 50, "off-tree payload threads through apply");
+    let detoured = entry.apply(NestEdge::Off(50));
+    assert_eq!(detoured.stage(), NestStage::Detoured);
+    assert_eq!(detoured.apply(NestEdge::Game(ToyEdge::Check)).stage(), NestStage::Detoured);
+}
+
+#[test]
+fn only_the_detour_is_solved() {
+    let entry = NestGame::entry(ToyGame::root(), 50);
+    assert!(!entry.is_frontier());
+    assert!(!entry.apply(NestEdge::Off(50)).is_frontier());
+    let declined = entry.apply(NestEdge::Game(ToyEdge::Bet));
+    assert_eq!(declined.is_frontier(), !declined.turn().is_terminal());
 }
 
 #[test]
 fn canonical_edge_delegates_to_inner_apply() {
-    let after = NestGame::new(ToyGame::root(), 50).apply(NestEdge::Game(ToyEdge::Bet));
+    let after = NestGame::entry(ToyGame::root(), 50).apply(NestEdge::Game(ToyEdge::Bet));
     assert_eq!(after.inner().pot(), ToyGame::root().apply(ToyEdge::Bet).pot());
 }
 
@@ -62,24 +73,16 @@ fn canonical_edge_delegates_to_inner_apply() {
 fn offtree_edge_calls_augment() {
     let after = NestGame::entry(ToyGame::root(), 50).apply(NestEdge::Off(50));
     assert_eq!(after.inner().pot(), ToyGame::root().augment(50).pot());
-    assert!(!after.is_entry());
 }
 
 #[test]
 fn tag_table() {
-    assert!(matches!(
-        NestPublic::tag(ToyInfo, &NestGame::entry(ToyGame::root(), 7), false),
-        NestPublic::Entry(_, 7)
-    ));
-    assert!(matches!(
-        NestPublic::tag(ToyInfo, &NestGame::entry(ToyGame::root(), 7), true),
-        NestPublic::Entry(_, 7)
-    ));
-    assert!(matches!(
-        NestPublic::tag(ToyInfo, &NestGame::new(ToyGame::root(), 7), true),
-        NestPublic::Augmented(_)
-    ));
-    assert!(matches!(NestPublic::tag(ToyInfo, &NestGame::new(ToyGame::root(), 7), false), NestPublic::Game(_)));
+    let entry = NestGame::entry(ToyGame::root(), 7);
+    let tag = |game| NestPublic::tag(ToyInfo, &game);
+    assert!(matches!(tag(entry), NestPublic::Entry(_, 7)));
+    assert!(matches!(tag(entry.apply(NestEdge::Off(7))), NestPublic::Augmented(_)));
+    assert!(matches!(tag(entry.apply(NestEdge::Game(ToyEdge::Bet))), NestPublic::Game(_)));
+    assert_eq!(tag(entry).observed(), Some(NestEdge::Off(7)));
 }
 
 #[test]

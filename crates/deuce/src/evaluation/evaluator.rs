@@ -24,7 +24,7 @@ impl From<Hand> for Evaluator {
 
 impl Evaluator {
     /// Best poker hand ranking, searched strongest-first.
-    pub fn find_ranking(&self) -> Ranking {
+    pub fn find_ranking(self) -> Ranking {
         None.or_else(|| self.find_straight_flush())
             .or_else(|| self.find_4_oak())
             .or_else(|| self.find_3_oak_2_oak())
@@ -39,7 +39,7 @@ impl Evaluator {
 
     /// Tie-breaking kickers: the highest unpaired cards outside the main
     /// ranking, as many as the hand type requires.
-    pub fn find_kickers(&self, value: Ranking) -> Kickers {
+    pub fn find_kickers(self, value: Ranking) -> Kickers {
         match value.n_kickers() {
             0 => Kickers::from(0),
             n => Kickers::from(Self::highest(self.eligible(value), n)),
@@ -145,14 +145,14 @@ impl Evaluator {
             .map(u64::count_ones)
             .iter()
             .position(|&n| n >= 5)
-            .map(|i| Suit::all()[i])
+            .map(|i| Suit::from(i as u8))
     }
 
-    fn find_rank_of_n_oak(self, n: u32) -> Option<Rank> {
+    fn find_rank_of_n_oak(self, n: usize) -> Option<Rank> {
         self.find_rank_of_n_oak_skip(n, None)
     }
 
-    fn find_rank_of_n_oak_skip(self, n: u32, skip: Option<Rank>) -> Option<Rank> {
+    fn find_rank_of_n_oak_skip(self, n: usize, skip: Option<Rank>) -> Option<Rank> {
         let mut high = u64::from(Rank::Ace) << 4;
         while high > 0 {
             high >>= 4;
@@ -166,7 +166,7 @@ impl Evaluator {
             }
             let mine = u64::from(self.0);
             let mine = high & mine;
-            let mine = mine.count_ones() >= n;
+            let mine = mine.count_ones() as usize >= n;
             if mine {
                 return Some(Rank::lo(high));
             }

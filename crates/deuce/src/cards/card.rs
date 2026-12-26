@@ -85,18 +85,16 @@ impl std::fmt::Display for Card {
 
 /// str isomorphism
 impl TryFrom<&str> for Card {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        let card = || CardError::Card(s.to_string());
-        let t = s.trim();
-        match (t.get(0..1), t.get(1..2), t.len()) {
-            (Some(rank), Some(suit), 2) => {
-                let rank = Rank::try_from(rank).map_err(|_| card())?;
-                let suit = Suit::try_from(suit).map_err(|_| card())?;
+        match s.trim().len() {
+            2 => {
+                let rank = Rank::try_from(&s.trim()[0..1])?;
+                let suit = Suit::try_from(&s.trim()[1..2])?;
                 Ok(Card::from((rank, suit)))
             }
-            _ => Err(card()),
+            _ => Err("2 characters".into()),
         }
     }
 }
@@ -106,7 +104,7 @@ impl Card {
     ///
     /// Whitespace is ignored. Each card is two characters: rank then suit.
     /// Returns an error if any card fails to parse.
-    pub fn parse(s: &str) -> Result<Vec<Self>, CardError> {
+    pub fn parse(s: &str) -> Result<Vec<Self>, String> {
         s.replace(char::is_whitespace, "")
             .chars()
             .collect::<Vec<_>>()

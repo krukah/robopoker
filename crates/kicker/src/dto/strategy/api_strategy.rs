@@ -10,7 +10,7 @@ pub struct ApiStrategy {
     pub field: Field,
     pub spr: u8,
     pub accumulated: BTreeMap<Edge, f32>,
-    pub visits: BTreeMap<Edge, u32>,
+    pub visits: BTreeMap<Edge, u64>,
     pub payoff: f32,
 }
 
@@ -39,7 +39,7 @@ impl ApiStrategy {
         &self.accumulated
     }
 
-    pub fn visits(&self) -> &BTreeMap<Edge, u32> {
+    pub fn visits(&self) -> &BTreeMap<Edge, u64> {
         &self.visits
     }
 

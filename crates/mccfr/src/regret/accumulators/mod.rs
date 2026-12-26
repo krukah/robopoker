@@ -7,10 +7,13 @@ mod floored;
 mod linear;
 mod summed;
 
+#[cfg(test)]
+mod tests;
+
 pub use asymmetric::*;
 pub use discounted::*;
 pub use floored::*;
 pub use linear::*;
 pub use summed::*;
 
-use pokerkit::*;
+use crate::units::*;

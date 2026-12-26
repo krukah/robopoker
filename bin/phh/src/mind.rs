@@ -48,9 +48,9 @@ where
 
 impl<B> Mind<B>
 where
-    B: Brain + Mount + 'static,
+    B: Brain + Mount<B::H> + 'static,
 {
-    pub(crate) fn boxed(tag: Tag, model: &'static nlhe::Flagship, solve: bool) -> Box<dyn Oracle> {
+    pub(crate) fn boxed(tag: Tag, model: &'static nlhe::Flagship<B::H>, solve: bool) -> Box<dyn Oracle> {
         Box::new(Self {
             brain: B::mount(tag, model),
             solve,

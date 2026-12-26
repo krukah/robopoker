@@ -26,7 +26,7 @@ impl SamplingScheme for PrunableSampling {
         }
         let pruned = branches
             .clone()
-            .retain(|_, edge| profile.cum_regret(info, &edge) > threshold);
+            .retain(|_, edge| profile.cum_regret(info, &edge) > crate::units::Accrual::from(threshold));
         if pruned.is_empty() { branches } else { pruned }
     }
 }

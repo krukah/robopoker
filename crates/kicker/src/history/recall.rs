@@ -6,6 +6,7 @@
 //! display.
 use super::*;
 use deuce::Card;
+use pokerkit::Translate;
 use pokerkit::Translated;
 
 /// A game history that can be replayed from a root state.
@@ -33,15 +34,39 @@ pub trait Recall {
     }
 
     /// Sequence of game states from root to head.
-    fn states(&self) -> Vec<Game> {
+    fn states(&self) -> impl Iterator<Item = Game> {
         let root = self.root();
-        let acts = self
-            .actions()
-            .iter()
-            .copied()
-            .scan(root, |g, a| Some(g.consume(a)))
-            .collect::<Vec<Game>>();
-        std::iter::once(root).chain(acts).collect()
+        std::iter::once(root).chain(
+            self.actions()
+                .iter()
+                .scan(root, |game, action| Some(game.consume(*action))),
+        )
+    }
+
+    /// The head as training would hold it, reading the last action as `edge`. Only that one
+    /// action is retold: over a whole line the chips drift until the two disagree on whose turn
+    /// it is.
+    fn retold(&self, edge: Option<Edge>) -> Game {
+        let head = self.head();
+        edge.zip(
+            self.actions()
+                .len()
+                .checked_sub(1)
+                .and_then(|last| self.states().nth(last)),
+        )
+        .map_or(head, |(edge, before)| head.retold(&before, edge))
+    }
+
+    /// What a blueprint's `edge` means against the real stacks. Its answer to an all-in is itself
+    /// all-in, so where the bet only translated to one, that answer is a call.
+    fn reply(&self, edge: Edge) -> Edge {
+        let callable = |game: Game| game.options().any(|action| matches!(action, Action::Call(_)));
+        let told = self.retold(self.history().last().copied());
+        if edge.is_shove() && callable(self.head()) && !callable(told) {
+            Edge::Call
+        } else {
+            edge
+        }
     }
 
     /// Current aggression (trailing aggressive actions on current street).
@@ -55,57 +80,38 @@ pub trait Recall {
             .count()
     }
 
-    /// Full edge history (all streets), via the global [`pokerkit::Translation::current`].
-    ///
-    /// Panics under [`pokerkit::Translation::Exact`], which declines to snap an off-grid raise;
-    /// walk [`Self::typed_history`] there instead.
+    /// Full edge history (all streets), via the global [`pokerkit::Translation::current`]. Every
+    /// raise reads as an on-tree edge; [`Self::typed_history`] says which were off it.
     fn history(&self) -> Vec<Edge> {
-        let translation = pokerkit::Translation::current();
-        let ref mut rng = rand::rng();
-        self.states()
-            .into_iter()
-            .zip(self.actions().iter())
-            .scan(Subgame::default(), |past, (game, action)| {
-                let edge = game.translate(*action, past.aggression(), &translation, rng).snapped();
-                *past = past.flow(edge);
-                Some(edge)
-            })
-            .collect()
+        self.walk().map(Stride::edge).collect()
     }
 
-    /// A [`Stride`] at every point of this recall's own walk. The canonical, deterministic
-    /// counterpart to [`Self::history`]: edges come from [`Game::edgify`] rather than the
-    /// process-global translation policy, so the walk neither consumes an RNG nor varies with
-    /// `--translation`.
-    fn walk(&self) -> Vec<Stride> {
+    /// A [`Stride`] at every point of this recall's own walk. One bet reads as one edge however
+    /// often it is walked, so a range told from here agrees with the key and the solve's prefix.
+    fn walk(&self) -> impl Iterator<Item = Stride> {
         self.states()
-            .into_iter()
             .zip(self.actions().iter())
             .scan(Subgame::default(), |past, (game, action)| {
-                let edge = game.edgify(*action, past.aggression());
+                let edge = game.approximate(*action, past.aggression());
                 *past = past.flow(edge);
                 Some(Stride::from((game.turn(), game, edge)))
             })
-            .collect()
     }
 
-    /// Full typed history, preserving off-tree actions.
-    ///
-    /// Like [`Self::history`] but does not panic on the [`Translated::Free`] arm: off-grid
-    /// raises (emitted only under [`pokerkit::Translation::Exact`]) are handed back verbatim as
-    /// `Translated::Free(Action::Raise(_))`. A nesting player walks this to locate the off-tree
-    /// entry and re-solve an augmented subgame — see `docs/active/off-tree-nesting.md`.
-    fn typed_history(&self) -> Vec<Translated<Edge, Action>> {
-        let translation = pokerkit::Translation::current();
+    /// [`Self::history`] under the policy `T`, keeping what it leaves off-tree. A nesting player
+    /// walks this under [`pokerkit::Exact`] to find the raise to re-solve.
+    fn typed_history<T>(&self) -> Vec<Translated<Edge, T::Free<Action>>>
+    where
+        T: Translate,
+    {
         let ref mut rng = rand::rng();
         self.states()
-            .into_iter()
             .zip(self.actions().iter())
             .scan(Subgame::default(), |past, (game, action)| {
-                let step = game.translate(*action, past.aggression(), &translation, rng);
+                let step = game.translate::<T, _>(*action, past.aggression(), rng);
                 let edge = match step {
                     Translated::Snap(edge) => edge,
-                    Translated::Free(_) => game.edgify(*action, past.aggression()),
+                    Translated::Free(_) => game.approximate(*action, past.aggression()),
                 };
                 *past = past.flow(edge);
                 Some(step)

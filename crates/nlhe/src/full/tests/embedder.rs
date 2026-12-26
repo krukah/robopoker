@@ -13,9 +13,9 @@ impl NlheEmbedder {
             .flat_map(|witness| {
                 witness
                     .walk()
-                    .into_iter()
                     .filter(|stride| stride.turn().is_choice())
                     .zip(FullEncoder.retrace(&witness))
+                    .collect::<Vec<_>>()
             })
             .map(|(stride, choice)| (stride.game(), *choice.info()))
             .collect()
@@ -71,11 +71,7 @@ fn longest_street_fits() {
                 .unwrap_or(Edge::Check);
             witness = witness.push(head.snap(head.actionize(edge)));
         }
-        witness
-            .plays()
-            .into_iter()
-            .filter(|(_, _, played)| *played == street)
-            .count()
+        witness.plays().filter(|ply| ply.street() == street).count()
     };
     let longest = Street::all()
         .into_iter()
@@ -83,7 +79,7 @@ fn longest_street_fits() {
         .map(escalate)
         .max()
         .unwrap_or_default();
-    assert!(longest <= History::SLOTS, "longest street: {longest} edges, {} slots", History::SLOTS);
+    assert!(longest <= History::SLOTS);
 }
 
 // lint:allow(test-ignore) trains for minutes, run by hand

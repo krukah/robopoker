@@ -2,7 +2,6 @@
 //! [`Ascent`] steps child → parent. Both anchor on the *parent* turn and so carry identical
 //! data for a given tree edge.
 
-use super::*;
 /// A downward step `(parent_turn, edge)`: the anchor is where you are *before*
 /// following `edge` to its child.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -61,11 +60,4 @@ where
     fn edge(self) -> E {
         self.0
     }
-}
-
-impl<S> Jumps for S
-where
-    S: IntoIterator,
-    S::Item: Jump,
-{
 }

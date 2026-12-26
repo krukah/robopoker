@@ -12,6 +12,7 @@ impl Snapshot {
             reveals: vec![None, None],
             settlements: vec![],
             history: vec![],
+            bank: 0,
         }
     }
 }

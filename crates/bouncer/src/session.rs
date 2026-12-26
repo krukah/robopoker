@@ -9,7 +9,6 @@ pub struct Session {
     user: ID<Member>,
     hash: Vec<u8>,
     expires: std::time::SystemTime,
-    revoked: bool,
 }
 
 impl Unique for Session {
@@ -25,7 +24,6 @@ impl Session {
             user,
             hash,
             expires: std::time::SystemTime::now() + Crypto::duration(),
-            revoked: false,
         }
     }
 
@@ -39,10 +37,6 @@ impl Session {
 
     pub fn expires_at(&self) -> std::time::SystemTime {
         self.expires
-    }
-
-    pub fn revoked(&self) -> bool {
-        self.revoked
     }
 }
 

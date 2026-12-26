@@ -29,7 +29,7 @@ fn consistent_edge_collection_flop() {
     for amount in game.to_raise()..game.to_shove() {
         let action = Action::Raise(amount);
         if game.is_allowed(&action) {
-            let edge = NlheEdge::from(game.edgify(action, depth));
+            let edge = NlheEdge::from(game.approximate(action, depth));
             assert!(learned.contains(&edge), "Raise({amount}) -> {edge:?} not in trained edges for flop depth={depth}");
         }
     }
@@ -55,7 +55,7 @@ fn consistent_edge_collection_turn() {
         .collect::<Vec<NlheEdge>>();
     for amount in game.to_raise()..game.to_shove() {
         let action = Action::Raise(amount);
-        let edge = NlheEdge::from(game.edgify(action, depth));
+        let edge = NlheEdge::from(game.approximate(action, depth));
         assert!(trained.contains(&edge), "Raise({amount}) -> {edge:?} not in trained edges for turn depth={depth}");
     }
 }
@@ -105,13 +105,13 @@ fn roundtrip_string_serialization() {
 }
 
 #[test]
-fn roundtrip_edgify_actionize() {
+fn roundtrip_approximate_actionize() {
     let depth = 0;
     let game = Game::root();
     for a1 in game.legal() {
-        let e1 = NlheEdge::from(game.edgify(a1, depth));
+        let e1 = NlheEdge::from(game.approximate(a1, depth));
         let a2 = game.actionize(Edge::from(e1));
-        let e2 = NlheEdge::from(game.edgify(a2, depth));
+        let e2 = NlheEdge::from(game.approximate(a2, depth));
         assert_eq!(e1, e2, "Roundtrip failed: {a1:?} -> {e1:?} -> {a2:?} -> {e2:?}");
     }
 }
@@ -127,7 +127,7 @@ fn raises_into_edges() {
         .collect::<std::collections::HashSet<NlheEdge>>();
     for amount in game.to_raise()..game.to_shove() {
         let raise = Action::Raise(amount);
-        let edge = NlheEdge::from(game.edgify(raise, depth));
+        let edge = NlheEdge::from(game.approximate(raise, depth));
         assert!(trained.contains(&edge), "amount={amount} edge={edge:?}");
     }
 }
@@ -164,6 +164,6 @@ fn choices_from_live_recall_state() {
     // canonical edge-replay. See the doc comment on the impl.
     let live_choices = recall.head().choices(recall.subgame().aggression());
     let abs = Abstraction::from(Street::Flop);
-    let info = NlheInfo::from((&recall, abs));
+    let info = NlheInfo::<Myopic>::from((&recall, abs));
     assert_eq!(info.choices(), live_choices, "info should reflect live recall state");
 }

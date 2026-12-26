@@ -5,7 +5,7 @@
 //! worse than a large `medErr`: those are bets the grid can only represent by shrinking, so the
 //! abstraction cannot express them at all.
 
-use crate::cli_error::CliError;
+use crate::CliError;
 use crate::render::Table;
 use phh::Calibration;
 use phh::Record;
@@ -20,10 +20,10 @@ impl Calibrate {
             .iter()
             .flat_map(|r| r.blinds().iter().copied())
             .max()
-            .ok_or(CliError::NoHands)?;
+            .ok_or(CliError::Empty)?;
         let outcomes = records
             .iter()
-            .map(|record| Ok((record, phh::Replay::replay(record)?)))
+            .map(|record| phh::Replay::replay(record).map(|outcome| (record, outcome)))
             .collect::<Result<Vec<_>, phh::PhhError>>()?;
         let nodes = outcomes
             .iter()
@@ -77,7 +77,7 @@ impl Calibrate {
             table.push(vec![
                 format!("{:?}/{}", cell.street(), if cell.depth() < 2 { cell.depth().to_string() } else { "N".into() }),
                 Table::commas(cell.n()),
-                format!("{:.0}%", Table::percent(cell.shoves(), cell.n())),
+                format!("{:.0}%", 100.0 * (cell.shoves() as f64 / cell.n() as f64)),
                 show(0.25),
                 show(0.50),
                 show(0.75),

@@ -1,8 +1,8 @@
 //! [`Adapt`] — a subgame sampler generalized over its blueprint store.
 //!
 //! [`Flagship`] hard-codes `Blueprint = Book<NlheInfo>`, the whole strategy table in RAM. [`Adapt`]
-//! offers the same `adapt_leaf` / `adapt_safe` / `adapt_full` surface over any `B` readable
-//! through [`Profile`] / [`Solution`] — [`LazyBlueprint`] for DB-backed RAM-free play
+//! offers the same `adapt_full` surface over any `B` readable
+//! through [`Profile`] + [`Clock`] — [`LazyBlueprint`] for DB-backed RAM-free play
 //! (aliased [`Lazy`]), or [`Book<NlheInfo>`] moved in.
 use super::*;
 use kicker::*;
@@ -15,21 +15,21 @@ use subgame::*;
 /// Encoding delegates to the [`NlheEncoder`]; strategy lookups go through `B`.
 /// Instantiate `B` with [`LazyBlueprint`] for RAM-free play or [`Book<NlheInfo>`]
 /// for the in-memory table.
-pub struct Adapt<'encoder, B> {
-    encoder: &'encoder NlheEncoder,
+pub struct Adapt<'encoder, B, H = Myopic> {
+    encoder: &'encoder NlheEncoder<H>,
     blueprint: B,
 }
 
 /// The DB-backed instantiation: a subgame sampler that never loads the
 /// blueprint into RAM.
-pub type Lazy<'encoder> = Adapt<'encoder, LazyBlueprint>;
+pub type Lazy<'encoder, H = Myopic> = Adapt<'encoder, LazyBlueprint<H>, H>;
 
-impl<'encoder, B> Adapt<'encoder, B> {
-    pub fn new(encoder: &'encoder NlheEncoder, blueprint: B) -> Self {
+impl<'encoder, B, H> Adapt<'encoder, B, H> {
+    pub fn new(encoder: &'encoder NlheEncoder<H>, blueprint: B) -> Self {
         Self { encoder, blueprint }
     }
 
-    pub fn encoder(&self) -> &'encoder NlheEncoder {
+    pub fn encoder(&self) -> &'encoder NlheEncoder<H> {
         self.encoder
     }
 
@@ -38,7 +38,10 @@ impl<'encoder, B> Adapt<'encoder, B> {
     }
 }
 
-impl Adapt<'_, LazyBlueprint> {
+impl<H> Adapt<'_, LazyBlueprint<H>, H>
+where
+    H: Hindsight,
+{
     /// Distinct blueprint infos pulled from the store this session — the
     /// realized working-set size, versus the whole table under [`Flagship`].
     pub fn fetches(&self) -> usize {
@@ -46,11 +49,17 @@ impl Adapt<'_, LazyBlueprint> {
     }
 }
 
-impl<B> CfrSpec for Adapt<'_, B> {
-    type F = NlheInfo;
+impl<B, H> CfrSpec for Adapt<'_, B, H>
+where
+    H: Hindsight,
+{
+    type F = NlheInfo<H>;
 }
 
-impl<B> Encoding for Adapt<'_, B> {
+impl<B, H> Encoding for Adapt<'_, B, H>
+where
+    H: Hindsight,
+{
     fn public<P>(&self, game: &GameOf<Self>, past: P) -> PublicOf<Self>
     where
         P: IntoIterator<Item = EdgeOf<Self>>,
@@ -63,9 +72,10 @@ impl<B> Encoding for Adapt<'_, B> {
     }
 }
 
-impl<B> DepthSampler<{ pokerkit::FRONTIER_LEAVES }> for Adapt<'_, B>
+impl<B, H> DepthSampler<{ pokerkit::FRONTIER_LEAVES }> for Adapt<'_, B, H>
 where
-    B: Profile<F = NlheInfo>,
+    B: Profile<F = NlheInfo<H>>,
+    H: Hindsight,
 {
     type Blueprint = B;
 
@@ -73,102 +83,52 @@ where
         &self.blueprint
     }
 
-    fn payoffs(
-        &self,
-        prefix: &Prefix<NlheGame>,
-        game: &NlheGame,
-        internal: NlheTurn,
-    ) -> Payoffs<{ pokerkit::FRONTIER_LEAVES }> {
-        let rollouts = FrontierHyperParams::get().rollouts();
-        Payoffs::tabulate(|k, j| {
-            (0..rollouts)
-                .map(|_| {
-                    self.encoder()
-                        .biased_rollout(prefix, game, internal, k, j, self.blueprint())
-                })
-                .sum::<Utility>()
-                / rollouts.to_f32()
-        })
+    fn holding(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self> {
+        self.encoder().holding(game, turn)
+    }
+
+    fn payoff<R>(&self, at: &Horizon<GameOf<Self>>, picks: Picks, rng: &mut R) -> Utility
+    where
+        R: rand::Rng + ?Sized,
+    {
+        self.encoder().payoff(self.blueprint(), at, picks, rng)
     }
 }
 
-impl<B, const W: usize> WorldRestrict<W> for Adapt<'_, B> {
-    fn restrict(
-        &self,
-        external: TurnOf<Self>,
-        world: World,
-        belief: &Belief<Secret<Self>, W>,
-        observed: &GameOf<Self>,
-    ) -> GameOf<Self> {
-        self.encoder().restrict(external, world, belief, observed)
-    }
-}
-
-impl<B> Adapt<'_, B>
+impl<B, H> Redeal for Adapt<'_, B, H>
 where
-    B: Profile<F = NlheInfo> + Clock + Sync,
+    H: Hindsight,
 {
-    /// Depth-limited solve rooted at `recall.head()`, reading strategy from
-    /// `B`. Parallels [`NlheSolver::adapt_leaf`].
-    pub fn adapt_leaf(&self, recall: &Witness) -> DepthSolver<'_, Self, { pokerkit::FRONTIER_LEAVES }> {
-        let internal = NlheTurn::from(recall.turn());
-        let entry = NlheGame::from(recall.head());
-        let prefix = NlheGrid::subgame(recall);
-        DepthSolver::new(self, prefix, internal, entry)
-    }
+    const REDRAWS: usize = NlheEncoder::<H>::REDRAWS;
 
-    /// Opponent posterior over abstraction buckets, from blueprint reach along
-    /// the observed line. Parallels [`NlheSolver::opponent_range`].
-    fn opponent_range(&self, recall: &Witness) -> Posterior<NlheSecret> {
-        let external = NlheTurn::opponent(recall);
-        recall
-            .possibilities()
-            .into_iter()
-            .map(|(obs, case)| (obs, self.reach(&case, external)))
-            .map(|(obs, reach)| (NlheSecret::from(self.encoder().abstraction(&obs)), reach))
-            .collect::<Posterior<NlheSecret>>()
-    }
-
-    /// Reach of one complete-info history along `subject`'s decision nodes —
-    /// the product of blueprint averaged policy at each node `subject` acts.
-    /// Retraces for the same reason [`Nlhe::reach`] does: an edge replay
-    /// re-deals the board at random past a street boundary.
-    fn reach(&self, case: &Perfect, subject: NlheTurn) -> Probability {
-        self.encoder()
-            .retrace(case)
-            .into_iter()
-            .filter(|choice| choice.turn() == subject)
-            .map(|choice| self.blueprint().averaged_policy(choice.info(), choice.edge()))
-            .product()
+    fn redeal<R>(&self, game: &GameOf<Self>, deal: DealOf<Self>, rng: &mut R) -> Option<GameOf<Self>>
+    where
+        R: rand::Rng + ?Sized,
+    {
+        self.encoder().redeal(game, deal, rng)
     }
 }
 
-impl<B> Adapt<'_, B>
+impl<B, H> Adapt<'_, B, H>
 where
-    B: Solution<F = NlheInfo> + Sync,
+    B: Clock<F = NlheInfo<H>> + Sync,
+    H: Hindsight,
 {
-    /// Safe subgame solve (no depth limit). Parallels [`NlheSolver::adapt_safe`].
-    pub fn adapt_safe(&self, recall: &Witness) -> WorldSolver<'_, { pokerkit::N_WORLDS }, B, NlheEncoder> {
-        let (external, partition, recall) = self.setup(recall);
-        WorldSolver::new(self.encoder(), self.blueprint(), external, partition, recall)
-    }
-
     /// Combined safe + depth-limited solve. Parallels [`NlheSolver::adapt_full`].
     pub fn adapt_full(
         &self,
         recall: &Witness,
     ) -> SubGameSolver<'_, { pokerkit::N_WORLDS }, { pokerkit::FRONTIER_LEAVES }, Self> {
-        let (external, partition, recall) = self.setup(recall);
-        SubGameSolver::new(self, external, partition, recall)
+        SubGameSolver::new(
+            self,
+            self.holder(recall, NlheTurn::narrator(recall)),
+            self.holder(recall, NlheTurn::opponent(recall)),
+            NlheGrid::recall(recall),
+        )
     }
 
-    /// Common setup for the safe solvers: external identity, belief partition
-    /// from the opponent range, and the current-street recall.
-    fn setup(&self, recall: &Witness) -> (NlheTurn, Belief<NlheSecret, { pokerkit::N_WORLDS }>, CfrRecall<NlheGame>) {
-        let external = NlheTurn::opponent(recall);
-        let partition = self.opponent_range(recall).partition();
-        let path = NlheGrid::subgame(recall);
-        let game = NlheGame::from(recall.head());
-        (external, partition, CfrRecall::new(path, game))
+    /// `turn`, with the range the blueprint gives it along `recall`.
+    fn holder(&self, recall: &Witness, turn: NlheTurn) -> HolderOf<Self, { pokerkit::N_WORLDS }> {
+        Holder::new(turn, self.encoder().posterior(self.blueprint(), recall, turn).partition())
     }
 }

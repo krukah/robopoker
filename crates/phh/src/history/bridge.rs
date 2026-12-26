@@ -93,10 +93,7 @@ impl Trace {
         let big = record.blinds().iter().copied().max().unwrap_or(0);
         match big.checked_div(Amount::from(pokerkit::B_BLIND)) {
             Some(scale) if scale > 0 && scale * Amount::from(pokerkit::B_BLIND) == big => Ok(scale),
-            _ => Err(PhhError::Scale {
-                big,
-                engine: pokerkit::B_BLIND,
-            }),
+            _ => Err(PhhError::Scale(big)),
         }
     }
 

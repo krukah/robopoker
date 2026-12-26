@@ -3,7 +3,7 @@ use crate::*;
 use kuhn::*;
 use mccfr::*;
 use monge::Density;
-use pokerkit::Utility;
+use pokerkit::*;
 
 type KuhnNet = MockNet<KuhnInfo>;
 
@@ -13,7 +13,11 @@ impl KuhnNet {
     }
 
     fn sample(iteration: usize, check: Utility, bet: Utility) -> Sample<KuhnInfo, Regret> {
-        Sample::new(Self::open(), iteration, Over::new(vec![(KuhnEdge::Check, check), (KuhnEdge::Bet, bet)]))
+        Sample::new(
+            Self::open(),
+            iteration,
+            Over::from_iter([Scored(KuhnEdge::Check, check), Scored(KuhnEdge::Bet, bet)]),
+        )
     }
 }
 

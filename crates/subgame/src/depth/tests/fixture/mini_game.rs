@@ -1,6 +1,6 @@
 use super::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 #[derive(Debug, Clone, Copy)]
 pub struct MiniGame {

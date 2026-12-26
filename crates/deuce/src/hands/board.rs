@@ -99,6 +99,6 @@ impl std::fmt::Display for Board {
 
 // SQL codec via the packed i64 representation.
 #[cfg(feature = "sql")]
-pokerkit::codec!(Board as i64, |b: &Board| u64::from(Hand::from(*b)).cast_signed(), |v: i64| Board::from(Hand::from(
+pokerkit::codec!(Board as i64, |b: &Board| u64::from(Hand::from(*b)).cast_signed(), |v| Board::from(Hand::from(
     v.cast_unsigned()
 )));

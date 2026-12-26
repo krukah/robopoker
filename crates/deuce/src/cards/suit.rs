@@ -1,5 +1,3 @@
-use crate::CardError;
-
 /// Card suit: clubs, diamonds, hearts, spades.
 ///
 /// Suits are strategically interchangeable in poker — only the pattern of suit matches matters,
@@ -66,7 +64,7 @@ impl From<Suit> for u64 {
 
 /// str isomorphism
 impl TryFrom<&str> for Suit {
-    type Error = CardError;
+    type Error = String;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         match s.trim().to_lowercase().as_str() {
@@ -74,7 +72,7 @@ impl TryFrom<&str> for Suit {
             "d" | "♦" => Ok(Suit::D),
             "h" | "♥" => Ok(Suit::H),
             "s" | "♠" => Ok(Suit::S),
-            _ => Err(CardError::Suit(s.to_string())),
+            _ => Err(format!("invalid suit str: {s}")),
         }
     }
 }

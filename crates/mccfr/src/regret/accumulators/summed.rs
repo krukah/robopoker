@@ -8,8 +8,8 @@ use super::*;
 pub struct SummedRegret;
 
 impl RegretSchedule for SummedRegret {
-    fn accumulate(accumulated: Utility, immediate: Utility, _: usize) -> Utility {
-        accumulated + immediate
+    fn accumulate(accumulated: Accrual, immediate: Utility, _: usize) -> Accrual {
+        accumulated + Accrual::from(immediate)
     }
 
     fn floor() -> Utility {

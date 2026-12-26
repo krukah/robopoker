@@ -1,5 +1,4 @@
-use super::super::translation::*;
-use crate::translate::*;
+use crate::*;
 use rand::SeedableRng;
 use rand::rngs::SmallRng;
 
@@ -24,8 +23,8 @@ impl T {
 fn snap_picks_nearest() {
     let l = T::lat([0.5, 1.0, 2.0]);
     let ref mut rng = T::seeded();
-    assert_eq!(Translation::Snap.resolve(T::obs(0.4), &l, (), rng), Translated::Snap(()));
-    assert_eq!(Translation::Snap.resolve(T::obs(0.8), &l, (), rng), Translated::Snap(()));
+    assert_eq!(Snap::resolve(T::obs(0.4), &l, (), rng), Translated::Snap(()));
+    assert_eq!(Snap::resolve(T::obs(0.8), &l, (), rng), Translated::Snap(()));
     assert_eq!(l.snap(T::obs(0.4)), Anchor::new(0));
     assert_eq!(l.snap(T::obs(0.8)), Anchor::new(1));
     assert_eq!(l.snap(T::obs(3.0)), Anchor::new(2));
@@ -74,18 +73,18 @@ fn harmonic_monte_carlo_matches_formula() {
 fn resolve_returns_payload() {
     let l: Lattice<T, &'static str> = [(0.5, "lo"), (1.0, "mid"), (2.0, "hi")].into_iter().collect();
     let ref mut rng = T::seeded();
-    assert_eq!(Translation::Snap.resolve(T::obs(0.4), &l, 0u32, rng), Translated::Snap("lo"),);
-    assert_eq!(Translation::Phargmax.resolve(T::obs(1.9), &l, 0u32, rng), Translated::Snap("hi"),);
+    assert_eq!(Snap::resolve(T::obs(0.4), &l, 0u32, rng), Translated::Snap("lo"),);
+    assert_eq!(Phargmax::resolve(T::obs(1.9), &l, 0u32, rng), Translated::Snap("hi"),);
 }
 
 #[test]
 fn exact_snaps_on_anchor_only() {
     let l: Lattice<T, &'static str> = [(0.5, "lo"), (1.0, "mid"), (2.0, "hi")].into_iter().collect();
     let ref mut rng = T::seeded();
-    assert_eq!(Translation::Exact.resolve(T::obs(1.0), &l, 42u32, rng), Translated::Snap("mid"));
-    assert_eq!(Translation::Exact.resolve(T::obs(0.5), &l, 42u32, rng), Translated::Snap("lo"));
-    assert_eq!(Translation::Exact.resolve(T::obs(0.7), &l, 42u32, rng), Translated::Free(42u32));
-    assert_eq!(Translation::Exact.resolve(T::obs(5.0), &l, 42u32, rng), Translated::Free(42u32));
+    assert_eq!(Exact::resolve(T::obs(1.0), &l, 42u32, rng), Translated::Snap("mid"));
+    assert_eq!(Exact::resolve(T::obs(0.5), &l, 42u32, rng), Translated::Snap("lo"));
+    assert_eq!(Exact::resolve(T::obs(0.7), &l, 42u32, rng), Translated::Free(42u32));
+    assert_eq!(Exact::resolve(T::obs(5.0), &l, 42u32, rng), Translated::Free(42u32));
 }
 
 #[test]

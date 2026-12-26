@@ -79,7 +79,7 @@ impl From<Hand> for Deck {
     }
 }
 
-#[expect(clippy::copy_iterator, reason = "a small Copy value type; iterating drains a copy by design")]
+#[allow(clippy::copy_iterator, reason = "Deck is a u64 bitset; a copy is an independent deck by design")]
 impl Iterator for Deck {
     type Item = Card;
 

@@ -3,7 +3,7 @@ name         = "arena"
 publish      = false
 version      = "3.0.0"
 edition      = "2024"
-rust-version = "1.90"
+rust-version = "1.100"
 authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
 description  = "Hand history analysis with AIVAT variance reduction"
 license      = "MIT"
@@ -24,7 +24,6 @@ bouncer        = { workspace = true }
 nlhe           = { workspace = true, features = ["server"] }
 mccfr          = { workspace = true }
 tokio-postgres = { version = "0.7", features = ["with-uuid-1"] }
-const_format   = "0.2"
 serde          = { version = "1.0", features = ["derive"] }
 uuid           = "1"
 thiserror      = { workspace = true }

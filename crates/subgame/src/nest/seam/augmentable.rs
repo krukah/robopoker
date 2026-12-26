@@ -20,4 +20,10 @@ pub trait Augmentable: CfrGame {
     /// handled upstream — for poker, at translation time.
     #[must_use]
     fn augment(&self, off: Self::Off) -> Self;
+
+    /// The canonical edge nearest `off`, which every blueprint lookup past it reads instead.
+    fn standin(off: Self::Off) -> Self::E;
 }
+
+/// The off-abstraction payload of the game a spec names.
+pub type OffOf<X> = <GameOf<X> as Augmentable>::Off;

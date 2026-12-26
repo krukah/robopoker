@@ -4,7 +4,6 @@ use kicker::Edge;
 use kicker::Odds;
 use mccfr::*;
 use monge::Support;
-use pokerkit::Probability;
 use pokerkit::Utility;
 
 /// NLHE edge for CFR tree traversal: a newtype over `kicker::Edge`.
@@ -50,12 +49,8 @@ impl NlheEdge {
 
 impl Support for NlheEdge {}
 impl CfrEdge for NlheEdge {
-    fn default_policy(&self) -> Probability {
-        self.0.policy().0
-    }
-
     fn default_regret(&self) -> Utility {
-        self.0.regret().1
+        self.0.bias()
     }
 }
 

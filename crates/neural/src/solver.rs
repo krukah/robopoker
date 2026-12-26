@@ -68,7 +68,7 @@ where
     }
 
     fn regret(&self, infoset: &InfoSet<Self::F>) -> Sample<Self::F, Regret> {
-        Sample::new(infoset.info(), self.profile().iteration(), self.profile().dfs(infoset).0)
+        Sample::new(infoset.info(), self.profile().iteration(), self.profile().dfs(infoset).into_regret())
     }
 
     fn policy(&self, infoset: &InfoSet<Self::F>) -> Sample<Self::F, Policy> {

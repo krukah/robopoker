@@ -1,15 +1,15 @@
-//! Extension trait for discretizing posteriors into belief partitions: sorts
-//! secrets by reach, cuts into K segments of equal probability mass, and
-//! returns each segment's weight with its secret-to-world classification.
-//! World 0 holds the highest-reach secrets, world K-1 the lowest.
+//! Extension trait for discretizing posteriors into belief partitions: sorts secrets by reach
+//! and cuts them into W segments of about equal mass. World 0 holds the highest-reach secrets,
+//! world W-1 the lowest.
 use crate::Belief;
+use crate::Placed;
 use crate::World;
 use mccfr::CfrSecret;
 use mccfr::Posterior;
-use mccfr::ToFloat;
-use std::collections::BTreeMap;
+use mccfr::Scored;
+use mccfr::units::Probability;
 
-/// Discretizes a posterior distribution into K quantile-weighted worlds.
+/// Cuts a posterior into W worlds by quantile.
 pub trait Partition<Y>
 where
     Y: CfrSecret,
@@ -21,31 +21,21 @@ impl<Y> Partition<Y> for Posterior<Y>
 where
     Y: CfrSecret,
 {
+    /// A secret that spans several segments fills only the one it starts in, so none is skipped.
     fn partition<const W: usize>(self) -> Belief<Y, W> {
-        let total = self.total();
-        if total <= 0.0 {
-            let mapping = self.into_iter().map(|(s, _)| (s, World::from(0))).collect();
-            return Belief::new(mapping, [1.0 / W.to_f32(); W]);
-        }
-        let mut sorted = self.into_iter().collect::<Vec<_>>();
-        sorted.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-        let segment = total / W.to_f32();
-        let mut weights = [0.0; W];
-        let mut mapping = BTreeMap::new();
-        let mut index = 0usize;
-        let mut bucket = 0.0;
-        let mut accumulated = 0.0;
-        for (secret, reach) in sorted {
-            bucket += reach;
-            accumulated += reach;
-            mapping.insert(secret, World::from(index));
-            if accumulated >= segment * (index + 1).to_f32() && index < W - 1 {
-                weights[index] = bucket / total;
-                index += 1;
-                bucket = 0.0;
-            }
-        }
-        weights[index] = bucket / total;
-        Belief::new(mapping, weights)
+        let segment = self.total() / W as Probability;
+        let mut ranked = self.into_iter().collect::<Vec<_>>();
+        ranked.sort_by(|Scored(_, a), Scored(_, b)| b.total_cmp(a));
+        ranked
+            .into_iter()
+            .scan((0, 0.0), |(index, mass), secret| {
+                let world = World::from(*index);
+                *mass += secret.1;
+                if *mass >= segment * (*index + 1) as Probability {
+                    *index = (*index + 1).min(W - 1);
+                }
+                Some(Placed(world, secret))
+            })
+            .collect()
     }
 }

@@ -1,71 +1,64 @@
-//! Secret-to-world classification with per-world probability weights.
-//!
-//! Combines the secret → world mapping (for rejection sampling) with the K-world weight
-//! distribution (for the subgame gadget). Produced by [`Partition::partition`] and consumed by
-//! [`SubGameEncoder`] and [`SubProfile`].
+use crate::Placed;
 use crate::World;
 use mccfr::CfrSecret;
-use monge::Density;
-use pokerkit::Probability;
-use std::collections::BTreeMap;
+use mccfr::Draw;
+use mccfr::Posterior;
+use mccfr::Scored;
+use rand::Rng;
 
-/// Maps each opponent secret to its assigned world and tracks per-world weights.
-///
-/// This is a discretization of the posterior: each secret belongs to exactly one quantile
-/// bucket (world), and each world carries its share of total probability mass. Contrast with
-/// [`mccfr::Posterior<Y>`] which maps secrets to continuous reach probabilities.
+/// A posterior cut into worlds: each secret is in exactly one, with the reach it had. Produced by
+/// [`Partition::partition`](crate::Partition::partition).
 #[derive(Debug, Clone)]
-pub struct Belief<Y, const W: usize>
+pub struct Belief<Y, const W: usize>([Posterior<Y>; W])
 where
-    Y: CfrSecret,
-{
-    members: BTreeMap<Y, World>,
-    weights: [Probability; W],
-}
+    Y: CfrSecret;
 
 impl<Y, const W: usize> Belief<Y, W>
 where
     Y: CfrSecret,
 {
-    /// Constructs a belief from a mapping and weight array.
-    pub fn new(members: BTreeMap<Y, World>, weights: [Probability; W]) -> Self {
-        Self { members, weights }
-    }
-
     /// Which world does this secret belong to?
     pub fn world(&self, secret: &Y) -> Option<World> {
-        self.members().get(secret).copied()
+        World::all::<W>().find(|world| self.within(*world).contains(secret))
     }
 
-    /// Does this secret belong to the target world?
-    ///
-    /// Returns false if the secret is unclassified...but... Returns true if the belief has no
-    /// classifications.
-    pub fn remember(&self, secret: &Y, world: World) -> bool {
-        self.members().is_empty() || self.world(secret).is_some_and(|w| w == world)
+    /// Draws a world in proportion to its mass, or evenly if none has any.
+    pub fn sample<R>(&self, rng: &mut R) -> World
+    where
+        R: Rng + ?Sized,
+    {
+        World::all::<W>()
+            .map(|world| Scored(world, self.within(world).total()))
+            .draw(rng)
+            .unwrap_or_else(|| World::from(rng.random_range(0..W)))
     }
 
-    /// Per-world weight array for `SubProfile` construction.
-    pub fn weights(&self) -> [Probability; W] {
-        self.weights
+    /// Draws a secret from `world` in proportion to its reach, or `None` if the world holds no
+    /// mass. A secret's reach already sums over its hands, so deal uniformly among them.
+    pub fn draw<R>(&self, world: World, rng: &mut R) -> Option<Y>
+    where
+        R: Rng + ?Sized,
+    {
+        self.within(world).iter().draw(rng)
     }
 
-    fn members(&self) -> &BTreeMap<Y, World> {
-        &self.members
+    fn within(&self, world: World) -> &Posterior<Y> {
+        &self.0[world.index()]
     }
 }
 
-impl<Y, const W: usize> Density for Belief<Y, W>
+impl<Y, const W: usize> FromIterator<Placed<Y>> for Belief<Y, W>
 where
     Y: CfrSecret,
 {
-    type Support = World;
-
-    fn density(&self, world: &World) -> Probability {
-        self.weights().get(world.index()).copied().unwrap_or(0.0)
-    }
-
-    fn support(&self) -> impl Iterator<Item = World> {
-        (0..W).map(World::from)
+    fn from_iter<I>(members: I) -> Self
+    where
+        I: IntoIterator<Item = Placed<Y>>,
+    {
+        let mut worlds = std::array::from_fn(|_| Posterior::default());
+        members
+            .into_iter()
+            .for_each(|Placed(world, Scored(secret, reach))| worlds[world.index()].accumulate(secret, reach));
+        Self(worlds)
     }
 }

@@ -1,6 +1,6 @@
 use super::*;
+use crate::units::Utility;
 use crate::*;
-use pokerkit::Utility;
 
 /// A counter game: state is depth, every edge advances by one.
 #[derive(Copy, Clone, Debug, PartialEq)]

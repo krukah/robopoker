@@ -1,22 +1,8 @@
 use pokerkit::Probability;
-
-/// Neutral base of the regret blend.
-pub const NEUTRAL: (u32, u32, u32) = (120, 120, 120);
-
-/// Warm regret tint — positive counterfactual gain.
-pub const WARM: (u32, u32, u32) = (251, 146, 60);
-
-/// Cool regret tint — booked loss.
-pub const COOL: (u32, u32, u32) = (56, 182, 240);
+use pokerkit::Utility;
 
 /// Saturation floor of the regret blend.
 pub const FLOOR: f64 = 0.5;
-
-/// Small-size end of the raise gradient.
-pub const GOLD: (u32, u32, u32) = (217, 119, 6);
-
-/// Overbet end of the raise gradient.
-pub const DANGER: (u32, u32, u32) = (220, 38, 38);
 
 /// Pot-ratio domain of the raise gradient.
 pub const RANGE: (f64, f64) = (0.25, 4.0);
@@ -25,11 +11,16 @@ pub const RANGE: (f64, f64) = (0.25, 4.0);
 pub(crate) struct Paint;
 
 impl Paint {
-    /// Gold-to-red gradient over pot ratio, shared verbatim with the client's `raise_color` so both
-    /// worlds agree on every raise size.
-    pub(crate) fn grade(ratio: Probability) -> String {
+    /// Raise-to-all-in gradient over pot ratio for the hex worlds; [`Css`] mixes the same span in the browser.
+    pub(crate) fn grade(low: (u32, u32, u32), high: (u32, u32, u32), ratio: Probability) -> String {
         let ratio = f64::from(ratio).clamp(RANGE.0, RANGE.1);
-        Paint::blend(GOLD, DANGER, (ratio - RANGE.0) / (RANGE.1 - RANGE.0))
+        Paint::blend(low, high, (ratio - RANGE.0) / (RANGE.1 - RANGE.0))
+    }
+
+    /// Diverging regret hue from a neutral base, saturation floored so even small updates read as colored.
+    pub(crate) fn regret(base: (u32, u32, u32), gain: (u32, u32, u32), loss: (u32, u32, u32), by: Utility) -> String {
+        let tint = if by >= 0.0 { gain } else { loss };
+        Paint::blend(base, tint, FLOOR + (1.0 - FLOOR) * f64::from(by.abs().min(1.0)))
     }
 
     pub(crate) fn blend(base: (u32, u32, u32), tint: (u32, u32, u32), t: f64) -> String {

@@ -15,7 +15,7 @@ flowchart LR
   D --> T["DeepSolver<br/>K external-sampling trees"]
   T -->|"walker: r̃ = v(I,a) − V(I)"| MV[("M_V,p<br/>Reservoir")]
   T -->|"opponent: σᵗ(I)"| MP[("M_Π<br/>Reservoir")]
-  MV -->|"fit_regret: from scratch, every epoch"| V
+  MV -->|"fit_regret: every epoch, warm"| V
   MP -->|"fit_strategy: once, at the end"| Pi
 ```
 
@@ -31,7 +31,7 @@ sequenceDiagram
     P->>N: est_regret · est_strategy (memoized per infoset)
     Note over S: TrainingBatch: regret rows at p, strategy rows at opponents
     S->>N: see_regret(p, …) · see_strategy(…)
-    S->>N: fit_regret(p), from fresh weights
+    S->>N: fit_regret(p), from p's last weights
     Note over P: net_mut clears the memos
   end
   S->>N: fit_strategy(), once
@@ -121,34 +121,40 @@ flowchart LR
 
 `CfrNet::save` writes the fitted strategy net to `strategy.safetensors` in a directory, and `CfrNet::load` reads it back into a net with empty memories. The shape comes from the embedder and `DeepHyperParams`, so load under the same settings that saved. Advantage nets refit from memory every epoch, so they are not saved.
 
-A fit builds into a fresh `VarMap`, so it starts from new weights (unless `DeepHyperParams::warm`), then runs AdamW on uniform minibatches toward the paper's `t`-weighted squared error over legal outputs. Weights divide by the memory's mean `t`, not the batch's, so repeated rows keep their weight.
+A fit continues from the net's last weights under `DeepHyperParams::warm` (the default), or builds into a fresh `VarMap` as the paper does. It then runs AdamW on uniform minibatches toward the paper's `t`-weighted squared error over legal outputs. Weights divide by the memory's mean `t`, not the batch's, so repeated rows keep their weight. Advantage nets fit every epoch on `steps` / `batch` / `rate`; the strategy net fits once, so it gets its own, larger budget (`with_strategy_fitting`). The rate decays linearly to zero over each fit. An advantage fit then solves its readout exactly: the last layer's weighted least squares over every row, as `Normal` equations summed per minibatch and solved by the `Backend`'s `Algebra` (Cholesky in faer on `CPU`). The ridge pulls toward the trained readout, so directions the features never span keep it. The solution serves predictions only; the next warm fit continues from AdamW's own readout. The strategy net's softmax has no closed form, so it keeps the AdamW readout.
+
+Warm fits matter. A fresh fit leaves the sign of a near-zero regret to optimizer noise: on Kuhn, `Q|Open Bet` is dominated but its average regret sits just below zero, and fresh 300-step fits kept it at ~20% (`Q|Open Check` 0.78-0.80) even at 1,000 steps. Warm fits at rate 1e-3 hold it.
+
+So does an exact readout. Regret matching divides by `Σ r⁺`, and late in training regrets shrink to ~0.02 while AdamW's fit error holds near 0.01, set by its rate rather than its gradient noise, so bigger batches do not help. On RPS that flipped some edge's sign on 24% of fits, and Linear CFR weights those late fits most. Decay alone cut the RPS gap from ~0.016 to 0.008-0.010; the solved readout matches `MockNet`'s advantages to four decimals.
+
+Keep the solution out of the weights. Written back, it is tuned to the features exactly, so the next fit's first full-rate steps move the features and the readout amplifies the move. Over thousands of fits that merged Kuhn's `J|Open` and `Q|Open` features, and `Q|Open Check` strayed to ~0.87 in four of five runs.
 
 ```mermaid
 flowchart LR
-  V["fresh VarMap"] -->|"Architecture::build"| F["Fitted‹A, H›"]
+  V["last weights, or a fresh VarMap"] -->|"Architecture::build"| F["Fitted‹A, H›"]
   R[("Reservoir‹Sample›")] -->|"uniform minibatch"| T["MiniBatch<br/>Features · Target · Mask · t / mean t"]
   F --> L["Σ t · Σ_a mask · (activate(f(x)) − y)²"]
   T --> L
   L -->|"AdamW step, steps times"| F
 ```
 
-For NLHE the outputs are the static bet-sizing grid, and `Size::raises(street, depth)` only changes the mask. An illustrative mask:
+For NLHE the outputs are the static bet-sizing grid, and `Edge::raises(street, depth)` only changes the mask. An illustrative mask:
 
-| output       | fold | check | call | `Size` 0 |  …  | `Size` n | shove |
-| ------------ | :--: | :---: | :--: | :------: | :-: | :------: | :---: |
-| facing a bet |  1   |   0   |  1   |    1     |  …  |    0     |   1   |
-| checked to   |  0   |   1   |  0   |    1     |  …  |    1     |   1   |
+| output       | fold | check | call | raise 0 |  …  | raise n | shove |
+| ------------ | :--: | :---: | :--: | :-----: | :-: | :-----: | :---: |
+| facing a bet |  1   |   0   |  1   |    1    |  …  |    0    |   1   |
+| checked to   |  0   |   1   |  0   |    1    |  …  |    1    |   1   |
 
 ## Validation
 
 `cargo test -p robopoker-neural` checks Deep CFR against known solutions, the same `kuhn::KuhnNash` and `roshambo::RpsNash` the tabular tests use:
 
-| Test                                    | Network   | Bar                                                                                   |
-| --------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
-| `cfr::tests::kuhn_matches_nash`         | `MockNet` | after 4,096 epochs, exploitability < 0.015 and every pure Kuhn target within 0.03     |
-| `cfr::tests::rps_matches_nash`          | `MockNet` | after 4,096 epochs, within 0.005 of R 0.4, P 0.4, S 0.2 (deterministic: gap 0.0019)   |
-| `candle::net::tests::rps_matches_nash`  | `CfrNet`  | the same bar (ignored; fails today at gap 0.0345)                                     |
-| `candle::net::tests::kuhn_matches_nash` | `CfrNet`  | the same bars (ignored; ten minutes in release; fails today on `Q` opening check 0.78) |
+| Test                                    | Network     | Bar                                                                                                      |
+| --------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| `cfr::tests::kuhn_matches_nash`         | `MockNet`   | all 12 Kuhn targets at the tabular tolerances, after 4,096 epochs                                        |
+| `cfr::tests::rps_matches_nash`          | `MockNet`   | within 0.02 of R 0.4, P 0.4, S 0.2                                                                       |
+| `candle::net::tests::rps_matches_nash`  | `CfrNet`    | within 0.005, as the tables (ignored; release). Passes: 0.0043                                           |
+| `candle::net::tests::kuhn_matches_nash` | `CfrNet`    | all 12 targets and exploitability at the tabular bounds (ignored; release). Passes: 0.0044-0.0089        |
 
 `MockNet` is the perfect-network reference: each fit is the exact minimizer of the paper's loss over its memory, so with unbounded memory it reproduces sampled Linear CFR. Where `MockNet` passes and `CfrNet` misses, the gap is function approximation, not the Deep CFR loop. Exploitability alone is too weak a bar: near-indifferent actions cost little to get wrong, so a profile 0.02 exploitable can still miss an equilibrium frequency by 0.1.
 

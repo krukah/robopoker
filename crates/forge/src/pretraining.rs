@@ -20,7 +20,7 @@ impl PreTraining {
     pub async fn run(client: &Arc<Client>) {
         let streets = Self::pending(client).await;
         for street in streets.iter().copied() {
-            // lint:allow(happy-path-log) per-street progress of an hours-long clustering job
+            // lint:allow(happy-path-log) training milestone: each street's clustering runs for hours
             tracing::info!(%street, "beginning clustering");
             Box::pin(Box::pin(Self::cluster(street, client)).await.stream(client)).await;
         }

@@ -1,7 +1,7 @@
 use crate::*;
 
 /// One choice on a path: whose turn it was, the infoset they were in, and the edge they took.
-/// [`Node::decisions`] yields these walking up, [`Encoding::replay`] walking down, so reach
+/// [`Node::decisions`] yields these walking up, [`Encoding::choices`] walking down, so reach
 /// computations consume either direction identically.
 #[derive(Clone, Copy)]
 pub struct Choice<F>

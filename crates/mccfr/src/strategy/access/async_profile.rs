@@ -1,6 +1,6 @@
+use crate::units::*;
 use crate::*;
 use monge::Density;
-use pokerkit::*;
 
 /// Async variant of [`Solution`] for database-backed or parallel training.
 ///
@@ -39,99 +39,54 @@ pub trait AsyncProfile: CfrSpec + Send + Sync {
             .decisions()
             .filter(|choice| choice.turn() != self.traverser())
             .collect::<Vec<_>>();
-        let (policies, samples) = futures::future::join(
-            futures::future::join_all(path.iter().map(|choice| self.policy(choice.info()))),
-            futures::future::join_all(path.iter().map(|choice| self.sample(choice.info()))),
-        )
-        .await;
-        let (cf, sm) = path
-            .iter()
-            .zip(policies.iter())
-            .zip(samples.iter())
-            .fold((1.0, 1.0), |(cf, sm), ((choice, pol), smp)| {
-                (cf * pol.density(choice.edge()), sm * smp.density(choice.edge()))
-            });
-        cf / sm
+        futures::future::join_all(path.iter().map(|choice| async move {
+            futures::future::join(self.policy(choice.info()), self.sample(choice.info())).await
+        }))
+        .await
+        .into_iter()
+        .zip(&path)
+        .fold(Reach::default(), |reach, ((policy, sample), choice)| {
+            reach.step(policy.density(choice.edge()), sample.density(choice.edge()))
+        })
+        .ratio()
     }
 
     /// Recursive DFS accumulating reach during descent. Fetches policy (+ sample
     /// if non-walker) once per internal node, then `.density(edge)` per child.
-    async fn recursed_value(
-        &self,
-        root: &Node<'_, Self::F>,
-        node: &Node<'_, Self::F>,
-        rel: Probability,
-        smp: Probability,
-    ) -> Utility {
+    async fn recursed_value(&self, root: &Node<'_, Self::F>, node: &Node<'_, Self::F>, reach: Reach) -> Utility {
         if node.width() == 0 {
-            return rel / smp * node.game().payoff(root.game().turn());
+            return reach.ratio() * node.game().payoff(root.game().turn());
         }
         let chance = node.game().turn() == <TurnOf<Self>>::chance();
         let walker = node.game().turn() == self.traverser();
         let policy = if chance { None } else { Some(self.policy(node.info()).await) };
         let sample = if !chance && !walker { Some(self.sample(node.info()).await) } else { None };
         let mut total = 0.0;
-        for (child, edge) in node.edges() {
-            let r = rel * policy.as_ref().map_or(1.0, |p| p.density(edge));
-            let s = smp * sample.as_ref().map_or(1.0, |q| q.density(edge));
-            total += self.recursed_value(root, &node.at(child), r, s).await;
+        for Child(edge, ref child) in node.children() {
+            let reach = reach.step(
+                policy.as_ref().map_or(1.0, |p| p.density(edge)),
+                sample.as_ref().map_or(1.0, |q| q.density(edge)),
+            );
+            total += self.recursed_value(root, child, reach).await;
         }
         total
     }
 
     /// Fused regret + EV per infoset: one `ancestor_reach` and one policy fetch
     /// per root, then `recursed_value` per edge — no second tree traversal.
-    async fn dfs(&self, infoset: &InfoSet<Self::F>) -> (Over<EdgeOf<Self>, Regret>, Utility) {
-        let span = infoset.span();
-        let mut regrets = std::collections::HashMap::<EdgeOf<Self>, Utility>::new();
-        let mut payoff = 0.0;
-        for root in &span {
+    async fn dfs(&self, infoset: &InfoSet<Self::F>) -> Gains<EdgeOf<Self>> {
+        let mut gains = Gains::default();
+        for ref root in infoset.span() {
             let reach = self.ancestor_reach(root).await;
             let policy = self.policy(root.info()).await;
-            let mut actions = Vec::new();
-            for (child, edge) in root.edges() {
-                let v = reach * self.recursed_value(root, &root.at(child), 1.0, 1.0).await;
-                actions.push((*edge, v));
+            let mut values = Over::default();
+            for Child(edge, ref child) in root.children() {
+                values.accumulate(*edge, reach * self.recursed_value(root, child, Reach::default()).await);
             }
-            let ev = actions.iter().map(|(e, v)| policy.density(e) * v).sum::<Utility>();
-            payoff += ev;
-            for (edge, cfv) in actions {
-                debug_assert!(!cfv.is_nan());
-                debug_assert!(!cfv.is_infinite());
-                *regrets.entry(edge).or_default() += cfv - ev;
-            }
+            let payoff = values.iter().map(|Scored(e, v)| policy.density(e) * v).sum::<Utility>();
+            gains = gains.learn(values, payoff);
         }
-        (regrets.into_iter().collect(), payoff)
-    }
-
-    /// Policy-weighted expected utility at this node.
-    async fn expected_value(&self, root: &Node<'_, Self::F>) -> Utility {
-        debug_assert_eq!(self.traverser(), root.game().turn());
-        let reach = self.ancestor_reach(root).await;
-        let policy = self.policy(root.info()).await;
-        let mut total = 0.0;
-        for (child, edge) in root.edges() {
-            total += policy.density(edge) * self.recursed_value(root, &root.at(child), 1.0, 1.0).await;
-        }
-        reach * total
-    }
-
-    /// Counterfactual value of taking an action at a node.
-    async fn cfactual_value(&self, root: &Node<'_, Self::F>, edge: &EdgeOf<Self>) -> Utility {
-        debug_assert_eq!(self.traverser(), root.game().turn());
-        let reach = self.ancestor_reach(root).await;
-        let child = root.step(edge).expect("edge belongs to outgoing branches");
-        reach * self.recursed_value(root, &child, 1.0, 1.0).await
-    }
-
-    /// Expected value of an information set under current strategy.
-    async fn infoset_value(&self, infoset: &InfoSet<Self::F>) -> Utility {
-        self.dfs(infoset).await.1
-    }
-
-    /// Regret gains for all edges in an information set.
-    async fn regret_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Regret> {
-        self.dfs(infoset).await.0
+        gains
     }
 
     async fn policy_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Policy> {
@@ -182,34 +137,12 @@ where
         Flow::ancestor_reach(self, root)
     }
 
-    async fn recursed_value(
-        &self,
-        root: &Node<'_, Self::F>,
-        node: &Node<'_, Self::F>,
-        rel: Probability,
-        smp: Probability,
-    ) -> Utility {
-        Flow::recursed_value(self, root, node, rel, smp)
+    async fn recursed_value(&self, root: &Node<'_, Self::F>, node: &Node<'_, Self::F>, reach: Reach) -> Utility {
+        Flow::recursed_value(self, root, node, reach)
     }
 
-    async fn dfs(&self, infoset: &InfoSet<Self::F>) -> (Over<EdgeOf<Self>, Regret>, Utility) {
+    async fn dfs(&self, infoset: &InfoSet<Self::F>) -> Gains<EdgeOf<Self>> {
         Flow::dfs(self, infoset)
-    }
-
-    async fn expected_value(&self, root: &Node<'_, Self::F>) -> Utility {
-        Flow::expected_value(self, root)
-    }
-
-    async fn cfactual_value(&self, root: &Node<'_, Self::F>, edge: &EdgeOf<Self>) -> Utility {
-        Flow::cfactual_value(self, root, edge)
-    }
-
-    async fn infoset_value(&self, infoset: &InfoSet<Self::F>) -> Utility {
-        Flow::infoset_value(self, infoset)
-    }
-
-    async fn regret_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Regret> {
-        Flow::regret_vector(self, infoset)
     }
 
     async fn policy_vector(&self, infoset: &InfoSet<Self::F>) -> Over<EdgeOf<Self>, Policy> {

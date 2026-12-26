@@ -2,8 +2,6 @@
 
 use super::*;
 use monge::Density;
-use rand::distr::Distribution;
-use rand::distr::weighted::WeightedIndex;
 
 /// Biases exploration toward actions with higher policy mass, concentrating
 /// effort on the strategically important parts of the tree.
@@ -36,15 +34,6 @@ impl TargetedSampling {
         P: Flow,
     {
         let ref samples = profile.iterated_strategy(node.info());
-        let index = WeightedIndex::new(
-            branches
-                .edges()
-                .iter()
-                .map(|edge| samples.density(edge))
-                .map(|weight| weight.max(profile.curiosity())),
-        )
-        .expect("at least one policy > 0")
-        .sample(&mut profile.rng(node));
-        branches.only(index)
+        Sampling::weighted(profile, node, branches, |edge| samples.density(edge).max(profile.curiosity()))
     }
 }
