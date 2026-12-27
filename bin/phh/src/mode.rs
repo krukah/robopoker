@@ -5,7 +5,7 @@ pub(crate) enum Mode {
     /// Replay every hand: does settlement reproduce the log, and does the
     /// engine agree about turn order and street boundaries?
     Conform,
-    /// Measure observed bet sizes against the live `Size` grid.
+    /// Measure observed bet sizes against the live `Grid`.
     Calibrate {
         /// Restrict to one player's raises, e.g. `Pluribus`.
         #[arg(long)]

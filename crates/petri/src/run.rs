@@ -1,8 +1,8 @@
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
 use monge::Density;
 use neural::*;
-use pokerkit::*;
 
 /// [`DeepCfr`] under external sampling, on the game `G` names, with the networks `P`.
 pub struct Run<G, P>

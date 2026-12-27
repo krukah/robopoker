@@ -32,9 +32,13 @@ where
         self.payoff
     }
 
-    /// Total visits across all decisions.
+    /// How often training came to the information set. Each time, it counts every decision.
     pub fn count(&self) -> u64 {
-        self.decisions().iter().map(mccfr::Decision::visits).sum()
+        self.decisions()
+            .iter()
+            .map(mccfr::Decision::visits)
+            .max()
+            .unwrap_or_default()
     }
 
     /// The normalized probability of one edge.

@@ -9,7 +9,7 @@ use subgame::*;
 /// Maps poker game states to info-set identifiers, via a lookup table from
 /// suit-isomorphic hands ([`Isomorphism`]) to strategic abstraction buckets
 /// ([`Abstraction`]) — the output of the k-means clustering pipeline, hydrated
-/// from PostgreSQL under the `database` feature. `H` is the [`Hindsight`] its keys keep.
+/// from PostgreSQL under the `server` feature. `H` is the [`Hindsight`] its keys keep.
 #[derive(Default)]
 pub struct NlheEncoder<H = Myopic>(
     pub(super) BTreeMap<Isomorphism, Abstraction>,
@@ -93,8 +93,31 @@ where
         NlhePublic::at(game, past)
     }
 
-    fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self> {
-        NlheSecret::from(self.abstraction(&game.sweat()))
+    fn secret(&self, game: &GameOf<Self>, turn: NlheTurn) -> SecretOf<Self> {
+        NlheSecret::from(self.abstraction(&match Turn::from(turn) {
+            Turn::Choice(position) => game.sweat_at(position),
+            _ => game.sweat(),
+        }))
+    }
+}
+
+/// Payoffs by rollout: the mean over playouts of the blueprint, each player's tilted as it picked.
+impl<H> Frontier for NlheEncoder<H>
+where
+    H: Hindsight,
+{
+    const PICKS: usize = Bias::COUNT;
+
+    fn payoff<P, R>(&self, blueprint: &P, at: &Horizon<NlheGame>, picks: &Picks<NlheTurn>, rng: &mut R) -> Utility
+    where
+        P: Profile<F = NlheInfo<H>>,
+        R: rand::Rng + ?Sized,
+    {
+        let rollouts = FrontierHyperParams::get().rollouts();
+        (0..rollouts)
+            .map(|_| self.rollout(blueprint, at, picks, rng))
+            .sum::<Utility>()
+            / rollouts as Utility
     }
 }
 
@@ -102,47 +125,45 @@ impl<H> NlheEncoder<H>
 where
     H: Hindsight,
 {
-    /// Single Monte Carlo rollout from a frontier game state under biased strategies.
-    ///
-    /// The rollout's own growing path is a [`Story`], distinct by type from the prefix it
-    /// extends, so it can't be fed back in as one by mistake.
-    pub(crate) fn biased_rollout<P, R>(&self, profile: &P, at: &Horizon<NlheGame>, picks: Picks, rng: &mut R) -> Utility
+    /// Boards an all-in is averaged over. They cost far less than the line that reached it, and
+    /// whole stacks riding on one of them is most of a rollout's noise.
+    const RUNOUTS: usize = 1 << 4;
+
+    /// One playout to the end of the hand. Its own path is a [`Story`], distinct by type from the
+    /// prefix it extends, so it can't be fed back in as one by mistake.
+    fn rollout<P, R>(&self, blueprint: &P, at: &Horizon<NlheGame>, picks: &Picks<NlheTurn>, rng: &mut R) -> Utility
     where
         P: Profile<F = NlheInfo<H>>,
         R: rand::Rng + ?Sized,
     {
-        let pos = Turn::from(at.internal()).position();
-        let mut game = Game::from(*at.game());
-        let mut story: Story<NlheGame> = Story::from(at.prefix());
+        let mut twin = at.twin();
+        let mut story = Story::from(at.prefix());
         loop {
+            let game = Game::from(*twin.real());
+            let turn = twin.real().turn();
             match game.turn() {
-                Turn::Terminal => return Self::settle(&game, pos),
+                Turn::Terminal => return twin.real().payoff(at.walker()),
                 Turn::Chance if game.states().iter().all(|s| *s != State::Betting) => {
                     return (0..Self::RUNOUTS)
-                        .map(|_| Self::settle(&Self::runout(game, rng), pos))
+                        .map(|_| NlheGame::from(Self::runout(game, rng)).payoff(at.walker()))
                         .sum::<Utility>()
                         / Self::RUNOUTS as Utility;
                 }
                 Turn::Chance => {
-                    story.push(Descent(NlheTurn::chance(), NlheEdge::from(Edge::Draw)));
-                    game = game.apply(game.reveal(rng));
+                    let draw = game.reveal(rng);
+                    story.push(Descent(turn, NlheEdge::from(Edge::Draw)));
+                    twin = twin.map(|game| NlheGame::from(Game::from(*game).apply(draw)));
                 }
-                Turn::Choice(i) => {
-                    let info = self.encode(&NlheGame::from(game), story.iter().rev().map(|d| d.1));
-                    let dist = profile.averaged_strategy(&info);
-                    let bias = if i == pos { picks.own() } else { picks.other() };
-                    let edge = Self::sample_biased(&dist, bias, rng);
-                    let action = game.actionize(Edge::from(edge));
-                    story.push(Descent(NlheTurn::from(i), edge));
-                    game = game.apply(game.snap(action));
+                Turn::Choice(_) => {
+                    let info = self.encode(twin.told(), story.iter().rev().map(|d| d.1));
+                    let edge = Self::lean(&blueprint.averaged_strategy(&info), Bias::from(picks.of(turn)), rng);
+                    let real = NlheEdge::from(game.reply(twin.told().as_ref(), Edge::from(edge)));
+                    story.push(Descent(turn, edge));
+                    twin = Twin::new(twin.real().apply(real), twin.retold().map(|told| told.apply(edge)));
                 }
             }
         }
     }
-
-    /// Boards an all-in is averaged over. They cost far less than the line that reached it, and
-    /// whole stacks riding on one of them is most of a rollout's noise.
-    const RUNOUTS: usize = 1 << 4;
 
     fn runout<R>(mut game: Game, rng: &mut R) -> Game
     where
@@ -154,89 +175,16 @@ where
         game
     }
 
-    fn settle(game: &Game, position: usize) -> Utility {
-        game.settlements()
-            .get(position)
-            .map(|s| Utility::from(s.won()))
-            .expect("valid position")
-    }
-
-    /// Samples an edge of a blueprint policy, tilted toward one kind of action.
-    fn sample_biased<R>(dist: &Over<NlheEdge, Policy>, bias: Continuation, rng: &mut R) -> NlheEdge
+    /// Samples an edge of a blueprint policy, tilted by `bias`.
+    fn lean<R>(policy: &Over<NlheEdge, Policy>, bias: Bias, rng: &mut R) -> NlheEdge
     where
         R: rand::Rng + ?Sized,
     {
-        dist.iter()
-            .map(|Scored(edge, policy)| Scored(*edge, policy * Self::tilt(Edge::from(*edge), bias)))
+        policy
+            .iter()
+            .map(|Scored(edge, policy)| Scored(*edge, policy * bias.tilt(Edge::from(*edge))))
             .draw(rng)
             .expect("some edge to follow")
-    }
-
-    /// How much likelier each continuation makes `edge`: 0 is the blueprint itself, and the rest
-    /// favor folding, calling and raising in turn.
-    fn tilt(edge: Edge, bias: Continuation) -> Probability {
-        match bias.index() {
-            1 if edge.is_folded() => FrontierHyperParams::get().bias(),
-            2 if !edge.is_folded() && !edge.is_aggro() => FrontierHyperParams::get().bias(),
-            3 if edge.is_aggro() => FrontierHyperParams::get().bias(),
-            _ => 1.0,
-        }
-    }
-}
-
-/// Frontier payoffs from biased rollouts: the mean over playouts where the two players
-/// follow their continuations of the blueprint.
-impl<H> Frontier<{ pokerkit::FRONTIER_LEAVES }> for NlheEncoder<H>
-where
-    H: Hindsight,
-{
-    fn holding(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self> {
-        NlheSecret::from(self.abstraction(&game.sweat_at(Turn::from(turn).position())))
-    }
-
-    fn payoff<P, R>(&self, blueprint: &P, at: &Horizon<NlheGame>, picks: Picks, rng: &mut R) -> Utility
-    where
-        P: Profile<F = NlheInfo<H>>,
-        R: rand::Rng + ?Sized,
-    {
-        let rollouts = FrontierHyperParams::get().rollouts();
-        (0..rollouts)
-            .map(|_| self.biased_rollout(blueprint, at, picks, rng))
-            .sum::<Utility>()
-            / rollouts as Utility
-    }
-}
-
-impl<H> Redeal for NlheEncoder<H>
-where
-    H: Hindsight,
-{
-    /// Rejection-samples a hole in the secret's bucket. `MAX_REJECTIONS` misses give up on it:
-    /// one inconsistent hand beats crashing a 10-hour benchmark.
-    fn redeal<R>(&self, game: &GameOf<Self>, deal: DealOf<Self>, rng: &mut R) -> Option<GameOf<Self>>
-    where
-        R: rand::Rng + ?Sized,
-    {
-        const MAX_REJECTIONS: usize = 10_000;
-        let position = Turn::from(deal.turn()).position();
-        let baseline = Game::from(*game);
-        let available = Hand::or(Hand::from(baseline.deck()), Hand::from(baseline.seats()[position].cards()));
-        let mut holes = std::iter::repeat_with(|| Deck::from(available).hole(rng))
-            .map(|hole| NlheGame::from(baseline.deal(position, hole)));
-        let Some(secret) = deal.secret() else {
-            return holes.next();
-        };
-        let dealt = holes
-            .take(MAX_REJECTIONS)
-            .find(|game| NlheSecret::from(self.abstraction(&game.sweat_at(position))) == secret);
-        if dealt.is_none() {
-            tracing::warn!(
-                ?secret,
-                max_rejections = MAX_REJECTIONS,
-                "rejection sampling exhausted; falling back to unconstrained hole",
-            );
-        }
-        dealt
     }
 }
 

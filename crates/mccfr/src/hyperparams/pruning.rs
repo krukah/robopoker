@@ -36,8 +36,8 @@ impl PruningHyperParams {
 impl Default for PruningHyperParams {
     fn default() -> Self {
         Self {
-            // Actions with regret below this are candidates for pruning (-300k ≈ 3× max pot).
-            // Above the regret floor so floored actions can recover via exploration.
+            // In the game's own units of utility. Above the regret floor, so that a floored
+            // action can recover through exploration.
             threshold: -3e5,
             // Probability of sampling pruned actions anyway.
             explore: 0.05,

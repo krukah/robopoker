@@ -1,45 +1,41 @@
 # arena
 
-Hand history analysis with AIVAT variance reduction.
-
-`arena` turns stored No-Limit Hold'em hand histories into statistically sound performance estimates. It replays each hand through the game engine, then applies **AIVAT** — using a trained MCCFR blueprint as a control variate to strip out the luck of card deals and action choices, sharpening win-rate estimates without introducing bias.
-
-## Architecture
+`arena` turns stored hand histories into performance estimates. It replays each hand through the
+game engine, then applies the card half of **AIVAT**: a trained blueprint is the control variate
+that takes the luck of the turn and river out of a result. AIVAT covers heads-up hands only.
 
 ```mermaid
 flowchart TD
     DB[("PostgreSQL<br/>hands / players / actions")]
     DB -->|"EvaluationRepository::eval_bundle"| BUNDLE["HandRecord + Participants + Plays"]
-    BUNDLE --> REP["Replayer / replay()"]
-    REP -->|reconstruct Game states| RECAP["Recap, per-hand result"]
+    BUNDLE --> REP["Replay::replay"]
+    REP -->|rebuild the Witness| RECAP["Recap, per-hand result"]
     RECAP -->|"Metrics::summarize"| SUM["Summary<br/>raw win-rate, stddev"]
     BUNDLE --> AIVAT["Aivat::evaluate"]
-    BP[("blueprint + isomorphism tables")] -->|eval_policy / eval_abstraction| AIVAT
-    AIVAT -->|per-hand corrections| RES["AivatResult<br/>raw vs adjusted"]
+    BP[("blueprint + isomorphism tables")] -->|eval_chance_correction| AIVAT
+    AIVAT -->|per hand| RES["adjusted result"]
     SUM --> DELTA["Aivat::summarize"]
     RES --> DELTA
-    DELTA --> OUT["AivatDelta<br/>variance-reduced win-rate,<br/>reduction factor, p-value"]
+    DELTA --> OUT["AivatDelta<br/>adjusted winnings,<br/>reduction factor, p-value"]
 ```
 
-At every decision and post-flop chance node, the blueprint's expected value supplies a mean-zero correction term:
+Each deal of the turn or river supplies a correction term:
 
 ```mermaid
 flowchart LR
-    subgraph walk["Replayer walk over Plays"]
-        H["hero action node"]
-        V["villain action node"]
-        C["chance node, turn / river"]
-    end
-    BP[("blueprint EVs and policy")]
-    H -->|"action_correction: expected minus observed value"| ACC[("sum of corrections")]
-    V -->|"negated hero-perspective correction"| ACC
-    C -->|"chance_correction: expected minus observed baseline"| ACC
-    BP --> H
-    BP --> V
-    BP --> C
-    ACC -->|"adjusted = raw + corrections"| RES["AivatResult"]
+    C["chance node, turn / river"] -->|"every card that could come"| AVG["average baseline"]
+    C -->|"the card that came"| OBS["observed baseline"]
+    BP[("V(I) of the next player to act")] --> AVG
+    BP --> OBS
+    AVG -->|"average minus observed"| ACC[("sum of corrections")]
+    OBS --> ACC
+    ACC -->|"adjusted = raw + corrections"| RES["adjusted result"]
 ```
 
-`EvaluationRepository` bulk-loads each hand as a `(HandRecord, Participants, Plays)` bundle; `Replayer` walks it through the engine to produce a `Recap`, and `Metrics::summarize` folds recaps into a `Summary` (raw win-rate, VPIP/PFR, stddev). In parallel, `Aivat::evaluate` re-walks the same hand and, at every hero action, villain action, and post-flop chance node, looks up the blueprint's expected values to compute a correction (`action_correction` and `chance_correction` are the two control variates). `Aivat::summarize` combines the per-hand `AivatResult`s with the raw `Summary` into an `AivatDelta` reporting adjusted win-rate, variance-reduction factor, and significance.
+A correction averages to zero over the deal whoever is playing, so the estimate is unbiased for a bot and a person alike.
 
-The intuition: AIVAT is a control-variate estimator. It adds a mean-zero correction — the difference between the blueprint's *expected* outcome and the one that actually happened — so favorable and unfavorable chance events cancel out. The estimate stays unbiased while its variance drops sharply, letting you distinguish real skill from noise in far fewer hands.
+Three sources of luck stay in the result:
+
+- **Which action a mixed strategy drew.** AIVAT's action terms need a value for each action. The blueprint stores one value for the whole information set (`mccfr::Encounter`), so there is nothing to compare. They would also need the player's true policy, which only the plain `blueprint` bot has on file.
+- **The hole cards and the flop.** The flop alone has 17,296 deals.
+- **A runout after an all-in**, where nobody acts again.

@@ -11,7 +11,13 @@ keywords     = ["clustering", "kmeans", "abstraction", "emd"]
 categories   = ["algorithms", "mathematics"]
 
 [lib]
+bench   = false
 doctest = false
+
+[[bench]]
+name              = "clusters"
+harness           = false
+required-features = ["fixtures"]
 
 [features]
 fixtures = []                                                                      # test constructors, for suites in other crates
@@ -31,6 +37,9 @@ tokio-postgres = { version = "0.7", optional = true }
 async-trait    = { version = "0.1", optional = true }
 rayon          = "1.10"
 rand           = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
 
 [lints]
 workspace = true

@@ -4,7 +4,7 @@ use crate::*;
 /// hands. A [`CfrGame`] whose edges are already lossless is its own pure game; one whose edges
 /// forget something pairs a `Rules` with an [`Approximation`].
 pub trait Rules: Copy {
-    /// Chip-exact and chance-resolved.
+    /// Exact, with chance resolved.
     type Move: Copy;
     type Turn: CfrTurn;
 

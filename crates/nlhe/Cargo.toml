@@ -27,6 +27,9 @@ kicker         = { workspace = true }
 monge          = { workspace = true }
 mccfr          = { version = "3.0", path = "../mccfr", default-features = false }
 subgame        = { workspace = true }
+nesting        = { workspace = true }
+exact          = { workspace = true }
+lbr            = { workspace = true }
 neural         = { workspace = true, optional = true }
 rosetta        = { workspace = true, optional = true }
 daybook        = { workspace = true, optional = true }

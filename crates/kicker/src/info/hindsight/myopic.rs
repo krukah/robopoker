@@ -1,7 +1,7 @@
 use super::*;
 use pokerkit::*;
 
-/// The current street's edges and nothing before them: the historical key, byte for byte.
+/// The current street's edges and nothing before them.
 #[derive(Debug, Default, Clone, Copy, Eq, Hash, PartialEq, Ord, PartialOrd)]
 pub struct Myopic(pub(super) Subgame);
 

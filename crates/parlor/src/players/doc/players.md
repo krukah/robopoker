@@ -1,28 +1,32 @@
-Player implementations for different game contexts.
+The players that sit at a table.
 
-The bot zoo is compositional: every axis is a [`Brain`] wrapper.
-[`Blueprint`] is the leaf (in-memory lookup); [`Search<B>`] re-solves each
-postflop decision; [`Nest<B>`] re-solves off-tree bets; [`Dirac<B>`] sharpens the
-inner distribution to a Dirac delta. Stack in canonical order
-(`Dirac<Nest<Search<Blueprint>>>`) and wrap with [`Agent<B>`] to get a `Player`.
-[`Tag::zoo`] is the single runtime → comptime binding both slumbot and the
-hosting server use.
+An [`Agent`] is any [`Bot`](pokerkit::Bot) with a blueprint to play from. The bot's two choices are
+the only two branches in how it decides:
 
 ```mermaid
 flowchart LR
-  B["Blueprint<br/>lookup"] --> S["Search<br/>re-solve at the decision"]
-  S --> N["Nest<br/>+1 action at entry"]
-  N --> D["Dirac<br/>argmax (output layer)"] --> Out(["action"])
+  R(["Witness"]) --> Q{"search?"}
+  Q -->|"no, or preflop"| L["Model::policy<br/>look it up"]
+  Q -->|yes| S["Model::solve<br/>re-solve it"]
+  S -.->|"no tree reached<br/>the decision"| L
+  S <-->|"what every hand<br/>would have done"| N[("Notes")]
+  L --> D{"dirac?"}
+  S --> D
+  D -->|no| M["sample"]
+  D -->|yes| A["likeliest action"]
 ```
 
-- **`Dirac`** is a pure *output* transform (argmax the final policy), valid over
-  everything, including `Dirac<Blueprint>`.
-- **`Search`** runs `adapt_full`: both hands dealt from their ranges, every deal a
-  frontier. Its bots carry the `depth+world` label.
-- **`Nest`** is a re-solve *trigger + a menu edit*, so it needs a `Search` to attach
-  to. [`Translation::Exact`](pokerkit::Translation) turns it on at runtime; it runs
-  `adapt_nested` and hands anything on the grid to the brain inside it.
+A solve starts where the street did, so that everyone's bets since are choices of the solve. A bet the
+grid lacks is on the menu where it was made, at its real size. That holds under every
+[`Translation`](pokerkit::Translation), which only says how *lookups* read such a bet.
 
-`depth` and `world` were once separate bots with half a search each. They lost to
-the plain blueprint, so [`Variant::retired`](pokerkit::Variant::retired)
-keeps only their names, for the hands they played.
+A bot that searches does not play its blueprint, so it cannot range itself by it. [`Notes`] keep what
+each solve of the hand would have done with every hand, and the next solve starts from them. The other
+players are ranged by the blueprint. [`Agent::policy`] reads the notes and takes none, so a caller
+that never asks for a decision gets the blueprint's ranges throughout.
+
+[`Model`] is a blueprint with its key type hidden, so an [`Agent`] is one plain struct under every
+`--lookback`.
+
+[`Responder`] is no bot of ours. It reads a blueprint and plays whatever wins the most off it, off
+the grid included. [`Model::responder`] seats it.

@@ -1,6 +1,5 @@
 use super::*;
 use deuce::*;
-use pokerkit::Translated;
 use pokerkit::*;
 use std::ops::Not;
 
@@ -779,6 +778,23 @@ impl<const P: usize> GameN<P> {
         self.options().flat_map(|action| self.unfold(depth, action)).collect()
     }
 
+    /// The [`choices`](Self::choices) with every bet in them once.
+    pub fn menu(&self, depth: usize) -> Path {
+        self.choices(depth)
+            .into_iter()
+            .filter(|edge| self.name(*edge, depth) == *edge)
+            .collect()
+    }
+
+    /// The edge that what `edge` plays here reads back as. Rounded to chips several sizes can be one
+    /// bet, and this is the one name it goes by.
+    pub fn name(&self, edge: Edge, depth: usize) -> Edge {
+        match edge {
+            Edge::Draw => edge,
+            _ => self.approximate(self.snap(self.actionize(edge)), depth),
+        }
+    }
+
     /// Expands an action into edges using the street/depth bet grid.
     /// Non-raise actions map 1:1; raises expand to all grid sizes
     /// available at this `(street, depth)` cell. Only a raise looks the grid up.
@@ -809,25 +825,45 @@ impl<const P: usize> GameN<P> {
         }
     }
 
-    /// Translates an action under the policy `T`: an on-tree [`Edge`], or under [`Exact`] the
-    /// off-tree raise itself. A raise of the whole stack is a shove, and one the menu has no
-    /// size for reads against the street's last cell.
-    pub fn translate<T, R>(&self, action: Action, depth: usize, rng: &mut R) -> Translated<Edge, T::Free<Action>>
+    /// The on-tree edge `action` reads as. The policy `T` places a raise that [strays](Self::strays)
+    /// from the grid, against the street's last cell where the menu has no sizes left.
+    pub fn translate<T, R>(&self, action: Action, depth: usize, rng: &mut R) -> Edge
     where
-        T: Translate,
+        T: Snapping,
         R: rand::Rng + ?Sized,
     {
         match action {
-            Action::Blind(_) => Translated::Snap(Edge::Call),
-            Action::Raise(chips) if chips >= self.to_shove() => Translated::Snap(Edge::Shove),
-            Action::Raise(chips) if Edge::raises(self.street(), depth).next().is_none() => Translated::Snap(
-                self.wager(chips, pokerkit::MAX_RAISE_REPEATS)
-                    .translate::<Snap, _, _>((), rng)
-                    .snapped(),
-            ),
-            Action::Raise(chips) => self.wager(chips, depth).translate::<T, _, _>(action, rng),
-            _ => Translated::Snap(Edge::from(action)),
+            Action::Blind(_) => Edge::Call,
+            Action::Raise(chips) => self.size(chips, depth).unwrap_or_else(|| {
+                if Edge::raises(self.street(), depth).next().is_some() {
+                    self.wager(chips, depth).translate::<T, _>(rng)
+                } else {
+                    self.wager(chips, pokerkit::MAX_RAISE_REPEATS).translate::<Snap, _>(rng)
+                }
+            }),
+            _ => Edge::from(action),
         }
+    }
+
+    /// Whether `action` is one no edge of the menu comes to.
+    pub fn strays(&self, action: Action, depth: usize) -> bool {
+        matches!(action, Action::Raise(chips) if self.size(chips, depth).is_none())
+    }
+
+    /// The edge a raise of `chips` really is: the closest within [`GRID_TOLERANCE`], each taken at
+    /// what it bets here. A minimum raise can make several alike, and then it is the largest.
+    fn size(&self, chips: Chips, depth: usize) -> Option<Edge> {
+        Edge::raises(self.street(), depth)
+            .chain(std::iter::once(Edge::Shove))
+            .filter_map(|edge| match self.snap(self.actionize(edge)) {
+                Action::Raise(size) | Action::Shove(size) => {
+                    Some((edge, size, size.abs_diff(chips.min(self.to_shove()))))
+                }
+                _ => None,
+            })
+            .filter(|(_, size, gap)| f64::from(*gap) <= GRID_TOLERANCE * f64::from(self.pot().max(*size)))
+            .max_by_key(|(_, _, gap)| std::cmp::Reverse(*gap))
+            .map(|(edge, _, _)| edge)
     }
 
     /// A raise of `chips` made here, `depth` raises into the street.
@@ -842,7 +878,6 @@ impl<const P: usize> GameN<P> {
             Translation::Snap => self.settle::<Snap>(action, depth),
             Translation::Harmonic => self.settle::<Harmonic>(action, depth),
             Translation::Phargmax => self.settle::<Phargmax>(action, depth),
-            Translation::Exact => self.settle::<Hybrid>(action, depth),
         }
     }
 
@@ -856,7 +891,6 @@ impl<const P: usize> GameN<P> {
         use std::hash::BuildHasher;
         let seed = std::hash::BuildHasherDefault::<std::hash::DefaultHasher>::default().hash_one((self, action));
         self.translate::<T, _>(action, depth, &mut rand::rngs::SmallRng::seed_from_u64(seed))
-            .snapped()
     }
 
     /// This state as training would hold it, had the raise out of `before` been its on-tree
@@ -869,6 +903,16 @@ impl<const P: usize> GameN<P> {
             .map(|edge| before.apply(before.snap(before.actionize(edge))))
             .filter(|told| told.turn() == self.turn())
             .unwrap_or(*self)
+    }
+
+    /// What `edge` means here, chosen as if this were `told`. The answer to an all-in is itself
+    /// all-in, so where the bet was only told as one, that answer is a call.
+    pub fn reply(&self, told: &Self, edge: Edge) -> Edge {
+        if edge.is_shove() && self.may_call() && !told.may_call() {
+            Edge::Call
+        } else {
+            edge
+        }
     }
 
     /// Maps an action to the nearest legal action in the current state.

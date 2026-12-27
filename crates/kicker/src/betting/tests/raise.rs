@@ -15,24 +15,24 @@ impl Raise {
 #[test]
 fn translate_opening_classical_nearest_ties_low() {
     let ref mut rng = Raise::seeded();
-    let out = Raise::new(7, 1000, 0, Street::Pref, 0).translate::<Snap, _, _>((), rng);
-    assert_eq!(out, Translated::Snap(Edge::Open(3)));
+    let out = Raise::new(7, 1000, 0, Street::Pref, 0).translate::<Snap, _>(rng);
+    assert_eq!(out, Edge::Open(3));
 }
 
 /// Opening spot: below the smallest open clamps to 2bb.
 #[test]
 fn translate_opening_clamps_low() {
     let ref mut rng = Raise::seeded();
-    let out = Raise::new(1, 1000, 0, Street::Pref, 0).translate::<Snap, _, _>((), rng);
-    assert_eq!(out, Translated::Snap(Edge::Open(2)));
+    let out = Raise::new(1, 1000, 0, Street::Pref, 0).translate::<Snap, _>(rng);
+    assert_eq!(out, Edge::Open(2));
 }
 
 /// Opening spot: above the largest open clamps to 5bb.
 #[test]
 fn translate_opening_clamps_high() {
     let ref mut rng = Raise::seeded();
-    let out = Raise::new(20, 1000, 0, Street::Pref, 0).translate::<Snap, _, _>((), rng);
-    assert_eq!(out, Translated::Snap(Edge::Open(5)));
+    let out = Raise::new(20, 1000, 0, Street::Pref, 0).translate::<Snap, _>(rng);
+    assert_eq!(out, Edge::Open(5));
 }
 
 /// Post-flop: classical+nearest snaps to the closest pot-fraction anchor.
@@ -40,8 +40,8 @@ fn translate_opening_clamps_high() {
 #[test]
 fn translate_postflop_classical_nearest_snaps_to_half() {
     let ref mut rng = Raise::seeded();
-    let out = Raise::new(60, 1000, 100, Street::Flop, 0).translate::<Snap, _, _>((), rng);
-    assert_eq!(out, Translated::Snap(Edge::Raise(Odds::new(1, 2))));
+    let out = Raise::new(60, 1000, 100, Street::Flop, 0).translate::<Snap, _>(rng);
+    assert_eq!(out, Edge::Raise(Odds::new(1, 2)));
 }
 
 /// `Harmonic` policy converges on the GS formula empirically across many samples.
@@ -51,9 +51,9 @@ fn translate_harmonic_monte_carlo() {
     let trials = 50_000;
     let mut half_pot_hits = 0;
     for _ in 0..trials {
-        match Raise::new(60, 1000, 100, Street::Flop, 0).translate::<Harmonic, _, _>((), rng) {
-            Translated::Snap(edge) if edge == Edge::Raise(Odds::new(1, 2)) => half_pot_hits += 1,
-            Translated::Snap(edge) if edge == Edge::Raise(Odds::new(1, 1)) => {}
+        match Raise::new(60, 1000, 100, Street::Flop, 0).translate::<Harmonic, _>(rng) {
+            edge if edge == Edge::Raise(Odds::new(1, 2)) => half_pot_hits += 1,
+            edge if edge == Edge::Raise(Odds::new(1, 1)) => {}
             other => panic!("unexpected: {other:?}"),
         }
     }
@@ -66,9 +66,9 @@ fn translate_harmonic_monte_carlo() {
 #[test]
 fn translate_overbets_toward_all_in() {
     let ref mut rng = Raise::seeded();
-    let mut read = |chips| Raise::new(chips, 180, 20, Street::Flop, 1).translate::<Phargmax, _, _>((), rng);
-    assert_eq!(read(25), Translated::Snap(Edge::Raise(Odds::new(1, 1))));
-    assert_eq!(read(150), Translated::Snap(Edge::Shove));
+    let mut read = |chips| Raise::new(chips, 180, 20, Street::Flop, 1).translate::<Phargmax, _>(rng);
+    assert_eq!(read(25), Edge::Raise(Odds::new(1, 1)));
+    assert_eq!(read(150), Edge::Shove);
 }
 
 /// A bet the menu made reads back as the edge that made it, though a fraction of a small pot
@@ -81,10 +81,9 @@ fn a_raise_on_the_menu_reads_as_itself() {
             for pot in 4..=400 {
                 for edge in Edge::raises(street, depth) {
                     let raise = Raise::new(edge.into_chips(pot), Chips::MAX, pot, street, depth);
-                    assert_eq!(raise.translate::<Snap, _, _>((), rng), Translated::Snap(edge));
-                    assert_eq!(raise.translate::<Harmonic, _, _>((), rng), Translated::Snap(edge));
-                    assert_eq!(raise.translate::<Phargmax, _, _>((), rng), Translated::Snap(edge));
-                    assert_eq!(raise.translate::<Exact, _, _>((), rng), Translated::Snap(edge));
+                    assert_eq!(raise.translate::<Snap, _>(rng), edge);
+                    assert_eq!(raise.translate::<Harmonic, _>(rng), edge);
+                    assert_eq!(raise.translate::<Phargmax, _>(rng), edge);
                 }
             }
         }

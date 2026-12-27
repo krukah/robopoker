@@ -1,9 +1,9 @@
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// Both Deep CFR networks as [`Architecture`]s on a [`Backend`], over an [`Embedder`]: one advantage net per player, refit
-/// from scratch on its memory every time that player walks, and one strategy net fit at the end.
+/// on its memory every time that player walks, and one strategy net fit at the end.
 pub struct CfrNet<X, A = MLP, B = CPU>
 where
     A: Architecture,

@@ -1,5 +1,5 @@
 use crate::*;
-use pokerkit::*;
+use mccfr::units::*;
 
 /// Terminal outcome of a Leduc hand: a fold at a round's spot, or a showdown after both rounds closed.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]

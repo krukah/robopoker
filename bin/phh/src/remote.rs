@@ -3,19 +3,19 @@
 //! [`crate::mind`] is the fast path: an in-memory blueprint answers a lookup in microseconds.
 //! It needs `$DB_URL`, and the production database is private.
 //!
-//! spots, and every hit is a round trip saved.
-//!
-//! only axis left is spots.
+//! Worlds of one spot repeat most of their lookups, so answers are cached: each hit saves a round
+//! trip.
 
+use kicker::ApiSolved;
 use kicker::Edge;
 use kicker::Witness;
 use kicker::dto::GetPolicy;
 use phh::Oracle;
 use phh::Policy;
+use pokerkit::Bot;
 use pokerkit::Probability;
-use pokerkit::Variant;
+use std::collections::BTreeMap;
 use std::collections::HashMap;
-use std::io::Write;
 use std::sync::Mutex;
 
 /// Threads issuing blueprint lookups. The backend answers in a couple of
@@ -34,17 +34,17 @@ pub struct Remote {
     handle: tokio::runtime::Handle,
     cache: Mutex<HashMap<String, Policy>>,
     api: String,
-    route: &'static str,
+    bot: Bot,
 }
 
 impl Remote {
-    pub fn new(api: &str, route: &'static str) -> Self {
+    pub fn new(api: &str, bot: Bot) -> Self {
         Self {
             client: reqwest::Client::new(),
             handle: tokio::runtime::Handle::current(),
             cache: Mutex::new(HashMap::new()),
             api: api.to_string(),
-            route,
+            bot,
         }
     }
 
@@ -64,13 +64,18 @@ impl Remote {
         &self.api
     }
 
-    fn route(&self) -> &'static str {
-        self.route
+    fn bot(&self) -> Bot {
+        self.bot
+    }
+
+    /// `/policy` is a map lookup; `/solve` runs a real CFR re-solve, seconds of *backend* CPU.
+    pub fn route(&self) -> &'static str {
+        if self.solves() { "solve" } else { "policy" }
     }
 
     /// Whether every lookup costs a CFR re-solve rather than a map read.
     pub fn solves(&self) -> bool {
-        self.route() != "policy"
+        self.bot().search()
     }
 
     /// Queries answered from cache rather than over the wire.
@@ -78,24 +83,25 @@ impl Remote {
         self.cache().lock().as_deref().map_or(0, HashMap::len)
     }
 
-    async fn ask(&self, query: &GetPolicy) -> Result<Policy, reqwest::Error> {
-        Ok(self
-            .client()
+    /// The policy a bot of this kind plays. The backend has no dirac route, so the likeliest action
+    /// is taken here.
+    fn sharpen(&self, policy: &BTreeMap<Edge, Probability>) -> Policy {
+        if self.bot().dirac() {
+            nlhe::Strategy::argmax_of(policy).into_iter().collect()
+        } else {
+            policy.clone().into_iter().collect()
+        }
+    }
+
+    async fn ask(&self, query: &GetPolicy) -> Result<Option<ApiSolved>, reqwest::Error> {
+        self.client()
             .post(format!("{}/strategy/{}", self.api(), self.route()))
             .json(query)
             .send()
             .await?
             .error_for_status()?
-            .json::<serde_json::Value>()
-            .await?
-            .get("policy")
-            .and_then(|p| p.get("accumulated"))
-            .and_then(serde_json::Value::as_object)
-            .map_or_default(|m| {
-                m.iter()
-                    .filter_map(|(k, v)| Some((Edge::try_from(k.as_str()).ok()?, v.as_f64()? as Probability)))
-                    .collect::<Policy>()
-            }))
+            .json()
+            .await
     }
 }
 
@@ -111,7 +117,12 @@ impl Oracle for Remote {
         if let Some(policy) = self.cache().lock().ok().and_then(|c| c.get(&key).cloned()) {
             return policy;
         }
-        let policy = self.handle().block_on(self.ask(&query)).unwrap_or_default();
+        let policy = self
+            .handle()
+            .block_on(self.ask(&query))
+            .ok()
+            .flatten()
+            .map_or_default(|solved| self.sharpen(solved.played(witness).policy().accumulated()));
         if let Ok(mut cache) = self.cache().lock() {
             cache.insert(key, policy.clone());
         }
@@ -120,25 +131,6 @@ impl Oracle for Remote {
 }
 
 impl Remote {
-    /// The strategy route a variant maps onto.
-    ///
-    /// The backend already exposes the subgame solvers, so scoring one needs
-    /// no database — only patience. `/policy` is a map lookup; `/full` runs a real CFR re-
-    /// solve against a wall-clock budget and cost about a second each, of *backend* CPU.
-    #[rustfmt::skip]
-    pub fn endpoint(variant: Variant) -> Option<&'static str> {
-        let config = variant.config().filter(|_| !variant.retired())?;
-        if config.dirac() {
-            writeln!(
-                std::io::stderr().lock(),
-                "note: /strategy has no dirac route — scoring `{}` without it",
-                variant.label()
-            )
-            .expect("stderr");
-        }
-        Some(if config.searches() { "full" } else { "policy" })
-    }
-
     /// Duels `spots` across [`LANES`] threads, since each one's lookups are serial.
     ///
     /// Runs on plain OS threads rather than tokio tasks: [`Oracle::policy`] is

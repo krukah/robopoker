@@ -5,7 +5,7 @@ use monge::Support;
 pub trait CfrSecret
 where
     Self: Support,
-    Self: Send + Sync,
+    Self: Send + Sync + 'static,
     Self: Copy + Clone,
     Self: PartialEq + Eq,
     Self: PartialOrd + Ord,

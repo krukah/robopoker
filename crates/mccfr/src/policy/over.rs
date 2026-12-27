@@ -5,9 +5,8 @@ use crate::*;
 /// A vector of per-edge scalars, tagged by what the numbers *mean*. A menu of ordinary length is
 /// held inline, off the heap.
 ///
-/// Regret increments and strategy distributions have the same shape, and both used to be spelled
-/// `Policy<E>` — so passing one where the other was expected type-checked silently. The
-/// [`Meaning`] marker makes it a compile error.
+/// Regret increments and strategy distributions have the same shape. The [`Meaning`] marker makes
+/// passing one for the other a compile error.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Over<E, K>(smallvec::SmallVec<[Scored<E>; 8]>, std::marker::PhantomData<K>)
 where

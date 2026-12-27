@@ -190,7 +190,7 @@ where
 {
     /// An in-memory turn layer over random hands, for driving `Kmeans` without Postgres.
     pub fn random() -> Self {
-        Self {
+        let mut layer = Self {
             street: Street::Turn,
             metric: Box::new(Metric::default()),
             kmeans: Box::new(std::array::from_fn(|_| Histogram::empty(Street::Rive))),
@@ -200,7 +200,10 @@ where
                 .try_into()
                 .expect("N"),
             bounds: Box::default(),
-        }
+        };
+        **layer.centroids_mut() = layer.init_centroids();
+        *layer.boundings_mut() = layer.init_bounds();
+        layer
     }
 }
 

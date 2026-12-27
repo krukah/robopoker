@@ -2,7 +2,7 @@ use crate::*;
 use mccfr::*;
 
 /// The Deep CFR loop (Brown et al. 2019, Alg. 1): `K` traversals per epoch fill the memories,
-/// then the walker's advantage net refits from scratch; the strategy net fits once, at the end.
+/// then the walker's advantage net refits; the strategy net fits once, at the end.
 /// [`Solver`] folds the same vectors into tables instead. The paper assumes [`ExternalSampling`].
 pub trait DeepSolver
 where

@@ -32,12 +32,10 @@ where
 {
     /// Seeds the tree from `root` and primes the pending stack with its branches.
     ///
-    /// `id` is the batch-local tree identifier threaded through to
-    /// [`Node::seed`] for RNG seeding.
+    /// `id` is the tree identifier threaded through to [`Node::seed`] for RNG seeding.
     pub fn new(encoder: &'growth N, profile: &'growth P, root: GameOf<N>, id: usize) -> Self {
         let mut tree = Tree::new(id);
-        let info = encoder.seed(&root);
-        let node = tree.seed(info, root);
+        let node = tree.seed(encoder.encode(&root, std::iter::empty()), root);
         let children = S::sample(profile, &node, encoder.branches(&node));
         Self {
             tree,

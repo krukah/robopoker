@@ -160,15 +160,14 @@ impl Benchmark {
         }
     }
 
-    /// Cube coordinate (4 keys) plus regime and lookback. The opponent is already in the
+    /// The bot (its label and two choices) plus regime and lookback. The opponent is already in the
     /// metric name, so it stays out of the label set.
-    fn labels(&self) -> [KeyValue; 6] {
-        let [v, p, d, w] = self.variant().keys();
+    fn labels(&self) -> [KeyValue; 5] {
+        let [v, s, d] = self.variant().keys();
         [
             v,
-            p,
+            s,
             d,
-            w,
             KeyValue::new("regime", pokerkit::Regime::current().to_string()),
             KeyValue::new("lookback", pokerkit::Lookback::current().to_string()),
         ]

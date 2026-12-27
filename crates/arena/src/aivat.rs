@@ -7,10 +7,11 @@ use pokerkit::*;
 use std::sync::Arc;
 use tokio_postgres::Client;
 
-/// AIVAT variance reduction estimator.
+/// AIVAT over the cards: takes the luck of the turn and river out of a result.
 ///
-/// Uses blueprint strategy probabilities and expected values as control variates to reduce the
-/// variance of player performance estimates.
+/// The baseline is the blueprint's value for each information set the deal could have led to, so
+/// the estimate stays unbiased whoever is playing. AIVAT's action terms need a value for each
+/// action, and the blueprint keeps one for the whole information set.
 pub struct Aivat(Arc<Client>);
 
 impl Aivat {
@@ -18,7 +19,7 @@ impl Aivat {
         Self(client)
     }
 
-    /// Compute AIVAT-adjusted value for a single hand from one player's perspective.
+    /// What the hand won `seat`, less what the turn and river were worth beyond their average.
     pub async fn evaluate(
         &self,
         hand: &HandRecord,
@@ -26,22 +27,12 @@ impl Aivat {
         plays: &[Play],
         seat: Position,
         recap: &Recap,
-    ) -> Result<AivatResult, ArenaError> {
-        let (hero, villain, chance) = self.corrections(hand, parts, plays, seat).await?;
-        let total = hero + villain + chance;
-        Ok(AivatResult {
-            raw: recap.won(),
-            adjusted: Utility::from(recap.won()) + total,
-            corrections: total,
-            hero_corrections: hero,
-            villain_corrections: villain,
-            chance_corrections: chance,
-        })
+    ) -> Result<Utility, ArenaError> {
+        Ok(Utility::from(recap.won()) + self.correction(hand, parts, plays, seat).await?)
     }
 
-    /// Compute AIVAT delta from a batch of results and a precomputed summary.
-    pub fn summarize(summary: &Summary, results: &[AivatResult]) -> AivatDelta {
-        let series = results.iter().map(AivatResult::adjusted).collect::<Vec<Utility>>();
+    /// Compute AIVAT delta from the adjusted results and a precomputed summary.
+    pub fn summarize(summary: &Summary, series: Vec<Utility>) -> AivatDelta {
         let n = series.len() as f32;
         let won = series.iter().sum::<Utility>();
         let mean = Numeric::ratio(won, n);
@@ -58,14 +49,14 @@ impl Aivat {
         }
     }
 
-    /// Compute corrections at hero actions, villain actions, and chance nodes.
-    async fn corrections(
+    /// The turn's and river's corrections, summed.
+    async fn correction(
         &self,
         hand: &HandRecord,
         parts: &[Participant],
         plays: &[Play],
         seat: Position,
-    ) -> Result<(Utility, Utility, Utility), ArenaError> {
+    ) -> Result<Utility, ArenaError> {
         let mut walker = Replayer::new(hand, parts, plays)?;
         let villain_seat = 1 - seat;
         let hero_hole = parts
@@ -78,22 +69,20 @@ impl Aivat {
             .find(|p| p.seat() == villain_seat)
             .map(parlor::Participant::hole)
             .ok_or(ArenaError::Seat(villain_seat))?;
-        let hero = Turn::Choice(seat);
-        let villain = Turn::Choice(villain_seat);
-        let hero_arr = Replay::plays_arrangement(hero_hole, hand.board(), plays);
-        let villain_arr = Replay::plays_arrangement(villain_hole, hand.board(), plays);
-        let mut hero_recall = Witness::try_arrange(hero, hero_arr, Vec::new())?;
-        let mut villain_recall = Witness::try_arrange(villain, villain_arr, Vec::new())?;
+        let stacks = Replay::stacks(parts)?;
+        let sit = |seat, hole| {
+            let reveals = Replay::plays_arrangement(hole, hand.board(), plays);
+            Witness::initial_with(Turn::Choice(seat), reveals, stacks, hand.dealer())
+        };
+        let mut hero_recall = sit(seat, hero_hole);
+        let mut villain_recall = sit(villain_seat, villain_hole);
         let hero_hand = deuce::Hand::from(hero_hole);
         let villain_hand = deuce::Hand::from(villain_hole);
-        let mut hero_total = 0.0f32;
-        let mut villain_total = 0.0f32;
-        let mut chance_total = 0.0f32;
+        let mut total = 0.0f32;
         for play in plays.iter().filter(|p| p.action().is_choice()) {
             if walker.terminal() {
                 break;
             }
-            // Intercept chance nodes for chance corrections before advancing
             while walker.game().turn() == Turn::Chance {
                 if walker.game().street() != Street::Pref
                     && let Some(observed) = walker.peek_deal()
@@ -108,29 +97,15 @@ impl Aivat {
                         )
                         .await?
                 {
-                    chance_total += delta;
+                    total += delta;
                 }
                 walker.deal_one()?;
-            }
-            // Hero action-node correction
-            if walker.game().turn() == hero
-                && play.action().is_choice()
-                && let Some(delta) = self.action_node_correction(&hero_recall, play.action()).await?
-            {
-                hero_total += delta;
-            }
-            // Villain action-node correction (negated for hero's perspective)
-            if walker.game().turn() == villain
-                && play.action().is_choice()
-                && let Some(delta) = self.action_node_correction(&villain_recall, play.action()).await?
-            {
-                villain_total -= delta;
             }
             hero_recall = hero_recall.try_push(play.action())?;
             villain_recall = villain_recall.try_push(play.action())?;
             walker.apply(play.action())?;
         }
-        Ok((hero_total, villain_total, chance_total))
+        Ok(total)
     }
 
     /// Chance-node correction using SQL CTE for batch computation.
@@ -176,32 +151,6 @@ impl Aivat {
         else {
             return Ok(None);
         };
-        let delta = Correction::chance_correction(avg, obs);
-        Ok(Some(if hero_acts_next { delta } else { -delta }))
-    }
-
-    /// Look up blueprint strategy at a decision point and compute the action correction.
-    async fn action_node_correction(&self, recall: &Witness, observed: Action) -> Result<Option<Utility>, ArenaError> {
-        let iso = Isomorphism::from(recall.seen());
-        let Some(abs) = self.0.eval_abstraction(iso).await? else {
-            return Ok(None);
-        };
-        let rows = self
-            .0
-            .eval_policy(Past::recalled(recall), NlheSecret::from(abs), recall.choices(), recall.head().field())
-            .await?;
-        if rows.is_empty() {
-            return Ok(None);
-        }
-        let policy = rows
-            .iter()
-            .map(|(_, w, v)| (*w, *v))
-            .collect::<Vec<(Probability, Utility)>>();
-        if policy.iter().map(|(w, _)| w).sum::<Probability>() <= 0.0 {
-            return Ok(None);
-        }
-        let edge = NlheEdge::from(recall.head().approximate(observed, recall.aggression()));
-        let idx = rows.iter().position(|(e, _, _)| NlheEdge::from(*e) == edge);
-        Ok(Some(Correction::action_correction(&policy, idx)))
+        Ok(Some(if hero_acts_next { avg - obs } else { obs - avg }))
     }
 }

@@ -1,4 +1,3 @@
-//! Edge type for depth-limited frontier-augmented games.
 use crate::*;
 use mccfr::units::*;
 use mccfr::*;
@@ -12,7 +11,7 @@ where
 {
     /// A regular game action.
     Game(E),
-    /// A continuation strategy choice at the depth limit.
+    /// The strategy to follow past the horizon.
     Pick(Continuation),
 }
 
@@ -25,6 +24,14 @@ where
         match self {
             Self::Game(e) => Some(e),
             Self::Pick(_) => None,
+        }
+    }
+
+    /// The continuation picked, if this is not a game edge.
+    pub fn pick(self) -> Option<Continuation> {
+        match self {
+            Self::Game(_) => None,
+            Self::Pick(k) => Some(k),
         }
     }
 }

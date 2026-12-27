@@ -8,8 +8,9 @@ pub(crate) struct Universe {
     regime: Option<Regime>,
     #[arg(long, value_enum)]
     version: Option<Version>,
-    #[arg(long, value_enum)]
-    lookback: Option<Lookback>,
+    /// How much of the earlier streets an info set remembers.
+    #[arg(long, value_enum, default_value_t)]
+    lookback: Lookback,
 }
 
 impl Universe {
@@ -21,7 +22,7 @@ impl Universe {
         self.version
     }
 
-    fn lookback(self) -> Option<Lookback> {
+    fn lookback(self) -> Lookback {
         self.lookback
     }
 
@@ -34,9 +35,7 @@ impl Universe {
         if let Some(version) = self.version() {
             Version::init_version(version);
         }
-        if let Some(lookback) = self.lookback() {
-            Lookback::init_lookback(lookback);
-        }
+        Lookback::init_lookback(self.lookback());
         Signals::kys();
         Signals::brb();
     }

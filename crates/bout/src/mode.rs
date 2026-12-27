@@ -53,7 +53,7 @@ impl Mode {
     pub fn backoff(self, errors: u32) -> Duration {
         match self {
             Self::Fixed(_) => Duration::ZERO,
-            Self::Continuous => Duration::from_secs(2u64.pow(errors.min(8)).min(CEILING)),
+            Self::Continuous => Duration::from_secs(2u64.saturating_pow(errors).min(CEILING)),
         }
     }
 }

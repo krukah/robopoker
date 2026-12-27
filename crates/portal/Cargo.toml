@@ -27,6 +27,7 @@ arena    = { workspace = true }
 parlor   = { workspace = true, features = ["server"] }
 kicker   = { workspace = true, features = ["sql"] }
 mccfr    = { workspace = true }
+subgame  = { workspace = true }
 nlhe     = { workspace = true }
 forge    = { workspace = true }
 monge    = { workspace = true }

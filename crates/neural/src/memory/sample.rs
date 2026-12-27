@@ -1,5 +1,5 @@
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// One reservoir row of Deep CFR: an infoset, the 1-based iteration `t` that drew it, and a
 /// per-edge target — sampled regret `r̃ᵗ(I,·)` for `M_V`, or the strategy `σᵗ(I)` for `M_Π`.

@@ -119,7 +119,7 @@ where
         epoch: i64,
     ) {
         let mut player = variant.into_player(flagship);
-        let mut recorder = Recorder::new(db.clone(), variant.id(), R::ADVERSARY, R::STACK).await;
+        let mut recorder = Recorder::new(db.clone(), variant.id(), R::ADVERSARY).await;
         let bench = Benchmark::run::<R>(&auth, variant, player.as_mut(), &mut recorder, throttle, mode).await;
         bench.report();
         bench.persist(db.as_ref(), epoch).await;

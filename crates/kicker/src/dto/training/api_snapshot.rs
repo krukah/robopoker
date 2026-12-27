@@ -5,7 +5,7 @@ pub struct ApiSnapshot {
     pub epoch: i64,
     pub infos: i64,
     pub nodes: i64,
-    pub exploit: Option<f32>,
+    pub regret: Option<f32>,
     pub elapsed: i64,
     pub stamped: i64,
 }
@@ -23,8 +23,9 @@ impl ApiSnapshot {
         self.nodes
     }
 
-    pub fn exploit(&self) -> Option<f32> {
-        self.exploit
+    /// The regret summed over every information set.
+    pub fn regret(&self) -> Option<f32> {
+        self.regret
     }
 
     pub fn elapsed(&self) -> i64 {

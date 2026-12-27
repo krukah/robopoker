@@ -11,7 +11,7 @@ pub struct Handlers;
 impl Handlers {
     pub async fn policy(api: web::Data<StrategyAPI>, req: Ask<GetPolicy>) -> impl Responder {
         let started = std::time::Instant::now();
-        match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
+        match Witness::try_from(&*req) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),
             Ok(recall) => api
                 .policy(recall)
@@ -30,7 +30,7 @@ impl Handlers {
         reason = "actix handlers take extractors by value and return a future"
     )]
     pub async fn strategies(api: web::Data<StrategyAPI>, req: Ask<GetPolicy>) -> impl Responder {
-        match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
+        match Witness::try_from(&*req) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),
             Ok(recall) => api.strategies(recall).map_or_else(
                 |e| HttpResponse::InternalServerError().body(e.to_string()),
@@ -39,21 +39,10 @@ impl Handlers {
         }
     }
 
-    pub async fn solve_full(api: web::Data<StrategyAPI>, req: Ask<GetPolicy>) -> impl Responder {
-        Handlers::solve(req, |recall| api.solve_full(recall)).await
-    }
-
-    /// Validates the witness and dispatches to the kind-specific solver.
-    /// Wrapper exists because the three solve handlers share everything
-    /// except *which* `StrategyAPI::solve_*` they call.
-    async fn solve<F, Fut>(req: Ask<GetPolicy>, dispatch: F) -> HttpResponse
-    where
-        F: FnOnce(Witness) -> Fut,
-        Fut: std::future::Future<Output = Result<ApiSolved, StrategyError>>,
-    {
-        match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
+    pub async fn solve(api: web::Data<StrategyAPI>, req: Ask<GetPolicy>) -> impl Responder {
+        match Witness::try_from(&*req) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),
-            Ok(recall) => dispatch(recall).await.map_or_else(
+            Ok(recall) => api.solve(recall).await.map_or_else(
                 |e| HttpResponse::InternalServerError().body(e.to_string()),
                 |solved| Shelf::Blueprint.ok().json(solved),
             ),
@@ -82,7 +71,7 @@ impl Handlers {
     where
         F: FnOnce(Witness) -> Result<ApiOpponentRange, StrategyError>,
     {
-        match Witness::try_build_with(req.turn(), req.seen(), req.stacks(), req.past().to_vec()) {
+        match Witness::try_from(req) {
             Err(e) => HttpResponse::BadRequest().body(format!("invalid action sequence: {e}")),
             Ok(recall) => compute(recall).map_or_else(
                 |e| HttpResponse::InternalServerError().body(e.to_string()),

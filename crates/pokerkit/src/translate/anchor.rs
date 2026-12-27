@@ -1,8 +1,6 @@
 //! Typed lattice index.
 
-/// Opaque index into a [`crate::Lattice`]. Constructed only by the crate;
-/// callers receive these from [`crate::Lattice::bracket`] or
-/// `Translation::resolve` and pattern-match.
+/// Index into a [`crate::Lattice`], as a [`crate::Snapping`] policy picks one.
 #[derive(Debug, Clone, Copy, Eq, Hash, PartialEq)]
 pub struct Anchor(usize);
 

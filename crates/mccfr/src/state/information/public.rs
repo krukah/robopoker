@@ -7,7 +7,7 @@ use crate::*;
 /// of an info-set key.
 pub trait CfrPublic
 where
-    Self: Send + Sync,
+    Self: Send + Sync + 'static,
     Self: Copy + Clone,
     Self: PartialEq + Eq,
     Self: PartialOrd + Ord,
@@ -27,10 +27,5 @@ where
     /// How many `menu` items there are. Override when the menu's size is known without building it.
     fn count(&self) -> usize {
         self.menu().count()
-    }
-
-    /// The action known to have been taken here, where a live solve looks back past one.
-    fn observed(&self) -> Option<MenuOf<Self>> {
-        None
     }
 }

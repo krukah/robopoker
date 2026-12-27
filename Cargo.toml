@@ -11,6 +11,9 @@ members = [
   "crates/lloyd",
   "crates/rosetta",
   "crates/subgame",
+  "crates/nesting",
+  "crates/exact",
+  "crates/lbr",
   "crates/neural",
   "crates/nlhe",
   "crates/phh",
@@ -43,6 +46,7 @@ members = [
   "bin/slumbot",
   "bin/mechinterp",
   "bin/scoreboard",
+  "bin/exploit",
 ]
 
 [workspace.package]
@@ -66,6 +70,9 @@ elkan    = { version = "3.0", path = "crates/elkan" }
 lloyd    = { version = "3.0", path = "crates/lloyd" }
 rosetta  = { package = "robopoker-rosetta", version = "3.0", path = "crates/rosetta" }
 subgame  = { version = "3.0", path = "crates/subgame" }
+nesting  = { package = "robopoker-nesting", version = "3.0", path = "crates/nesting" }
+exact    = { package = "robopoker-exact", version = "3.0", path = "crates/exact" }
+lbr      = { package = "robopoker-lbr", version = "3.0", path = "crates/lbr" }
 neural   = { package = "robopoker-neural", version = "3.0", path = "crates/neural" }
 nlhe     = { version = "3.0", path = "crates/nlhe" }
 phh      = { version = "3.0", path = "crates/phh" }
@@ -105,6 +112,7 @@ actix-web      = "4"
 actix-cors     = "0.7"
 actix-ws       = "0.3"
 clap           = { version = "4", features = ["derive"] }
+criterion      = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 
 # The compiler half of the Rust house style. Cargo can't inherit lints across
 # repos, so a repo pastes these tables into its root Cargo.toml (members take
@@ -212,6 +220,12 @@ opt-level = 3
 [profile.dev.package.mccfr]
 opt-level = 3
 [profile.dev.package.subgame]
+opt-level = 3
+[profile.dev.package.robopoker-nesting]
+opt-level = 3
+[profile.dev.package.robopoker-exact]
+opt-level = 3
+[profile.dev.package.robopoker-lbr]
 opt-level = 3
 [profile.dev.package.leduc]
 opt-level = 3

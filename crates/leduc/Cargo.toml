@@ -15,14 +15,16 @@ categories   = ["algorithms", "mathematics", "game-development"]
 doctest = false
 
 [dependencies]
-pokerkit = { workspace = true }
 mccfr    = { workspace = true }
 subgame  = { workspace = true }
 monge    = { workspace = true }
 rand     = { workspace = true }
 
 [dev-dependencies]
-paste = "1.0"
+exact   = { workspace = true }
+lbr     = { workspace = true }
+nesting = { workspace = true }
+paste   = "1.0"
 
 [lints]
 workspace = true

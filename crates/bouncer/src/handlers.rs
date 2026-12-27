@@ -35,22 +35,7 @@ impl Handlers {
         if let Err(e) = db.create(member, hashword).await {
             return HttpResponse::InternalServerError().body(e.to_string());
         }
-        let ref session = Session::new(ID::default(), member.id(), Crypto::hash(&format!("{}", member.id())));
-        if let Err(e) = db.signin(session).await {
-            return HttpResponse::InternalServerError().body(e.to_string());
-        }
-        let claims = Claims::new(member.id(), session.id(), member.username().to_string());
-        let token = match tokens.encode(&claims) {
-            Ok(t) => t,
-            Err(e) => return HttpResponse::InternalServerError().body(e.to_string()),
-        };
-        HttpResponse::Ok().json(AuthResponse {
-            token,
-            user: UserInfo {
-                id: member.id().to_string(),
-                username: member.username().to_string(),
-            },
-        })
+        Self::admit(&db, &tokens, member).await
     }
 
     pub async fn login(
@@ -66,16 +51,19 @@ impl Handlers {
         if !password::Password::verify(req.password(), &hashword) {
             return HttpResponse::Unauthorized().body("invalid credentials");
         }
-        let token_hash = Crypto::hash(&format!("{}", member.id()));
-        let session = Session::new(ID::default(), member.id(), token_hash);
-        if let Err(e) = db.signin(&session).await {
-            return HttpResponse::InternalServerError().body(e.to_string());
-        }
-        let claims = Claims::new(member.id(), session.id(), member.username().to_string());
-        let token = match tokens.encode(&claims) {
+        Self::admit(&db, &tokens, &member).await
+    }
+
+    /// Opens a session for `member` and answers with its token, of which the session keeps the hash.
+    async fn admit(db: &Arc<Client>, tokens: &Crypto, member: &Member) -> HttpResponse {
+        let id = ID::default();
+        let token = match tokens.encode(&Claims::new(member.id(), id, member.username().to_string())) {
             Ok(t) => t,
             Err(e) => return HttpResponse::InternalServerError().body(e.to_string()),
         };
+        if let Err(e) = db.signin(&Session::new(id, member.id(), Crypto::hash(&token))).await {
+            return HttpResponse::InternalServerError().body(e.to_string());
+        }
         HttpResponse::Ok().json(AuthResponse {
             token,
             user: UserInfo {

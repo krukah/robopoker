@@ -3,6 +3,8 @@ use bouncer::Lurker;
 use kicker::ServerMessage;
 use parlor::VariantExt;
 use parlor::*;
+use pokerkit::B_BLIND;
+use pokerkit::Bot;
 use pokerkit::ID;
 use pokerkit::Pacing;
 use pokerkit::Timer;
@@ -21,8 +23,7 @@ type Rx = Arc<Mutex<UnboundedReceiver<String>>>;
 /// Manages active game rooms and their lifecycles.
 ///
 /// `blueprint` is optional: a backend may run without the heavy in-memory
-/// hydration step, but then it seats no live opponent, since every
-/// [`Variant::live_spawnable`] one plays from the blueprint.
+/// hydration step, but then it seats no opponent, since every [`Bot`] plays from the blueprint.
 pub struct Casino {
     db: Arc<Client>,
     blueprint: Option<&'static dyn parlor::Model>,
@@ -57,26 +58,20 @@ impl Casino {
 }
 
 impl Casino {
-    /// Opens a new room with HTTP client vs the chosen [`Variant`].
+    /// Opens a new room with HTTP client vs the chosen [`Bot`].
     /// Spawns the room task (waits for start signal) and returns the room ID.
-    pub async fn start(self: &Arc<Self>, variant: Variant) -> Result<ID<Room>, CasinoError> {
-        if !variant.live_spawnable() {
-            return Err(CasinoError::Unspawnable(variant));
-        }
-        if variant.requires_blueprint() && self.blueprint().is_none() {
-            return Err(CasinoError::Blueprint(variant));
-        }
+    pub async fn start(self: &Arc<Self>, bot: Bot) -> Result<ID<Room>, CasinoError> {
+        let agent = Agent::new(bot, self.blueprint().ok_or(CasinoError::Blueprint(bot))?);
         let id = ID::default();
         let mut engine = Engine::<Seating>::default();
         let (handle, client, mirror, skip, pace, start) = RoomChannels::pair(id, Pacing::default()).into_parts();
         engine.set_skip(skip);
         engine.set_pace(pace);
-        let mut room = Room::new(id, 2, self.db().clone());
+        let mut room = Room::new(id, B_BLIND, self.db().clone());
         self.db().create_room(&room).await?;
         self.rooms().write().await.insert(id, handle);
         room.sit(&mut engine, client, Lurker::default(), Some(mirror));
-        let player = variant.into_player(self.blueprint());
-        room.sit(&mut engine, player, variant.user(), None);
+        room.sit(&mut engine, Box::new(agent), Variant::Bot(bot).user(), None);
         let task = tokio::spawn(room.run(engine, start));
         let casino = self.clone();
         tokio::spawn(async move {
@@ -84,7 +79,7 @@ impl Casino {
             let _ = casino.close(id).await;
             tracing::debug!(room = %id, "room cleaned up");
         });
-        tracing::debug!(room = %id, variant = variant.label(), "created room");
+        tracing::debug!(room = %id, variant = bot.label(), "created room");
         Ok(id)
     }
 

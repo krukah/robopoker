@@ -1,13 +1,14 @@
 /// The rules of standard Leduc: two bets a round, held to counts of the full tree.
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
+use subgame::*;
 
 /// The whole game, expanded from before the hole cards.
 trait Full {
     fn leaves(self) -> Vec<LeducGame>;
     fn tree() -> Tree<LeducInfo>;
-    fn best_response<P>(profile: &P, hero: LeducTurn) -> Utility
+    fn worth<P>(profile: &P) -> Utility
     where
         P: Profile<F = LeducInfo>;
 }
@@ -18,7 +19,7 @@ impl Full for LeducGame {
         match self.turn() {
             LeducTurn::Terminal => vec![self],
             LeducTurn::Chance => self
-                .deals()
+                .stub()
                 .map(LeducEdge::Deal)
                 .flat_map(|e| self.apply(e).leaves())
                 .collect(),
@@ -45,36 +46,12 @@ impl Full for LeducGame {
         .build()
     }
 
-    /// A best response for `hero`, built from the deepest infosets up so each choice
-    /// sees the response below it. Every action lengthens the public history.
-    fn best_response<P>(profile: &P, hero: LeducTurn) -> Utility
+    /// The whole game's value to player 0 with both seats on the average strategy.
+    fn worth<P>(profile: &P) -> Utility
     where
         P: Profile<F = LeducInfo>,
     {
-        let partition = Self::tree().partition();
-        let mut sets = partition
-            .iter()
-            .filter(|(_, set)| set.head().game().turn() == hero)
-            .collect::<Vec<_>>();
-        sets.sort_by_key(|(info, _)| std::cmp::Reverse(info.public().subgame().count()));
-        let mut response = std::collections::HashMap::new();
-        for (info, set) in sets {
-            let value = |edge: &LeducEdge| -> Utility {
-                set.span()
-                    .filter_map(|node| node.step(edge))
-                    .map(|child| {
-                        profile.external_reach(&child, hero) * profile.response_payoff(&child, hero, &response)
-                    })
-                    .sum()
-            };
-            let edge = info
-                .menu()
-                .max_by(|a, b| value(a).total_cmp(&value(b)))
-                .expect("a menu");
-            response.insert(*info, edge);
-        }
-        let set = partition.values().next().expect("a partition");
-        profile.response_payoff(&set.tree().at(0.into()), hero, &response)
+        LeducEncoder.value(profile, Twin::from(Self::exploitability_root()), LeducTurn::Player(0))
     }
 }
 
@@ -105,7 +82,7 @@ fn spot_actors() {
         river = river.apply(edge);
     }
     assert_eq!(actors, [0, 1, 0, 1].map(LeducTurn::Player));
-    let board = river.deals().next().expect("a board");
+    let board = river.stub().next().expect("a board");
     assert_eq!(river.apply(LeducEdge::Deal(board)).turn(), LeducTurn::Player(0));
 }
 
@@ -145,11 +122,8 @@ fn infoset_count() {
 #[test]
 fn uniform_value() {
     let solver = Tabular::<LeducEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default();
-    let profile = solver.profile();
-    let value = profile.external_payoff(&LeducGame::tree().at(0.into()), LeducTurn::Player(0));
+    let (value, gain) = (LeducGame::worth(solver.profile()), 2. * solver.exploitability());
     assert!((value - -5. / 64.).abs() < 1e-5, "uniform value {value}");
-    let gain = LeducGame::best_response(profile, LeducTurn::Player(0))
-        + LeducGame::best_response(profile, LeducTurn::Player(1));
     assert!((gain - 1709. / 360.).abs() < 1e-4, "uniform exploitability {gain}");
 }
 
@@ -160,10 +134,7 @@ fn uniform_value() {
 #[ignore = "slow: full convergence run"]
 fn trained_value() {
     let solver = Tabular::<LeducEncoder, FlooredRegret, LinearWeight, ExternalSampling, 1>::default().solve(1 << 20);
-    let profile = solver.profile();
-    let value = profile.external_payoff(&LeducGame::tree().at(0.into()), LeducTurn::Player(0));
-    let gain = LeducGame::best_response(profile, LeducTurn::Player(0))
-        + LeducGame::best_response(profile, LeducTurn::Player(1));
+    let (value, gain) = (LeducGame::worth(solver.profile()), 2. * solver.exploitability());
     assert!((value - -0.0856).abs() < 0.01, "trained value {value:.5}");
     assert!(gain < 0.1, "trained exploitability {gain:.5}");
 }

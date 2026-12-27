@@ -5,19 +5,19 @@ use actix_web::Responder;
 use actix_web::web;
 use bouncer;
 use parlor::Room;
+use pokerkit::Bot;
 use pokerkit::ID;
-use pokerkit::Variant;
 
 /// Namespace for the handlers routines.
 pub struct Handlers;
 
 impl Handlers {
-    pub async fn start(casino: web::Data<Casino>, body: web::Json<Variant>) -> impl Responder {
-        let variant = body.into_inner();
-        match casino.into_inner().start(variant).await {
+    pub async fn start(casino: web::Data<Casino>, body: web::Json<Bot>) -> impl Responder {
+        let bot = body.into_inner();
+        match casino.into_inner().start(bot).await {
             Ok(id) => HttpResponse::Ok().json(serde_json::json!({
                 "room_id": id.to_string(),
-                "variant": variant,
+                "bot": bot,
             })),
             Err(e) => {
                 tracing::error!(error = %e, "room start failed");

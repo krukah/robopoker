@@ -2,27 +2,15 @@ use mccfr::units::*;
 use mccfr::*;
 
 /// Local accumulators over a frozen view: an info set reads as the view has it until the first
-/// write, which starts from there.
+/// write, which starts from there. `played` is the line that was really taken, by public state.
 pub struct Overlay<V>
 where
     V: Profile + Copy,
 {
     view: V,
     local: FxHashMap<InfoOf<V>, Table<EdgeOf<V>>>,
+    played: Vec<(PublicOf<V>, EdgeOf<V>)>,
     t: usize,
-}
-
-impl<V> From<V> for Overlay<V>
-where
-    V: Profile + Copy,
-{
-    fn from(view: V) -> Self {
-        Self {
-            view,
-            local: FxHashMap::default(),
-            t: 0,
-        }
-    }
 }
 
 impl<V> CfrSpec for Overlay<V>
@@ -36,20 +24,17 @@ impl<V> Storage for Overlay<V>
 where
     V: Profile + Copy,
 {
-    fn mut_weight(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Mass {
-        self.encounter(info, edge).weight_mut()
-    }
-
-    fn mut_regret(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Accrual {
-        self.encounter(info, edge).regret_mut()
-    }
-
-    fn mut_payoff(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Utility {
-        self.encounter(info, edge).payoff_mut()
-    }
-
-    fn mut_visits(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut u64 {
-        self.encounter(info, edge).visits_mut()
+    fn absorb<R, W>(&mut self, updates: Batch<V::F>)
+    where
+        R: RegretSchedule,
+        W: WeightSchedule,
+    {
+        let epoch = self.t();
+        updates.grouped().chunk_by(|a, b| a.info() == b.info()).for_each(|run| {
+            let table = self.table(run[0].info());
+            let shard = Shard::new(*run[0].info(), std::mem::take(table), run);
+            *table = shard.fold::<R, W>(epoch).into_table();
+        });
     }
 }
 
@@ -61,16 +46,11 @@ where
         self.t
     }
 
-    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
-        self.cell(info, edge)
-            .map_or_else(|| self.view().cum_weight(info, edge), Encounter::weight)
-    }
-
-    /// Regret, so that a short solve samples the strategy it is evaluating, but with half the
-    /// draws at least kept on the line that was really played.
+    /// Regret, so that a short solve samples the strategy it is evaluating, but with half the draws
+    /// at least kept on the line that was really played: the solve is for the decision at its end.
     fn sampling_mass(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
         let mass = Mass::from(self.regret(info, edge));
-        if info.public().observed().as_ref() == Some(edge) {
+        if self.followed(info, edge) {
             mass.max(
                 info.menu()
                     .filter(|other| other != edge)
@@ -80,6 +60,11 @@ where
         } else {
             mass
         }
+    }
+
+    fn cum_weight(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Mass {
+        self.cell(info, edge)
+            .map_or_else(|| self.view().cum_weight(info, edge), Encounter::weight)
     }
 
     fn cum_regret(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Accrual {
@@ -109,7 +94,7 @@ where
 
 impl<V> Clock for Overlay<V>
 where
-    V: Profile + Clock + Copy,
+    V: Clock + Copy,
 {
     fn increment(&mut self) {
         *self.t_mut() += 1;
@@ -132,22 +117,20 @@ impl<V> Overlay<V>
 where
     V: Profile + Copy,
 {
-    pub fn view(&self) -> V {
-        self.view
+    pub fn new<I>(view: V, played: I) -> Self
+    where
+        I: IntoIterator<Item = (PublicOf<V>, EdgeOf<V>)>,
+    {
+        Self {
+            view,
+            local: FxHashMap::default(),
+            played: played.into_iter().collect(),
+            t: 0,
+        }
     }
 
-    /// Folds a batch in with one lookup per info set, where the default takes several per edge.
-    pub fn absorb<R, W>(&mut self, updates: &Batch<V::F>)
-    where
-        R: RegretSchedule,
-        W: WeightSchedule,
-    {
-        let epoch = self.t();
-        updates.grouped().chunk_by(|a, b| a.info() == b.info()).for_each(|run| {
-            let table = self.table(run[0].info());
-            let shard = Shard::new(*run[0].info(), std::mem::take(table), run);
-            *table = shard.fold::<R, W>(epoch).into_table();
-        });
+    fn view(&self) -> V {
+        self.view
     }
 
     fn local(&self) -> &FxHashMap<InfoOf<V>, Table<EdgeOf<V>>> {
@@ -162,23 +145,38 @@ where
         &mut self.t
     }
 
+    fn played(&self) -> &[(PublicOf<V>, EdgeOf<V>)] {
+        &self.played
+    }
+
     fn cell(&self, info: &InfoOf<V>, edge: &EdgeOf<V>) -> Option<&Encounter> {
         self.local().get(info).and_then(|table| table.get(edge))
     }
 
-    /// An info set's own table, opened with what the view knows of it.
+    /// Whether `edge` is what was really played at `info`.
+    fn followed(&self, info: &InfoOf<V>, edge: &EdgeOf<V>) -> bool {
+        self.played()
+            .iter()
+            .any(|(public, played)| played == edge && *public == info.public())
+    }
+
+    /// An info set's own table, opened with all the view knows of it.
     fn table(&mut self, info: &InfoOf<V>) -> &mut Table<EdgeOf<V>> {
         let view = self.view();
         self.local_mut().entry(*info).or_insert_with(|| {
             info.menu()
                 .map(|edge| {
-                    Learned(edge, Encounter::new(view.cum_weight(info, &edge), view.cum_regret(info, &edge), 0.0, 0))
+                    Learned(
+                        edge,
+                        Encounter::new(
+                            view.cum_weight(info, &edge),
+                            view.cum_regret(info, &edge),
+                            view.cum_payoff(info, &edge),
+                            view.cum_visits(info, &edge),
+                        ),
+                    )
                 })
                 .collect()
         })
-    }
-
-    fn encounter(&mut self, info: &InfoOf<V>, edge: &EdgeOf<V>) -> &mut Encounter {
-        self.table(info).entry(edge)
     }
 }

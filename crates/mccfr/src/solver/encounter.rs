@@ -4,9 +4,7 @@ use crate::units::*;
 /// Accumulated CFR data for one info-action pair: strategy `weight` (normalize
 /// to get policy), counterfactual `regret`, `payoff`, and `visits`.
 ///
-/// `payoff` is the infoset-level V(I), stored redundantly on every action so
-/// frontier evaluation in depth-limited search and subgame solving is a single
-/// lookup.
+/// `payoff` is the infoset-level V(I), stored redundantly on every action.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Encounter {
     weight: Mass,

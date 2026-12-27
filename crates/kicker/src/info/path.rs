@@ -5,7 +5,7 @@ use pokerkit::*;
 ///
 /// `W` counts **words, not bits**: the word is pinned to `u64` by the backing `[u64; W]`, and
 /// each word packs up to [`pokerkit::MAX_PATH_EDGES`] (`⌊64/5⌋ = 12`) edges at 5 bits apiece in
-/// its low 60 bits — the historical single-u64 layout — so total capacity is `W * 12` edges
+/// its low 60 bits, so total capacity is `W * 12` edges
 /// with no edge straddling a word boundary (the top 4 bits of each word sit idle).
 #[derive(Debug, Clone, Copy, Eq, Hash, PartialEq, Ord, PartialOrd)]
 pub struct Path<const W: usize = 1>([u64; W]);
@@ -249,8 +249,7 @@ impl<const W: usize> std::iter::FromIterator<Edge> for Path<W> {
     }
 }
 
-/// SQL codec, keyed on the width: a single-word `Path<1>` is the historical
-/// `BIGINT` column (byte-identical to the live heads-up blueprint); wider
+/// SQL codec, keyed on the width: a single-word `Path<1>` is a `BIGINT` column; wider
 /// paths are `BYTEA` in little-endian word order. Encoding follows the
 /// *column* type, and narrowing a populated wide path into `INT8` panics
 /// loudly via the `u64` conversion.

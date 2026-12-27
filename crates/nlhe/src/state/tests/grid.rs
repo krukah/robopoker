@@ -101,10 +101,10 @@ fn every_bet_keys_to_a_trained_reply() {
         .for_each(|bet| assert!(trained.contains(&reply(bet)), "{bet:?} keys off the tree"));
 }
 
-/// The law along each hand's own path, for edges whose chips were legal as given: the
-/// min-raise lift and the stack cap are where NLHE's grid is not a congruence.
+/// The law along each hand's own path. An edge whose chips were legal as given reads back as itself;
+/// the min-raise lift and the stack cap are where it may read back as another.
 #[test]
-fn refine_then_coarsen_is_identity() {
+fn a_refined_edge_reads_back_as_the_same_bet() {
     NlheGrid::hands()
         .into_iter()
         .filter(|w| w.head().turn() != Turn::Terminal && w.head().turn() != Turn::Chance)
@@ -113,18 +113,11 @@ fn refine_then_coarsen_is_identity() {
             let past = NlheGrid::descents(NlheRules::from(witness.root()), witness.actions().iter().copied())
                 .collect::<Vec<_>>();
             let game = witness.head();
-            witness
-                .choices()
-                .into_iter()
-                .filter(|edge| edge.is_choice() && game.snap(game.actionize(*edge)) == game.actionize(*edge))
-                .map(NlheEdge::from)
-                .for_each(|edge| {
-                    let exact = NlheGrid::refine(&rules, edge);
-                    assert_eq!(
-                        NlheGrid::coarsen(&rules, past.iter().rev().map(|d| d.1), exact),
-                        edge,
-                        "{edge:?} → {exact:?}"
-                    );
-                });
+            witness.choices().into_iter().filter(Edge::is_choice).for_each(|edge| {
+                let exact = NlheGrid::refine(&rules, NlheEdge::from(edge));
+                let read = NlheGrid::coarsen(&rules, past.iter().rev().map(|d| d.1), exact);
+                assert_eq!(NlheGrid::refine(&rules, read), exact, "{edge:?} → {exact:?} → {read:?}");
+                assert!(read == NlheEdge::from(edge) || exact != game.actionize(edge), "{edge:?} → {read:?}");
+            });
         });
 }

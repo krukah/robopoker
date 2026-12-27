@@ -8,11 +8,17 @@ use super::*;
 pub struct SummedRegret;
 
 impl RegretSchedule for SummedRegret {
-    fn accumulate(accumulated: Accrual, immediate: Utility, _: usize) -> Accrual {
+    fn accumulate(accumulated: Accrual, immediate: Utility, _: u64) -> Accrual {
         accumulated + Accrual::from(immediate)
     }
 
     fn floor() -> Utility {
         Utility::NEG_INFINITY
+    }
+}
+
+impl Additive for SummedRegret {
+    fn mass(visits: u64) -> Accrual {
+        visits as Accrual
     }
 }

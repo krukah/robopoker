@@ -5,7 +5,7 @@
 //! `Translation` selects how to map an external opponent's off-tree raise onto that tree at
 //! inference time. Both are static config — neither changes per-decision.
 
-/// The `--translation` name of a [`crate::Translate`] policy.
+/// The `--translation` name of a [`crate::Snapping`] policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "cli", derive(clap::ValueEnum))]
 pub enum Translation {
@@ -14,8 +14,6 @@ pub enum Translation {
     #[default]
     Harmonic,
     Phargmax,
-    /// Nests off-tree raises in search, and reads them as [`crate::Hybrid`] elsewhere.
-    Exact,
 }
 
 impl std::fmt::Display for Translation {
@@ -24,7 +22,6 @@ impl std::fmt::Display for Translation {
             Self::Snap => write!(f, "snap"),
             Self::Harmonic => write!(f, "harmonic"),
             Self::Phargmax => write!(f, "phargmax"),
-            Self::Exact => write!(f, "exact"),
         }
     }
 }

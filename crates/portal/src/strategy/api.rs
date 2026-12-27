@@ -1,6 +1,7 @@
 use super::*;
 use daybook::*;
 use kicker::*;
+use mccfr::Diary;
 use mccfr::Scored;
 use nlhe::*;
 use std::collections::HashMap;
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::OnceLock;
 use std::time::Duration;
+use subgame::Seed;
 use tokio_postgres::Client;
 
 /// Default per-decision deadline for runtime subgame solvers in
@@ -17,9 +19,8 @@ use tokio_postgres::Client;
 /// (e.g. a "give it longer" knob in the panel).
 const DEFAULT_SOLVE_DEADLINE_MS: u64 = 1000;
 
-/// Toggle for the (Witness, Kind) → `ApiSolved` cache. False initially —
-/// the user wants to observe variance across re-runs of the stochastic
-/// solvers. Flip to `true` to start memoizing identical requests.
+/// Whether to answer a repeated request from the last solve. Off, so that asking again shows how
+/// much solves of one spot vary.
 const CACHE_ENABLED: bool = false;
 
 pub struct StrategyAPI {
@@ -73,26 +74,18 @@ impl StrategyAPI {
         })
     }
 
-    /// Runs a subgame solve from the recall's current decision and returns
-    /// the refined policy as an [`ApiSolved`] envelope. Expensive
-    /// (seconds-scale); memoized via `cache_or`.
-    pub async fn solve_full(&self, recall: Witness) -> Result<ApiSolved, StrategyError> {
-        self.solve(recall, Kind::Full).await
-    }
-
-    /// Validates the witness, requires an in-memory blueprint, runs the
-    /// solve on a blocking thread, and wraps the result in an `ApiSolved`.
-    async fn solve(&self, recall: Witness, kind: Kind) -> Result<ApiSolved, StrategyError> {
+    /// Runs a subgame solve of the recall's current decision, on a blocking thread, and returns
+    /// the refined policy as an [`ApiSolved`] envelope. Expensive (seconds-scale); memoized via
+    /// `cache_or`.
+    pub async fn solve(&self, recall: Witness) -> Result<ApiSolved, StrategyError> {
         let recall = recall.validate()?;
         let blueprint = self.blueprint().ok_or(StrategyError::Solve)?;
-        let key = (recall.clone(), kind);
-        Ok(StrategyAPI::cache_or(key, || async move {
-            let recall_inner = recall.clone();
-            tokio::task::spawn_blocking(move || StrategyAPI::run_solve(blueprint, &recall_inner, kind))
+        StrategyAPI::cache_or(recall.clone(), || async move {
+            tokio::task::spawn_blocking(move || StrategyAPI::run_solve(blueprint, &recall))
                 .await
                 .expect("solve task panicked")
         })
-        .await)
+        .await
     }
 
     /// Opponent's hole-card-level posterior range from hero's POV.
@@ -129,10 +122,8 @@ impl StrategyAPI {
 
     /// Aggregate per-(street, edge) strategy frequency across the entire blueprint. Expensive —
     /// full table scan with a window function. Use sparingly; intended for diagnostics, not
-    /// real-time UI.
-    ///
-    /// one weight per decision point. Treats rare and common decisions equally, so the long-
-    /// tail of low-visit nodes dominates.
+    /// real-time UI. `weighted_freq` weighs a decision by its visits, and `avg_freq` counts every
+    /// decision alike.
     pub async fn grid_usage(&self) -> Result<Vec<ApiGridUsage>, StrategyError> {
         static SQL: OnceLock<&str> = OnceLock::<&str>::new();
         let sql = *SQL.get_or_init(|| {
@@ -170,29 +161,27 @@ impl StrategyAPI {
 }
 
 impl StrategyAPI {
-    fn cache() -> &'static Mutex<HashMap<(Witness, Kind), ApiSolved>> {
-        static CACHE: OnceLock<Mutex<HashMap<(Witness, Kind), ApiSolved>>> = OnceLock::new();
+    fn cache() -> &'static Mutex<HashMap<Witness, ApiSolved>> {
+        static CACHE: OnceLock<Mutex<HashMap<Witness, ApiSolved>>> = OnceLock::new();
         CACHE.get_or_init(|| Mutex::new(HashMap::new()))
     }
 
     /// Memoization wrapper for expensive solves. With `CACHE_ENABLED=false`
-    /// it's a no-op pass-through — every call re-runs `compute`. When the
-    /// flag flips, identical `(Witness, Kind)` keys hit the cache directly
-    /// without re-running the solver.
-    async fn cache_or<F, Fut>(key: (Witness, Kind), compute: F) -> ApiSolved
+    /// it's a no-op pass-through — every call re-runs `compute`.
+    async fn cache_or<F, Fut>(key: Witness, compute: F) -> Result<ApiSolved, StrategyError>
     where
         F: FnOnce() -> Fut,
-        Fut: Future<Output = ApiSolved>,
+        Fut: Future<Output = Result<ApiSolved, StrategyError>>,
     {
         if !CACHE_ENABLED {
             return compute().await;
         }
         if let Some(hit) = StrategyAPI::cache().lock().unwrap().get(&key).cloned() {
-            return hit;
+            return Ok(hit);
         }
-        let result = compute().await;
-        StrategyAPI::cache().lock().unwrap().insert(key, result.clone());
-        result
+        compute().await.inspect(|solved| {
+            StrategyAPI::cache().lock().unwrap().insert(key, solved.clone());
+        })
     }
 
     fn api_strategy_from(strategy: &Strategy, recall: &Witness) -> ApiStrategy {
@@ -218,18 +207,16 @@ impl StrategyAPI {
         }
     }
 
-    /// Runs the solver for `kind` synchronously and assembles the
-    /// `ApiSolved` envelope. Pulled out so [`StrategyAPI::solve`] can run
-    /// it in a blocking thread without straddling the `Nlhe` borrow
-    /// across an `await`.
-    fn run_solve(blueprint: &'static dyn parlor::Model, recall: &Witness, kind: Kind) -> ApiSolved {
-        let deadline = Duration::from_millis(DEFAULT_SOLVE_DEADLINE_MS);
-        let solved = match kind {
-            Kind::Full => blueprint.full(recall, deadline),
-            Kind::Blueprint => {
-                unreachable!("Kind::Blueprint goes through the lookup path, not solve")
-            }
-        };
+    /// The solve itself, seeded afresh so that asking again is another sample.
+    fn run_solve(blueprint: &'static dyn parlor::Model, recall: &Witness) -> Result<ApiSolved, StrategyError> {
+        let solved = blueprint
+            .solve(
+                &Diary::default(),
+                recall,
+                Seed::from(rand::random::<u64>()),
+                Duration::from_millis(DEFAULT_SOLVE_DEADLINE_MS),
+            )
+            .ok_or(StrategyError::Unvisited)?;
         let subgame = recall.subgame();
         let policy = ApiStrategy {
             history: subgame,
@@ -238,14 +225,14 @@ impl StrategyAPI {
             field: recall.head().field(),
             spr: recall.head().geometry().tag(),
             accumulated: solved.policy().clone(),
-            visits: solved.visits().clone(),
+            visits: solved.policy().keys().map(|edge| (*edge, solved.visits())).collect(),
             payoff: 0.0,
         };
-        ApiSolved {
-            kind,
+        Ok(ApiSolved {
+            kind: Kind::Solve,
             policy,
             iterations: solved.iterations() as u32,
             elapsed_ms: solved.elapsed().as_millis() as u32,
-        }
+        })
     }
 }

@@ -1,0 +1,80 @@
+use crate::*;
+use mccfr::units::*;
+use mccfr::*;
+use monge::Support;
+
+/// A game's own edges, and an off-tree action with its literal payload, which the base game's edge
+/// type need not hold.
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
+pub enum NestEdge<E, Off> {
+    /// A canonical (on-grid) action.
+    Game(E),
+    /// An off-tree action carrying its literal payload.
+    Off(Off),
+}
+
+impl<E, Off> NestEdge<E, Off>
+where
+    E: Copy,
+    Off: Copy,
+{
+    /// The wrapped canonical edge, or the off-tree action's [`Augmentable::standin`].
+    pub fn canonical<G>(self) -> E
+    where
+        G: Augmentable<E = E, Off = Off>,
+    {
+        match self {
+            Self::Game(e) => e,
+            Self::Off(o) => G::standin(o),
+        }
+    }
+
+    /// The off-tree action, if this is one.
+    pub fn off(self) -> Option<Off> {
+        match self {
+            Self::Game(_) => None,
+            Self::Off(o) => Some(o),
+        }
+    }
+
+    /// The wrapped canonical edge, if this is a canonical edge.
+    pub fn game(self) -> Option<E> {
+        match self {
+            Self::Game(e) => Some(e),
+            Self::Off(_) => None,
+        }
+    }
+}
+
+impl<E, Off> Support for NestEdge<E, Off>
+where
+    E: CfrEdge,
+    Off: OffPayload,
+{
+}
+
+impl<E, Off> CfrEdge for NestEdge<E, Off>
+where
+    E: CfrEdge,
+    Off: OffPayload,
+{
+    fn default_regret(&self) -> Utility {
+        match self {
+            Self::Game(e) => e.default_regret(),
+            Self::Off(_) => 0.0,
+        }
+    }
+}
+
+impl<E, Off> std::fmt::Display for NestEdge<E, Off>
+where
+    E: std::fmt::Display,
+    Off: std::fmt::Display,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Game(e) => write!(f, "{e}"),
+            Self::Off(o) => write!(f, "off({o})"),
+        }
+    }
+}

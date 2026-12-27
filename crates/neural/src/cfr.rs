@@ -27,6 +27,7 @@ where
     N: Encoding + Send + Sync,
     P: RegretNet<F = N::F> + StrategyNet + Send + Sync,
     S: SamplingScheme,
+    GameOf<N>: Rooted,
 {
     type N = N;
     type P = DeepProfile<P>;
@@ -39,6 +40,10 @@ where
     fn profile(&self) -> &DeepProfile<P> {
         &self.profile
     }
+
+    fn root(&self, _: usize) -> GameOf<Self> {
+        Rooted::root()
+    }
 }
 
 impl<N, P, S> DeepSolver for DeepCfr<N, P, S>
@@ -46,6 +51,7 @@ where
     N: Encoding + Send + Sync,
     P: RegretNet<F = N::F> + StrategyNet + Send + Sync,
     S: SamplingScheme,
+    GameOf<N>: Rooted,
 {
     type Net = P;
 

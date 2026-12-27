@@ -1,4 +1,4 @@
-//! Card representation, hand evaluation, and strategic abstraction primitives.
+//! Card representation, hand evaluation, and suit isomorphism.
 //!
 //! Every representation here is chosen for bijective encoding and fast bitwise
 //! operations: [`Card`] is one byte, [`Hand`] is a 64-bit set, [`Evaluator`] is

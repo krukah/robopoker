@@ -6,6 +6,7 @@
 
 mod access;
 mod decision;
+mod diary;
 mod encoding;
 mod infoset;
 mod math;
@@ -15,6 +16,7 @@ mod suppose;
 
 pub use access::*;
 pub use decision::*;
+pub use diary::*;
 pub use encoding::*;
 pub use infoset::*;
 pub use math::*;

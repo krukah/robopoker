@@ -1,0 +1,24 @@
+[package]
+name         = "robopoker-lbr"
+version      = "3.0.0"
+edition      = "2024"
+rust-version = "1.100"
+authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
+description  = "Local best response: how much a blueprint loses to a player who knows it, one decision at a time"
+license      = "MIT"
+repository   = "https://github.com/krukah/robopoker"
+keywords     = ["lbr", "exploitability", "cfr", "poker"]
+categories   = ["algorithms", "mathematics", "game-development"]
+
+[lib]
+name    = "lbr"
+test    = false
+doctest = false
+
+[dependencies]
+mccfr   = { version = "3.0", path = "../mccfr", default-features = false }
+subgame = { workspace = true }
+rand    = { workspace = true }
+
+[lints]
+workspace = true

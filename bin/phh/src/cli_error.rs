@@ -9,10 +9,6 @@ pub(crate) enum CliError {
     Http(#[from] reqwest::Error),
     #[error("no hands")]
     Empty,
-    #[error("unknown variant")]
-    Variant,
-    #[error("`fish` has no blueprint to score")]
-    Fish,
     #[error("{settlement} settlement and {order} turn-order failures")]
     Conformance { settlement: usize, order: usize },
 }

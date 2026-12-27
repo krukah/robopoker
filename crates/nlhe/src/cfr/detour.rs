@@ -1,21 +1,36 @@
 use super::*;
-use kicker::Action;
-use kicker::Game;
+use kicker::*;
+use mccfr::CfrGame;
+use nesting::*;
 
-/// An off-tree action beside the grid edge it translates to: the game plays the action, and the
-/// blueprint is read as though the edge had been taken.
+/// An exact action beside the grid edge it reads as: the game plays the action, and the blueprint is
+/// asked as though the edge had been taken.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Detour {
     action: Action,
     edge: NlheEdge,
+    near: bool,
+}
+
+impl From<Stride> for Detour {
+    fn from(step: Stride) -> Self {
+        Self {
+            action: step.action(),
+            edge: NlheEdge::from(step.edge()),
+            near: !step.strays(),
+        }
+    }
 }
 
 impl Detour {
-    /// `depth` counts the street's trailing aggression, which picks the grid.
-    pub fn new(game: &Game, action: Action, depth: usize) -> Self {
-        Self {
-            action,
-            edge: NlheEdge::from(game.approximate(action, depth)),
+    /// The edge a solve plays for `step`, which never costs it a chip: the grid's own if that comes
+    /// to the same state, and otherwise the action itself.
+    pub fn read(step: Stride) -> LiveEdge {
+        let edge = NlheEdge::from(step.edge());
+        if NlheGame::from(step.game()).apply(edge) == NlheGame::from(step.game().apply(step.action())) {
+            NestEdge::Game(edge)
+        } else {
+            NestEdge::Off(Self::from(step))
         }
     }
 
@@ -25,5 +40,10 @@ impl Detour {
 
     pub fn edge(&self) -> NlheEdge {
         self.edge
+    }
+
+    /// Whether the grid takes the action for one of its own.
+    pub fn near(&self) -> bool {
+        self.near
     }
 }

@@ -1,5 +1,5 @@
 # litmus
 
-Strategic litmus tests for blueprint validation. Composable, type-safe scenario catalog with a typed Ops trait that the server (or any backend) implements.
-
-Part of the [robopoker](https://github.com/krukah/robopoker) workspace — see the top-level README for the full architecture and crate map.
+The typed core of the strategic litmus tests that validate a blueprint: the scenario schema, the
+catalog, the report, and the `Ops` trait that a backend implements to answer them. The runner and
+the scenario catalog are in [`bin/litmus`](../../bin/litmus).

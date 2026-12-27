@@ -142,25 +142,7 @@ impl Witness {
         Self::try_arrange(pov, Arrangement::from(seen), actions)
     }
 
-    /// [`try_build`](Self::try_build) with explicit starting stacks.
-    ///
-    /// Depth-aware reconstruction: an off-100BB spot (e.g. a drifting
-    /// elimination-tournament stack) replays its action sequence against the
-    /// real stacks instead of the default 100BB, so the sequence stays legal
-    /// and the resulting infoset keys at the correct depth.
-    pub fn try_build_with(
-        pov: Turn,
-        seen: Observation,
-        stacks: [Chips; N],
-        actions: Vec<Action>,
-    ) -> Result<Self, PlayError> {
-        Self::try_arrange_with(pov, Arrangement::from(seen), stacks, actions)
-    }
-
-    /// Fallible constructor from (POV, arrangement, actions).
-    ///
-    /// `actions` must exclude blinds and draws — `sprout` auto-inserts the
-    /// [`Draw`](Action::Draw)s at street boundaries from the arrangement.
+    /// Fallible constructor from (POV, arrangement, actions), at 100BB with seat 0 on the button.
     pub fn try_arrange(pov: Turn, reveals: Arrangement, actions: Vec<Action>) -> Result<Self, PlayError> {
         Self::try_arrange_with(pov, reveals, [STACK; N], actions)
     }
@@ -172,16 +154,15 @@ impl Witness {
         stacks: [Chips; N],
         actions: Vec<Action>,
     ) -> Result<Self, PlayError> {
-        actions.into_iter().try_fold(
-            Self {
-                pov,
-                stacks,
-                dealer: 0,
-                actions: Vec::new(),
-                reveals,
-            },
-            |r, a| r.try_push(a),
-        )
+        Self::initial_with(pov, reveals, stacks, 0).try_extend(actions)
+    }
+
+    /// Plays `actions` on from here.
+    ///
+    /// They must exclude blinds and draws — `sprout` auto-inserts the
+    /// [`Draw`](Action::Draw)s at street boundaries from the arrangement.
+    pub fn try_extend(self, actions: Vec<Action>) -> Result<Self, PlayError> {
+        actions.into_iter().try_fold(self, |r, a| r.try_push(a))
     }
 }
 
@@ -309,6 +290,15 @@ impl Witness {
         recall.sprout()
     }
 
+    /// The history as it stood after its first `steps` actions, with the cards known now.
+    #[must_use]
+    pub fn rewind(&self, steps: usize) -> Self {
+        Self {
+            actions: self.actions()[..steps].to_vec(),
+            ..self.clone()
+        }
+    }
+
     /// Swaps the card arrangement, updating draw actions to match.
     #[must_use]
     pub fn replace(&self, reveals: Arrangement) -> Self {
@@ -340,6 +330,15 @@ impl Witness {
             }
         }
         actions
+    }
+
+    /// Whether this is the hand `earlier` is from, as the same seat sees it, and no less far along.
+    pub fn follows(&self, earlier: &Self) -> bool {
+        self.turn() == earlier.turn()
+            && self.stacks() == earlier.stacks()
+            && self.dealer() == earlier.dealer()
+            && self.seen().pocket() == earlier.seen().pocket()
+            && self.actions().starts_with(earlier.actions())
     }
 
     /// Community cards dealt so far (in deal order).

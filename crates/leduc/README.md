@@ -1,8 +1,6 @@
 # leduc
 
-Leduc Hold'em solver for MCCFR framework validation
-
-Part of the [robopoker](https://github.com/krukah/robopoker) workspace — see the top-level README for the full architecture and crate map.
+Leduc hold'em, to validate the [`mccfr`](../mccfr) framework.
 
 ## Rules
 
@@ -21,6 +19,6 @@ irrelevant, there are 288 information sets: 96 facing a bet, with three actions,
 two. `Spot` names a round's position by its actions so far (`Open`, `Check`, `Bet`,
 `CheckBet`, `BetRaise`, `CheckBetRaise`).
 
-`src/state/rules.rs` checks these counts, and the uniform profile's exact values: player 0's
+`src/state/tests.rs` checks these counts, and the uniform profile's exact values: player 0's
 value is −5/64 and the two best responses gain 1709/360 between them. Trained play approaches
 the published game value for player 0 of about −0.0856.

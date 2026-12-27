@@ -8,20 +8,16 @@ pub trait Encoding: CfrSpec {
     where
         P: IntoIterator<Item = EdgeOf<Self>>;
 
-    /// What the label keeps of the hidden state: the actor's cards for an imperfect-information
-    /// solve, every card for an omniscient one, a cluster of either.
-    fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self>;
+    /// What the label keeps of the hidden state as `turn` sees it, whoever is to act: that player's
+    /// cards for an imperfect-information solve, every card for an omniscient one, a cluster of
+    /// either.
+    fn secret(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self>;
 
     fn encode<P>(&self, game: &GameOf<Self>, past: P) -> InfoOf<Self>
     where
         P: IntoIterator<Item = EdgeOf<Self>>,
     {
-        InfoOf::<Self>::join(self.public(game, past), self.secret(game))
-    }
-
-    /// The tree root's label.
-    fn seed(&self, game: &GameOf<Self>) -> InfoOf<Self> {
-        self.encode(game, std::iter::empty())
+        InfoOf::<Self>::join(self.public(game, past), self.secret(game, game.turn()))
     }
 
     /// Override only to encode incrementally. [`TreeBuilder`] asserts the two agree in debug
@@ -47,7 +43,7 @@ pub trait Encoding: CfrSpec {
         steps
             .into_iter()
             .scan(smallvec::SmallVec::<[EdgeOf<Self>; 16]>::new(), |past, Played(game, edge)| {
-                let choice = Choice::new(game.turn(), self.encode(&game, past.iter().rev().copied()), edge);
+                let choice = Choice::new(game, self.encode(&game, past.iter().rev().copied()), edge);
                 past.push(edge);
                 Some(choice)
             })

@@ -2,20 +2,17 @@
 
 use super::*;
 
-/// Positive regrets accumulate undiscounted; negative regrets decay toward zero
-/// by `t/(t+1)`.
+/// Positive regrets accumulate undiscounted; negative regrets decay toward zero by `t/(t+1)` on
+/// visit `t`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct AsymmetricRegret;
 
 impl RegretSchedule for AsymmetricRegret {
-    fn accumulate(accumulated: Accrual, immediate: Utility, epoch: usize) -> Accrual {
-        let t = epoch as Accrual;
-        let immediate = Accrual::from(immediate);
+    fn accumulate(accumulated: Accrual, immediate: Utility, visit: u64) -> Accrual {
         if accumulated > 0.0 {
-            accumulated + immediate
+            accumulated + Accrual::from(immediate)
         } else {
-            let discount = t / (t + 1.0);
-            accumulated * discount + immediate
+            LinearRegret::accumulate(accumulated, immediate, visit)
         }
     }
 }

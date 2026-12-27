@@ -1,12 +1,12 @@
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// The advantage network `V(I, a | θ_p)` of Deep CFR, in place of the tabular `cum_regret`.
 ///
-/// `est_regret` returns one entry per `info.choices()`. `see_regret` fills the walker's
-/// memory `M_V,p`; `fit_regret` re-initializes `θ_p` and minimizes
-/// `Σ t · Σ_a (r̃ᵗ(I,a) − V(I,a|θ_p))²` over it, from scratch every iteration.
+/// `est_regret` returns one entry per edge of `info.menu()`. `see_regret` fills the walker's
+/// memory `M_V,p`; `fit_regret` minimizes `Σ t · Σ_a (r̃ᵗ(I,a) − V(I,a|θ_p))²`
+/// over it, from the last `θ_p` where [`DeepHyperParams::warm`] and from a fresh one where not.
 pub trait RegretNet: CfrSpec {
     fn est_regret(&self, info: &InfoOf<Self>) -> Over<EdgeOf<Self>, Regret>;
     fn see_regret(&mut self, walker: TurnOf<Self>, sample: Sample<Self::F, Regret>);

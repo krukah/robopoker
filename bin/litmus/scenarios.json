@@ -554,35 +554,20 @@
     "rank_monotonicity": {
       "description": "Across an ordered hand-strength sequence, the strategy should move monotonically. Non-monotonicity is the signature of a bucket-specific stuck state."
     },
-    "flop_value": {
-      "description": "Strong made hands on appropriate boards (TPTK, set, flush) should not fold/check at structurally implausible rates."
-    },
     "flop_donk": {
       "description": "On boards that favor the preflop raiser, the BB caller checks first-to-act with nearly its whole range, value included."
     },
     "flop_air": {
       "description": "Air on bad boards should check, not over-bet."
     },
-    "turn_value": {
-      "description": "Strong turn hands (nut flush, set) should bet with non-trivial frequency."
-    },
     "river_value": {
       "description": "Strong rivered hands (nut flush, full house) should bet/raise; never fold to a single bet."
-    },
-    "river_air": {
-      "description": "Air vs significant river bet should fold."
-    },
-    "river_invariant": {
-      "description": "TPTK vs all-in must call (no fold equity to extract by folding)."
     },
     "structural_grid": {
       "description": "Each postflop bet size the menu offers should carry a non-trivial share of the decisions that offer it (visit-weighted, from grid usage). A slot under 0.5% is tree the solver pays for and never plays. Menu hygiene, not an equilibrium claim: no single hand is required to use any size.",
       "default_expect": {
         "acceptable_min": 0.005
       }
-    },
-    "structural_grid_v3": {
-      "description": "The grid dropped the SPR axis from the InfoSet key; menus are keyed only on (street, depth). This category is reserved for structural checks specific to that (street, depth)-keyed grid; populate as new patterns emerge from training data."
     },
     "preflop_defense_shape": {
       "description": "BB's defense vs a 2.5bb open must have SHAPE: some folds at the bottom, some calls in the middle. A range that 3-bets/jams ~100% of hands (fold=0, call=0 for everything but 22) is the range-wide signature of postflop under-realization: the abstraction taxes playing-forward EV, so raising-now dominates for every hand at once. Diagnosed 2026-09-07: call regret pinned at REGRET_MIN=-4e6 for all offsuit broadways AND AA/KK/QQ/JJ."

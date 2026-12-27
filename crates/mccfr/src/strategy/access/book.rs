@@ -26,22 +26,6 @@ pub trait Store: CfrSpec + Sized {
     fn epochs_mut(&mut self) -> &mut usize;
     fn store_metrics(&self) -> Option<&Metrics>;
 
-    /// Folds a batch into the encounters, distinct infosets in parallel once the batch reaches
-    /// [`Store::SHARDED`]. Each infoset keeps its batch order, so the result is bit-identical
-    /// to [`Solver::apply`]'s serial loop.
-    fn absorb<R, W>(&mut self, updates: Batch<Self::F>)
-    where
-        R: RegretSchedule,
-        W: WeightSchedule,
-        Self::F: 'static,
-    {
-        if updates.len() < Self::SHARDED {
-            self.inline::<R, W>(updates);
-        } else {
-            self.shard::<R, W>(updates);
-        }
-    }
-
     /// Folds each infoset's run of updates on the driving thread, in batch order.
     fn inline<R, W>(&mut self, updates: Batch<Self::F>)
     where
@@ -61,7 +45,6 @@ pub trait Store: CfrSpec + Sized {
     where
         R: RegretSchedule,
         W: WeightSchedule,
-        Self::F: 'static,
     {
         Self::folds::<R, W>(self.lift(&updates.grouped()), self.epochs_ref())
             .into_iter()
@@ -103,24 +86,22 @@ pub trait Store: CfrSpec + Sized {
     }
 }
 
+/// Distinct infosets fold in parallel once the batch reaches [`Store::SHARDED`]. Each infoset keeps
+/// its batch order, so the two ways are bit-identical.
 impl<P> Storage for P
 where
     P: Store,
 {
-    fn mut_weight(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Mass {
-        self.encounters_mut().entry(*info).or_default().entry(edge).weight_mut()
-    }
-
-    fn mut_regret(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Accrual {
-        self.encounters_mut().entry(*info).or_default().entry(edge).regret_mut()
-    }
-
-    fn mut_payoff(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Utility {
-        self.encounters_mut().entry(*info).or_default().entry(edge).payoff_mut()
-    }
-
-    fn mut_visits(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut u64 {
-        self.encounters_mut().entry(*info).or_default().entry(edge).visits_mut()
+    fn absorb<R, W>(&mut self, updates: Batch<Self::F>)
+    where
+        R: RegretSchedule,
+        W: WeightSchedule,
+    {
+        if updates.len() < Self::SHARDED {
+            self.inline::<R, W>(updates);
+        } else {
+            self.shard::<R, W>(updates);
+        }
     }
 }
 

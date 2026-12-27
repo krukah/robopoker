@@ -1,25 +1,17 @@
-The cube grain — single shape used everywhere the user picks a bot.
-Hosting endpoint, slumbot CLI, and the closed-source gameplay UI all parse into the same
-[`Variant`]; the cube IS the identity (`bot:<label>` username + derived UUID
-v5), with no name layer in between.
+Who plays for us.
 
-Pure data lives here in [`pokerkit`] so a WASM frontend can use it without
-dragging in the database/nlhe feature graph. Gameroom-side extensions
-(`into_player`, `member`, telemetry keys) live in
-`parlor::players::roster::variant` and read this type.
+A [`Bot`] is two independent choices, and its label spells them out. That label is its whole
+identity: the CLI token, the metric label, the database username (`bot:<label>`) and, hashed, its
+UUID. Nothing else names a bot.
 
-Wire format (serde):
+| | samples | plays its likeliest action |
+|---|---|---|
+| **looks up** | `blueprint` | `blueprint+dirac` |
+| **searches** | `search` | `search+dirac` |
 
-```json
-{ "kind": "fish" }
-{ "kind": "bot", "depth": true, "world": true, "dirac": false }
-```
+[`Bot::default`] is `search`. [`Variant`] adds `fish`, which plays at random.
 
-CLI grammar:
+Hands are stored by UUID, so changing a label starts a new record. Do that when a bot's play
+changes enough that its old hands no longer describe it.
 
-- `fish` — random opponent (no model, not in the cube)
-- `base` — the empty flag-set cube cell (raw blueprint sample)
-- `dirac`, `depth+world`, `depth+world+dirac` — flags joined in canonical order
-
-`depth` and `world` go together: a bot with one of them is retired. Its label and
-UUID still name the hands it played, but it no longer parses or takes a seat.
+This is plain data, so the browser client can use it. `parlor` turns it into a player.

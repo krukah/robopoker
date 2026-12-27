@@ -127,9 +127,7 @@ impl Catalog<'_> {
                 // compiles at any table size (extra seats sit empty).
                 let mut seats = [0; pokerkit::N];
                 seats.iter_mut().zip(stacks).for_each(|(seat, stack)| *seat = stack);
-                Ok(past
-                    .into_iter()
-                    .try_fold(Witness::initial_with(turn, Arrangement::from(obs), seats, 0), |w, a| w.try_push(a))?)
+                Ok(Witness::try_arrange_with(turn, Arrangement::from(obs), seats, past)?)
             }
         }
     }

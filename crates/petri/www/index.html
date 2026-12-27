@@ -579,7 +579,7 @@
             const PRESETS = {
                 fast: { label: "Quick look", knobs: { traversals: 32, capacity: 65536, width: 32, depth: 2, steps: 64, batch: 128, rate: 2 ** -7 } },
                 sound: { label: "Bigger fits", knobs: { traversals: 32, capacity: 65536, width: 32, depth: 2, steps: 1024, batch: 1024, rate: 2 ** -9 } },
-                tests: { label: "Near test defaults", knobs: { traversals: 32, capacity: 65536, width: 64, depth: 2, steps: 256, batch: 512, rate: 2 ** -8 } },
+                tests: { label: "Near test defaults", knobs: { traversals: 32, capacity: 65536, width: 64, depth: 2, steps: 256, batch: 512, rate: 2 ** -10, warm: true } },
                 warm: { label: "Warm start", knobs: { traversals: 32, capacity: 65536, width: 32, depth: 2, steps: 256, batch: 256, rate: 2 ** -8, warm: true } },
                 custom: { label: "Custom", knobs: null },
             };
@@ -780,14 +780,13 @@
                 renderStatus();
                 renderTiles();
                 renderLine("expl", run.checkpoints.map((c) => ({ x: c.epoch, y: Math.max(c.exploitability, 1e-5) })), {
-                    refs: cfg.game === "kuhn" ? [{ y: 0.05, label: "0.05 · MockNet test bar" }] : [],
+                    refs: cfg.game === "kuhn" ? [{ y: 0.015, label: "0.015 · Nash test bar" }] : [],
                     value: (v) => fmt(v, 4),
                     name: "Exploitability",
                 });
                 renderLine("miss", run.checkpoints.map((c) => ({ x: c.epoch, y: Math.max(c.miss, 1e-3), note: c.worst })), {
                     refs: [
-                        { y: 1, label: "1× · MockNet bar" },
-                        { y: 3, label: "3× · CfrNet bar" },
+                        { y: 1, label: "1× · within tolerance" },
                     ],
                     value: (v) => `${fmt(v, 2)}×`,
                     name: "Worst miss",
@@ -817,7 +816,7 @@
                     ["Epoch", run.frame ? run.frame.epoch.toLocaleString("en-US") : "—", `of ${run.budget.toLocaleString("en-US")}`],
                     ["Iteration t", run.frame ? run.frame.t.toLocaleString("en-US") : "—", "loss weight of new rows"],
                     ["Exploitability", last ? fmt(last.exploitability, 4) : "—", last ? `at epoch ${last.epoch}` : "no checkpoint yet"],
-                    ["Worst miss", last ? `${fmt(last.miss, 2)}×` : "—", last ? last.worst : "tolerances from the Nash tests"],
+                    ["Worst miss", last ? `${fmt(last.miss, 2)}×` : "—", last ? last.worst : "1× is within tolerance"],
                     ["Per epoch", run.cost ? `${run.cost < 10 ? run.cost.toFixed(1) : Math.round(run.cost)} ms` : "—", run.cost ? `${Math.round(1000 / run.cost).toLocaleString("en-US")} epochs/s at most` : "in WebAssembly"],
                     ["Elapsed", `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, "0")}`, `${cfg.net === "candle" ? "CfrNet" : "MockNet"} · ${GAMES[cfg.game].label}`],
                 ];

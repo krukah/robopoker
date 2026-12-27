@@ -28,5 +28,10 @@ tokio          = { version = "1", features = ["rt", "sync", "time"] }
 async-trait    = { workspace = true }
 tracing        = { workspace = true }
 
+[dev-dependencies]
+nlhe  = { workspace = true, features = ["server", "fixtures"] }
+rand  = { workspace = true }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
 [lints]
 workspace = true

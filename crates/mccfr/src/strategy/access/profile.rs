@@ -51,10 +51,20 @@ pub trait Profile: CfrSpec {
             .normalize()
     }
 
+    /// Mean regret of a visit for not having played `edge`, as accumulated under `R`.
+    fn mean_regret<R>(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility
+    where
+        R: Additive,
+    {
+        R::mean(self.cum_regret(info, edge), self.cum_visits(info, edge))
+    }
+
     /// Mean value of `edge` over the solve, scaled by how often the others play into the info
-    /// set: only ratios between an info set's edges mean anything. Needs undiscounted regret.
-    fn action_value(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility {
-        self.cum_payoff(info, edge)
-            + (self.cum_regret(info, edge) / Accrual::from(self.cum_visits(info, edge).max(1) as f32)) as Utility
+    /// set: only ratios between an info set's edges mean anything.
+    fn action_value<R>(&self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> Utility
+    where
+        R: Additive,
+    {
+        self.cum_payoff(info, edge) + self.mean_regret::<R>(info, edge)
     }
 }

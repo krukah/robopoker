@@ -1,5 +1,5 @@
 use crate::*;
-use pokerkit::*;
+use mccfr::units::*;
 
 /// One infoset at one epoch: who acts there, and one [`Lane`] per legal edge.
 #[derive(serde::Serialize)]

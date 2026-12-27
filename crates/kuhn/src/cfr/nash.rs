@@ -1,5 +1,5 @@
 use crate::*;
-use pokerkit::*;
+use mccfr::units::*;
 
 /// This variant's unique equilibrium, derived in the README: five pure actions, and six mixed
 /// ones that are all fractions of 31. Each target carries the tolerance the tabular tests use.

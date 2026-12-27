@@ -1,4 +1,5 @@
 use super::*;
+use mccfr::units::Utility;
 use mccfr::*;
 use subgame::*;
 
@@ -10,10 +11,6 @@ impl CfrSpec for RpsEncoder {
 }
 
 impl Encoding for RpsEncoder {
-    fn seed(&self, _: &GameOf<Self>) -> InfoOf<Self> {
-        RpsTurn::P1
-    }
-
     fn public<P>(&self, game: &GameOf<Self>, _: P) -> PublicOf<Self>
     where
         P: IntoIterator<Item = EdgeOf<Self>>,
@@ -21,17 +18,19 @@ impl Encoding for RpsEncoder {
         game.turn()
     }
 
-    fn secret(&self, _: &GameOf<Self>) -> SecretOf<Self> {}
+    fn secret(&self, _: &GameOf<Self>, _: TurnOf<Self>) -> SecretOf<Self> {}
 }
 
-impl RpsEncoder {
-    pub fn baseline(&self) -> Posterior<()> {
-        Posterior::default().add((), 1.0)
+impl Frontier for RpsEncoder {
+    const PICKS: usize = 1;
+
+    fn payoff<P, R>(&self, _: &P, _: &Horizon<GameOf<Self>>, _: &Picks<TurnOf<Self>>, _: &mut R) -> Utility
+    where
+        P: Profile<F = Self::F>,
+        R: rand::Rng + ?Sized,
+    {
+        unreachable!("no throw waits on chance")
     }
-}
-
-impl<const D: usize> Frontier<D> for RpsEncoder {
-    fn holding(&self, _: &GameOf<Self>, _: TurnOf<Self>) -> SecretOf<Self> {}
 }
 
 impl Redeal for RpsEncoder {

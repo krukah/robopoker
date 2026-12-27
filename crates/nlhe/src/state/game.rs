@@ -36,10 +36,6 @@ impl CfrGame for NlheGame {
     type E = NlheEdge;
     type T = NlheTurn;
 
-    fn root() -> Self {
-        Self(Game::root())
-    }
-
     fn turn(&self) -> Self::T {
         NlheTurn::from(self.0.turn())
     }
@@ -67,8 +63,9 @@ impl CfrGame for NlheGame {
         Self(Game::from(rules.apply(NlheGrid::refine(&rules, edge))))
     }
 
-    fn depth(&self) -> usize {
-        self.0.street() as usize
+    /// One [`Edge::Draw`] stands for every card, and [`Self::apply`] picks one.
+    fn deals(&self) -> impl Iterator<Item = Self::E> {
+        std::iter::once(NlheEdge::from(Edge::Draw))
     }
 
     fn payoff(&self, turn: Self::T) -> Utility {
@@ -77,6 +74,12 @@ impl CfrGame for NlheGame {
             .get(Turn::from(turn).position())
             .map(|settlement| Utility::from(settlement.won()))
             .expect("player index in bounds")
+    }
+}
+
+impl Rooted for NlheGame {
+    fn root() -> Self {
+        Self(Game::root())
     }
 }
 

@@ -15,11 +15,11 @@ pub const S_BLIND: Chips = 1;
 
 pub const MAX_RAISE_REPEATS: usize = 3;
 
-/// Off-tree snap tolerance for [`Translation::Exact`], as a **relative** difference in [0, 1].
-pub const EXACT_SNAP_TOLERANCE: f64 = 0.05;
+/// How far a raise may be from a grid size and still count as it, as a share of the size or of the
+/// pot, whichever is larger. Chips are coarse, and a bet this close is not worth a tree of its own.
+pub const GRID_TOLERANCE: f64 = 0.05;
 
-/// Words in a subgame-carrying `Path<W>`: 1 heads-up (byte-identical to the historical u64 Path
-/// and its `BIGINT` column), 4 multiway, where a legal street can exceed 12 edges.
+/// Words in a subgame-carrying `Path<W>`: 1 heads-up (a `BIGINT` column), 4 multiway, where a legal street can exceed 12 edges.
 pub const WORDS: usize = if N > 2 { 4 } else { 1 };
 
 /// Words in a `Verbatim` hindsight: three earlier streets of `WORDS` each, plus one for `Draw`s.
@@ -145,19 +145,6 @@ pub const KMEANS_TURN_CLUSTER_COUNT: usize = 256;
 
 /// Equity histogram resolution (0%, 1%, ..., 100%).
 pub const KMEANS_EQTY_CLUSTER_COUNT: usize = 101;
-
-/// Asymmetric payoff for RPS test game (rock beats scissors by 2x).
-pub const ASYMMETRIC_UTILITY: f32 = 2.0;
-
-/// Minimum policy weight to prevent division by zero in normalization.
-pub const EPSILON: Probability = Probability::MIN_POSITIVE;
-
-// SUBGAME SOLVING — STRUCTURAL CONSTANTS Const-generic depths in the world / depth solvers;
-// can't be runtime config. Tuning knobs live in `SubgameHyperParams` / `FrontierHyperParams`.
-pub const N_WORLDS: usize = 1;
-
-/// Number of biased continuation strategies at depth-limited frontiers.
-pub const FRONTIER_LEAVES: usize = 4;
 
 #[cfg(feature = "server")]
 pub(crate) static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

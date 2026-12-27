@@ -1,7 +1,7 @@
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
 use monge::Density;
-use pokerkit::*;
 
 /// Lends [`Profile`] and [`Clock`] to a pair of networks, so [`Flow`], [`Equilibrium`], and
 /// every [`SamplingScheme`] run over function approximators exactly as they run over tables.

@@ -4,7 +4,8 @@ type MoveOf<T> = <<T as Approximation>::R as Rules>::Move;
 type TurnOf<T> = <<T as Approximation>::R as Rules>::Turn;
 
 /// An edge quotient over [`Rules`]: many exact moves coarsen to one edge, and every edge refines
-/// back to one move. Law: `coarsen(r, past, refine(r, e)) == e`.
+/// back to one move. Law: `refine(r, coarsen(r, past, refine(r, e))) == refine(r, e)`. The edge read
+/// back is another where two refine alike.
 ///
 /// History stays in the tree, not in the state. `past` yields the path's abstract edges nearest
 /// first, the order a [`Node`] walks upward in.

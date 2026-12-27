@@ -1,5 +1,5 @@
 use crate::simplex::Simplex;
-use pokerkit::*;
+use mccfr::units::*;
 
 /// Per-player snapshot of CFR state at a given epoch.
 pub struct Snapshot {

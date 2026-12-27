@@ -36,8 +36,8 @@ impl Render {
         writeln!(out, "# Blueprint litmus — {ts}Z\n")?;
         writeln!(out, "**API**: `{api_label}`\n")?;
         if let Some(s) = status {
-            let exp = s.exploit().map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
-            writeln!(out, "**Blueprint**: epoch={}  infosets={}  sum_regret={exp}\n", s.epoch(), s.infosets())?;
+            let sum = s.regret().map_or_else(|| "n/a".to_string(), |v| format!("{v:.1}"));
+            writeln!(out, "**Blueprint**: epoch={}  infosets={}  sum_regret={sum}\n", s.epoch(), s.infosets())?;
         }
         let mut pass = 0usize;
         let mut fail = 0usize;

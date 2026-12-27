@@ -2,7 +2,6 @@ mod encoder;
 mod info;
 mod kuhn_public;
 mod nash;
-mod solver;
 
 #[cfg(test)]
 mod tests;

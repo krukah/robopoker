@@ -7,7 +7,7 @@ use parlor::*;
 use pokerkit::*;
 use std::sync::Arc;
 
-/// Writes every hand of one benchmark session to `hands` / `players` / `plays`, under a room of
+/// Writes every hand of one benchmark session to `hands` / `players` / `actions`, under a room of
 /// its own.
 ///
 /// A session owns exactly one recorder and one room, so concurrent sessions never interleave
@@ -23,16 +23,15 @@ pub struct Recorder {
 }
 
 impl Recorder {
-    /// Open a room for one session of `hero` against `rival`, staked at the
-    /// service's stack depth in our chip scale.
-    pub async fn new(db: Arc<tokio_postgres::Client>, hero: ID<Member>, rival: Adversary, stack: Chips) -> Self {
-        let room = ID::<records::Room>::default();
-        db.execute("INSERT INTO rooms (id, stakes) VALUES ($1, $2)", &[&room.inner(), &stack])
+    /// Open a room for one session of `hero` against `rival`.
+    pub async fn new(db: Arc<tokio_postgres::Client>, hero: ID<Member>, rival: Adversary) -> Self {
+        let room = ID::default();
+        db.create_room(&Room::new(room, B_BLIND, db.clone()))
             .await
             .expect("failed to create room");
         Self {
             db,
-            room,
+            room: room.cast(),
             context: HandContext::default(),
             hero,
             rival: rival.id(),

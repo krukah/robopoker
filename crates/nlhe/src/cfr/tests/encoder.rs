@@ -16,8 +16,7 @@ impl NlheEncoder {
     }
 }
 
-/// The regression that killed every `world` variant of the 2026-09-07 slumbot run: a solver
-/// tree that crosses chance nodes fed `encode` a multi-street edge list, which raw
+/// A solver tree that crosses chance nodes feeds `encode` more edges than one street can hold.
 #[test]
 fn encode_survives_a_path_longer_than_subgame_capacity() {
     let street = || {
@@ -33,8 +32,7 @@ fn encode_survives_a_path_longer_than_subgame_capacity() {
     assert_eq!(Vec::<Edge>::from(info.subgame()).len(), 0, "trailing Draw resets the street");
 }
 
-/// The emitted key holds one street. Invariant, not a regression: it
-/// held before this change too, via `NlheInfo::from`'s trim.
+/// The emitted key holds one street.
 #[test]
 fn encode_resets_the_subgame_at_every_chance_edge() {
     let past = [Edge::Check, Edge::Call, Edge::Draw, Edge::Check]
@@ -53,7 +51,11 @@ fn a_street_closing_call_is_a_frontier() {
         .into_iter()
         .map(NlheEdge::from)
         .fold(NlheGame::root(), |game, edge| game.apply(edge));
-    assert!(DepthGame::<_, 4>::new(closed, NlheTurn::from(0), NlheTurn::from(0)).at_frontier());
+    assert!(
+        DepthGame::<_, { Bias::COUNT }>::new(closed, NlheTurn::from(0), 0)
+            .picker()
+            .is_some()
+    );
 }
 
 /// Within one street the key is the full action sequence, unchanged.

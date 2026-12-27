@@ -1,11 +1,10 @@
-use crate::units::*;
 use crate::*;
 
-/// Write access to CFR strategy data: mutable references to the accumulated
-/// weight, regret, payoff, and visits of one info-action pair.
+/// Write access to CFR strategy data: folds a batch of updates into what is accumulated so far.
+/// Every implementation folds through [`Shard`], which alone knows how one update lands.
 pub trait Storage: CfrSpec {
-    fn mut_weight(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Mass;
-    fn mut_regret(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Accrual;
-    fn mut_payoff(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut Utility;
-    fn mut_visits(&mut self, info: &InfoOf<Self>, edge: &EdgeOf<Self>) -> &mut u64;
+    fn absorb<R, W>(&mut self, updates: Batch<Self::F>)
+    where
+        R: RegretSchedule,
+        W: WeightSchedule;
 }

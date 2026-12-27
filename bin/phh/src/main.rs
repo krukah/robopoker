@@ -8,7 +8,6 @@
 mod cli;
 mod cli_error;
 mod consts;
-mod minds;
 mod mode;
 use cli::*;
 use cli_error::*;

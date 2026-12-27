@@ -1,4 +1,4 @@
-use pokerkit::*;
+use mccfr::units::*;
 
 /// One edge of one infoset: the advantage net's estimate, the current strategy `σᵗ`, the
 /// average strategy when the strategy net has just been fit, and the equilibrium target.

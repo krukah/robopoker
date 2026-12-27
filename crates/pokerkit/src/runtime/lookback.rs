@@ -10,11 +10,11 @@
 #[cfg_attr(feature = "cli", derive(clap::ValueEnum))]
 pub enum Lookback {
     /// The current street's edges only.
-    #[default]
     Street,
     /// Pot at the start of the street, and who raised last on the street before.
     Initiative,
     /// Pot at the start of the street, and each earlier street's raise count and last raiser.
+    #[default]
     Summary,
     /// Every earlier edge, exactly.
     Full,
@@ -33,7 +33,8 @@ impl Lookback {
         }
     }
 
-    /// Returns the active lookback. Defaults to `Street` if `init_lookback` was never called.
+    /// Returns the active lookback. Falls back to `Street`, not the CLI default, if `init_lookback`
+    /// was never called: `Street` is the key every generic `H` defaults to.
     pub fn current() -> Lookback {
         *LOOKBACK.get_or_init(|| Lookback::Street)
     }

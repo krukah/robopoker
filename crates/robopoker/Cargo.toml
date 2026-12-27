@@ -20,6 +20,9 @@ monge    = { version = "3.0", path = "../monge" }
 deuce    = { version = "3.0", path = "../deuce" }
 mccfr    = { version = "3.0", path = "../mccfr" }
 subgame  = { version = "3.0", path = "../subgame" }
+nesting  = { package = "robopoker-nesting", version = "3.0", path = "../nesting" }
+exact    = { package = "robopoker-exact", version = "3.0", path = "../exact" }
+lbr      = { package = "robopoker-lbr", version = "3.0", path = "../lbr" }
 kicker   = { version = "3.0", path = "../kicker" }
 lloyd    = { version = "3.0", path = "../lloyd" }
 nlhe     = { version = "3.0", path = "../nlhe" }

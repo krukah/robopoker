@@ -22,5 +22,5 @@ fn main() -> std::io::Result<()> {
     simplex::Simplex::generate(&p1snaps, &p2snaps, "target/simplex.html");
     simplex::Simplex::generate_3d(&p1snaps, &p2snaps, "target/simplex3d.html");
     simplex::Simplex::generate_dual(&p1snaps, &p2snaps, "target/simplex-dual.html");
-    writeln!(std::io::stdout().lock(), "wrote target/simplex{{,.3d,-dual}}.html ({} snapshots)", p1snaps.len())
+    writeln!(std::io::stdout().lock(), "wrote target/simplex{{,3d,-dual}}.html ({} snapshots)", p1snaps.len())
 }

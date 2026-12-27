@@ -8,7 +8,7 @@ use super::*;
 pub struct FlooredRegret;
 
 impl RegretSchedule for FlooredRegret {
-    fn accumulate(accumulated: Accrual, immediate: Utility, _: usize) -> Accrual {
+    fn accumulate(accumulated: Accrual, immediate: Utility, _: u64) -> Accrual {
         accumulated + Accrual::from(immediate)
     }
 

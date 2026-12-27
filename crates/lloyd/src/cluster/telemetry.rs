@@ -74,7 +74,7 @@ impl ClusterTelemetry {
     }
 
     /// Increments the early-termination counter. Called when the loop breaks before exhausting
-    /// `Street::t()` because drift fell below `KmeansHyperParams::drift_threshold`.
+    /// `KmeansHyperParams::iterations` because drift fell below `KmeansHyperParams::drift_threshold`.
     pub(crate) fn early_terminated(&self) {
         self.handles().kmeans_early_terminated().add(1, self.labels());
     }

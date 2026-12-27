@@ -1,35 +1,40 @@
-//! Combined safe subgame solving + depth-limited frontiers.
+//! Real-time subgame solving, assembled from parts that know nothing of each other.
 //!
-//! A thin composition layer: [`SubGameEncoder`] tags info sets with a world *and* detects
-//! frontier chance nodes, so [`SubGameSolver`] runs world-partitioned safety and depth-limited
-//! leaf evaluation at once. The `world` and `depth` types are re-exported, so `use subgame::*`
-//! suffices.
+//! A [`Source`] is what a solve is built over. [`Trained`] is the base one, a blueprint and its
+//! encoder. The `nesting` crate wraps one to add off-tree actions, and `exact` wraps one to deal
+//! concrete hands. [`SubgameSolver`] takes the finished stack and solves it down to a [`Horizon`].
 
+mod deal;
 mod depth;
-mod exact;
-mod nest;
-mod world;
+mod hands;
+pub use deal::*;
 pub use depth::*;
-pub use exact::*;
-pub use nest::*;
-pub use world::*;
+pub use hands::*;
 
-mod encoder;
+mod entry;
+mod frozen;
+mod harvested;
 mod hyperparams;
 mod lens;
 mod overlay;
-mod profile;
+mod reaped;
+mod seed;
 mod solver;
-mod through;
+mod source;
+mod trained;
+mod twin;
 mod view;
-mod wrap;
 
-pub use encoder::*;
+pub use entry::*;
+pub use frozen::*;
+pub use harvested::*;
 pub use hyperparams::*;
 pub use lens::*;
 pub use overlay::*;
-pub use profile::*;
+pub use reaped::*;
+pub use seed::*;
 pub use solver::*;
-pub use through::*;
+pub use source::*;
+pub use trained::*;
+pub use twin::*;
 pub use view::*;
-pub use wrap::*;

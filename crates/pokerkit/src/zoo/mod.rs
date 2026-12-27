@@ -1,10 +1,12 @@
 mod adversary;
-mod config;
+mod bot;
+mod unknown_bot;
 mod variant;
 
 #[cfg(test)]
 mod tests;
 
 pub use adversary::*;
-pub use config::*;
+pub use bot::*;
+pub use unknown_bot::*;
 pub use variant::*;
