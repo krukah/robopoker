@@ -15,10 +15,10 @@ categories   = ["algorithms", "mathematics", "game-development"]
 doctest = false
 
 [dependencies]
-mccfr    = { workspace = true }
-subgame  = { workspace = true }
-monge    = { workspace = true }
-rand     = { workspace = true }
+mccfr   = { workspace = true }
+subgame = { workspace = true }
+monge   = { workspace = true }
+rand    = { workspace = true }
 
 [dev-dependencies]
 exact   = { workspace = true }
