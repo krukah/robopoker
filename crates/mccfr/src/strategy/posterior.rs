@@ -40,13 +40,14 @@ where
         *self.0.entry(private).or_insert(0.0) += prob;
     }
 
+    /// What `private` carries, which is nothing if it is not there.
+    pub fn mass(&self, private: &P) -> Probability {
+        self.0.get(private).copied().unwrap_or(0.0)
+    }
+
     /// Total probability mass in the distribution.
     pub fn total(&self) -> Probability {
         self.0.values().sum()
-    }
-
-    pub fn contains(&self, private: &P) -> bool {
-        self.0.contains_key(private)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = Scored<P>> + Clone + '_ {
@@ -83,7 +84,7 @@ where
     type Support = P;
 
     fn density(&self, x: &P) -> Probability {
-        self.0.get(x).copied().unwrap_or(0.0)
+        self.mass(x)
     }
 
     fn support(&self) -> impl Iterator<Item = P> {

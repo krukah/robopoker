@@ -6,17 +6,5 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Blueprint,
-    Full,
-}
-
-impl Kind {
-    /// Wire-format label, also used as the route segment and the FE
-    /// provenance strip. Single source of truth so client and server
-    /// agree.
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Blueprint => "blueprint",
-            Self::Full => "full",
-        }
-    }
+    Solve,
 }

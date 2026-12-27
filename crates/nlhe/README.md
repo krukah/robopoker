@@ -1,8 +1,6 @@
 # nlhe
 
-No-Limit Hold'em CFR implementation bridging `kicker` and `mccfr`. Game-tree shape and bet-sizing abstraction live here.
-
-How a live game state becomes a policy lookup:
+No-Limit Hold'em for [`mccfr`](../mccfr), over the [`kicker`](../kicker) engine. How a live game state becomes a policy lookup:
 
 ```mermaid
 flowchart LR
@@ -15,14 +13,14 @@ flowchart LR
 | Module | Holds |
 |---|---|
 | `state/` | The CFR newtypes over `kicker`: `NlheEdge`, `NlheGame`, `NlheTurn`, `NlheInfo<H>` = `NlhePublic<H>` + `NlheSecret` |
-| `cfr/` | The `Flagship` configuration of `Tabular<NlheEncoder, …>`, the `NlheSolver` queries, `NlheEncoder`, and the subgame samplers `Adapt` / `Nest` |
+| `cfr/` | The `Flagship` configuration of `Tabular<NlheEncoder, …>`, the `NlheSolver` queries, `NlheEncoder`, and its live re-solve: `NlheEncoder::live`, `Detour` (a bet that left the grid) and `Bias` (the continuations). `NlheEncoder::respond` is the [local best response](../lbr) to a blueprint. `FrontierHyperParams` sets how hard a `Bias` leans and the rollouts per price |
 | `blueprint/` | Trained-strategy views: `Strategy`, `Record`, `Lookup`, and the DB-backed `LazyBlueprint` |
 | `store/` | PostgreSQL I/O (`server` feature): `Source`, `Sink`, the binary-COPY `Wire`, and the blueprint table `NlheBlueprint` |
-| `full/` | `neural` feature: `FullInfo` (whole-hand history, `Ledger` of chips, canonical `Arrangement` of cards), built only by the table-free `FullEncoder::resume`; each part is a `neural::Block`, so `NlheEmbedder` is `FullInfo`'s own 918-wide block, with the 18-edge grid as outputs. |
+| `full/` | `neural` feature: `FullInfo` (whole-hand history, `Ledger` of chips, canonical `Arrangement` of cards), built only by the table-free `FullEncoder`; each part is a `neural::Block`, so `NlheEmbedder` is `FullInfo`'s own 918-wide block, with the 18-edge grid as outputs. |
 
 ## Info Set Memory (`--lookback`)
 
-The key is generic over what it keeps of the betting: `NlheInfo<H>`, `NlhePublic<H>`, `NlheEncoder<H>`, `Flagship<H>`, each defaulting to `H = Myopic`, the historical key. `H` is a `kicker::Hindsight`: it owns the current street's edges and as much of the earlier streets as its lookback reads, recalled in one heap-free pass over the full path that `mccfr::Encoding::public` already passes. Every lookback builds on `Myopic`, so its packed words begin with the street's.
+The key is generic over what it keeps of the betting: `NlheInfo<H>`, `NlhePublic<H>`, `NlheEncoder<H>`, `Flagship<H>`, each defaulting to `H = Myopic`. `H` is a `kicker::Hindsight`: it owns the current street's edges and as much of the earlier streets as its lookback reads. Every lookback builds on `Myopic`, so its packed words begin with the street's.
 
 ```mermaid
 flowchart LR
@@ -37,9 +35,9 @@ flowchart LR
 
 | `--lookback` | `H` | Keeps, besides the current street | Table suffix |
 |---|---|---|---|
-| `street` (default) | `Myopic` | nothing: the historical key | none |
+| `street` | `Myopic` | nothing | none |
 | `initiative` | `Initiative` | pot at the start of the street (log₂ bucket) + who raised last on the street before | `_initiative` |
-| `summary` | `Gist` | pot + one `Line` per earlier street (raise count capped at 2, last raiser), nearest street first | `_summary` |
+| `summary` (default) | `Gist` | pot + one `Line` per earlier street (raise count capped at 2, last raiser), nearest street first | `_summary` |
 | `full` | `Verbatim` | every earlier edge, exactly | `_full` |
 
 ### How big each key is
@@ -69,7 +67,7 @@ Training fills the bound. The `pluribus` street-key run (1.87B iterations) and t
 (saturated within its first hour) wrote exactly 181,498 and 4,407,392 info sets: every
 reachable key in every bucket.
 
-`kicker::Retrospect::active` is the one place `--lookback` becomes a type: `forge::Launch` trains under it, `parlor::Hydration` serves under it as a `&'static dyn parlor::Model`, and `nlhe::Past::recalled` keys DB lookups under it. Only `--slow` stays on `Myopic`. Any lookback but `street` adds a `LOOKBACK` term to the fingerprint. Every lookback stores `past` as `BYTEA` of its words, little-endian, so tables written before this layout need a rewrite or a `--reset`. Pair `full` with the `taper` or `narrow` regimes below to keep the tree tractable.
+`--slow` trains `street` only, and refuses the default lookback. `nlhe::Past::recalled` keys DB lookups under the active lookback, and every lookback stores `past` as `BYTEA` of its words, little-endian. Any lookback but `street` adds a `LOOKBACK` term to the fingerprint. Pair `full` with the `taper` or `narrow` regime to keep the tree tractable.
 
 ## Bet Sizing Abstraction
 
@@ -82,48 +80,15 @@ pub enum Grid {
 }
 ```
 
-`Edge::raises(street, depth)` lists the cell's edges. The default regime's table is `PLURIBUS_INDICES` in `crates/pokerkit/src/consts.rs`. The grid is keyed only on `(street, depth)` — there is **no SPR axis on the menu**, and the InfoSet key does not carry an SPR bucket. Pot-relative sizing already self-scales with stack depth (1× pot at SPR=1 *is* all-in), and `Edge::Shove` is always available regardless of the menu, so the implicit absorbing state handles the SPR collapse without a dedicated key dimension.
+`Edge::raises(street, depth)` lists the cell's edges, and `Edge::Shove` is on offer whatever the menu. The tables, one row per street and depth, are `PLURIBUS_INDICES`, `TAPER_INDICES` and `NARROW_INDICES` in `crates/pokerkit/src/consts.rs`. `taper` and `narrow` keep Pluribus preflop and only remove sizes after it.
 
-None of the published menus — Pluribus, Libratus, DeepStack, Slumbot, GTOWizard — condition on an SPR bucket.
+What the `pluribus` menu rests on, measured by [`phh`](../phh) over the published Pluribus hands:
 
-### Menu per row (Pluribus regime)
+- **3-bets reach 3:1.** 63% of Pluribus 3-bets exceed 2:1, and without 3:1 the next rung is all-in.
+- **4-bets reach 2:1.** Every Pluribus 4-bet exceeds 1:1.
+- **The flop has no 3:4.** Pluribus never plays it (0 of 3,059).
+- **Opens go to 5 BB**, wider than Pluribus's 2.0–2.5. Preflop trains well, so the extra width is harmless.
 
-| Row | Menu | Source |
-|---|---|---|
-| Pref/0 (opens) | `OPENS = [2, 3, 4, 5]` BB | Wider than Pluribus's 2.0–2.5 empirical; preflop is well-trained and the extra width is harmless |
-| Pref/1 (3-bet) | `[1:1, 2:1, 3:1]` | 63% of Pluribus 3-bets exceed 2:1; without 3:1 the next rung is all-in (measured by [`phh-cli calibrate`](../../bin/phh)) |
-| Pref/N (4-bet+) | `[1:1, 2:1]` | Every Pluribus 4-bet exceeds 1:1 |
-| Flop/0 | `[1/4, 1/2, 1:1, 2:1]` | GTOWizard SRP-IP menu less `3:4`, which Pluribus never plays (0 of 3,059) |
-| Flop/1 | `[1/2, 1:1]` | Pluribus-faithful shrink on 2nd raise |
-| Flop/N | `[1:1]` | Raise war |
-| Turn/0 | `[1/3, 1/2, 1:1, 2:1]` | Geometric setup, 4 sizes |
-| Turn/1 | `[1:1, 2:1]` | |
-| Turn/N | `[1:1]` | |
-| Rive/0 | `[1/3, 1/2, 1:1, 2:1]` | Polar + block bet |
-| Rive/1 | `[1:1, 2:1]` | |
-| Rive/N | `[1:1]` | |
+Neither the menu nor the info-set key has an SPR axis. Pot-relative sizing already scales with stack depth (at SPR 1 a pot-sized bet *is* all-in), and Pluribus, Libratus, DeepStack, Slumbot and GTOWizard publish no menu conditioned on SPR either.
 
-### Tapered regimes (`--regime taper | narrow`)
-
-Both keep Pluribus preflop and only remove sizes after it (`TAPER_INDICES`, `NARROW_INDICES`); an empty row leaves Shove as the only raise. Sizes per first bet / first raise / later raises:
-
-| Regime | Flop | Turn | River |
-|---|---|---|---|
-| `pluribus` | 4 / 2 / 1 | 4 / 2 / 1 | 4 / 2 / 1 |
-| `taper` | 4 / 2 / 1 | 2 / 1 / 0 | 1 / 0 / 0 |
-| `narrow` | 2 / 1 / 1 | 2 / 1 / 1 | 1 / 1 / 0 |
-
-Their info-set counts under each lookback are in [How big each key is](#how-big-each-key-is).
-
-### Two SPRs (the historical confusion)
-
-- **`Odds`** — a *bet size* relative to the pot, carried by `Edge::Raise`. It was once spelled `SPR(n, d)`.
-- **`kicker::SPR`** — discrete 4-bucket *stack-to-pot ratio* (`Committed` / `Low` / `Mid` / `Deep`, boundaries `[1.5, 4.0, 10.0]`), defined at `crates/kicker/src/table/geometry.rs`. Computed from live `Game::geometry()`. **Not on the InfoSet key.** Still surfaced via `ApiStrategy.spr` for display and via the litmus `expected_spr` validator as a sanity check on history-definition chip dynamics.
-
-## Game Tree Constants (`pokerkit`)
-
-- `N` — Number of players: 2, or 6 under the `sixmax` feature
-- `STACK` — Starting stack: 200 chips (100 BB)
-- `B_BLIND`, `S_BLIND` — Blinds: 2 and 1
-- `MAX_RAISE_REPEATS` — Max consecutive raises before tree truncation: 3
-- `MAX_PATH_EDGES` — Max edges in one packed `Path` word: 12
+Do not confuse `Odds`, a bet size relative to the pot, with `kicker::SPR`, the stack-to-pot ratio in four buckets. `SPR` is only shown (`ApiStrategy.spr`) and checked (litmus `expected_spr`).

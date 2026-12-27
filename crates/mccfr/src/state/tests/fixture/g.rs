@@ -10,10 +10,6 @@ impl CfrGame for G {
     type E = E;
     type T = T;
 
-    fn root() -> Self {
-        G(0)
-    }
-
     fn turn(&self) -> T {
         match self.0 {
             2 => T::Chance,
@@ -28,5 +24,11 @@ impl CfrGame for G {
 
     fn payoff(&self, _: T) -> Utility {
         Utility::from(self.0)
+    }
+}
+
+impl Rooted for G {
+    fn root() -> Self {
+        G(0)
     }
 }

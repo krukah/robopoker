@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 
 /// A concrete test case. Either inline in `tests` or expanded from a `Family`.
 ///
-/// at one history) OR `hand` + `histories` (length ≥2) (sweep histories at one hand — useful
-/// for SPR-bucket monotonicity).
+/// It names one `hand` at one `history`, or sweeps either: `hands` (two or more) at one history, or
+/// `histories` (two or more) at one hand.
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct Case {
     pub name: String,

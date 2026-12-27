@@ -76,7 +76,7 @@ impl Fingerprint {
                  with a different game tree shape than this binary computes, so info sets under \
                  any changed action mask will MISS and read as untrained.\n\nDiff (- stored, \
                  + live):\n{diff}\nResolution: retrain (`trainer --regime {regime} --version \
-                 {version} --mode reset`, then `--mode fast`).",
+                 {version} --reset`, then `--fast`).",
                 regime = pokerkit::Regime::current(),
                 version = pokerkit::Version::current(),
                 table = crate::blueprint(),
@@ -104,7 +104,7 @@ impl Fingerprint {
                  produces.\n\nDiff (- stored, + live):\n{diff}\nResolutions:\n  \
                  - revert the offending constant change, OR\n  \
                  - bump `Version` and regenerate, OR\n  \
-                 - run `trainer --regime {regime} --version {version} --mode reset` to \
+                 - run `trainer --regime {regime} --version {version} --reset` to \
                  wipe the blueprint and re-fingerprint.",
                 version = pokerkit::Version::current(),
                 table = crate::blueprint(),

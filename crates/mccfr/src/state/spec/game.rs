@@ -11,31 +11,19 @@ pub trait CfrGame: Clone + Copy + Send + Sync {
     type E: CfrEdge;
     type T: CfrTurn;
 
-    fn root() -> Self;
     fn turn(&self) -> Self::T;
     #[must_use]
     fn apply(&self, edge: Self::E) -> Self;
     fn payoff(&self, turn: Self::T) -> Utility;
 
-    /// Coarse phase indicator (e.g. the poker street), for grouping states by phase.
-    fn depth(&self) -> usize {
-        0
+    /// What a chance node may deal, which can hang on cards no public menu shows. Empty for a
+    /// game with no chance nodes.
+    fn deals(&self) -> impl Iterator<Item = Self::E> {
+        std::iter::empty()
     }
 
-    /// True if this chance node should expand into continuation choices rather
-    /// than be treated as a leaf — how encoders spot frontier nodes.
-    ///
-    /// False by default (chance nodes are leaves in depth-limited solving);
-    /// `FrontGame` overrides it at the depth limit.
+    /// True where a depth-limited solve stops short of the next deal.
     fn is_frontier(&self) -> bool {
         false
-    }
-
-    /// Root node for exploitability computation.
-    ///
-    /// Override for games needing a different starting state — e.g. a chance
-    /// node that deals all possible hands.
-    fn exploitability_root() -> Self {
-        Self::root()
     }
 }

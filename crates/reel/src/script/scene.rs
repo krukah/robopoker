@@ -2,8 +2,7 @@ use crate::*;
 
 /// The assembled demonstration: the flattened layer sequence plus per-phase
 /// stints, derived generically from a [`Demo`] by walking its real states —
-/// phase boundaries from [`mccfr::CfrGame::depth`], reveals and badges from
-/// [`Scenic`]. This replaces every hand-authored menu.
+/// phase boundaries, reveals and badges all come from [`Scenic`].
 #[derive(Debug, Clone)]
 pub struct Scene<G>
 where
@@ -23,8 +22,8 @@ where
         let mut stints = Vec::<Stint>::new();
         let mut phase = None;
         for step in demo.steps() {
-            if phase != Some(step.state().depth()) {
-                phase = Some(step.state().depth());
+            if phase != Some(step.state().phase()) {
+                phase = Some(step.state().phase());
                 stints.push(Stint::new(layers.len()));
                 layers.push(Layer::Board {
                     phase: step.state().phase(),

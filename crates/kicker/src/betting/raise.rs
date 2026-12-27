@@ -54,24 +54,24 @@ impl Raise {
     ///
     /// Dispatches to the right axis via [`Grid::at`] (BB-relative for opening spots,
     /// pot-fraction otherwise). All-in is an anchor too: without it an overbet of any size reads
-    /// as the largest raise on the grid. `free` is what an off-grid raise hands back.
-    pub fn translate<T, F, R>(self, free: F, rng: &mut R) -> Translated<Edge, T::Free<F>>
+    /// as the largest raise on the grid.
+    pub fn translate<T, R>(self, rng: &mut R) -> Edge
     where
-        T: Translate,
+        T: Snapping,
         R: rand::Rng + ?Sized,
     {
         match Grid::at(self.street(), self.depth()) {
-            Grid::Opening(_) => self.resolve::<BB, T, _, _>(pokerkit::B_BLIND, free, rng),
-            Grid::Raising(_) => self.resolve::<PotFraction, T, _, _>(self.pot(), free, rng),
+            Grid::Opening(_) => self.resolve::<BB, T, _>(pokerkit::B_BLIND, rng),
+            Grid::Raising(_) => self.resolve::<PotFraction, T, _>(self.pot(), rng),
         }
     }
 
     /// Resolves against every raise short of all-in, and all-in, in multiples of `unit`. A raise
     /// is anchored at the whole chips it bets, so a bet off the menu reads as its own edge.
-    fn resolve<A, T, F, R>(self, unit: Chips, free: F, rng: &mut R) -> Translated<Edge, T::Free<F>>
+    fn resolve<A, T, R>(self, unit: Chips, rng: &mut R) -> Edge
     where
         A: Axis,
-        T: Translate,
+        T: Snapping,
         R: rand::Rng + ?Sized,
     {
         let scale = |chips: Chips| f64::from(chips) / f64::from(unit);
@@ -80,6 +80,6 @@ impl Raise {
             .filter(|(anchor, _)| *anchor < scale(self.shove()))
             .chain(std::iter::once((scale(self.shove()), Edge::Shove)))
             .collect::<Lattice<A, Edge>>();
-        T::resolve(Scalar::<A>::new(scale(self.chips())), lattice, free, rng)
+        *lattice.payload(T::anchor(Scalar::<A>::new(scale(self.chips())), lattice, rng))
     }
 }

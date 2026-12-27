@@ -25,7 +25,7 @@ impl Encoding for FullEncoder {
         FullPublic::new(history, game.choices(history.aggression()), ledger, game.turn(), game.button())
     }
 
-    fn secret(&self, game: &NlheGame) -> FullSecret {
+    fn secret(&self, game: &NlheGame, _: NlheTurn) -> FullSecret {
         FullSecret::new(game.as_ref().arrangement().canonical())
     }
 }

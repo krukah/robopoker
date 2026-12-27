@@ -18,12 +18,8 @@ impl<F> Tree<F>
 where
     F: CfrInfo,
 {
-    /// Construct an empty tree with the given batch-local identifier.
-    ///
-    /// [`Node::seed`] uses `id` to distinguish trees within a batch at the same
-    /// epoch, so trees needing independent sampling must get distinct ids.
-    /// [`Solver::batch`] passes the `par_iter` index; single-tree tests can pass
-    /// anything.
+    /// Construct an empty tree. [`Node::seed`] passes `id` on to the samplers, so trees that need
+    /// independent sampling must get distinct ones, as [`Solver::batch`] sees to.
     pub fn new(id: usize) -> Self {
         Self {
             id,
@@ -36,7 +32,7 @@ where
         self.graph().node_count()
     }
 
-    /// The tree's batch-local identifier (see [`Tree::new`]).
+    /// The tree's identifier (see [`Tree::new`]).
     pub fn id(&self) -> usize {
         self.id
     }

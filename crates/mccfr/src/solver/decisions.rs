@@ -4,9 +4,7 @@ use crate::*;
 /// The minimal update unit for CFR profile learning: one infoset's per-action
 /// `regret` increments, the `policy` used this iteration, and the infoset EV.
 ///
-/// [`Solution`] folds these into cumulative regrets and average strategy;
-/// `payoff` supplies the frontier values depth-limited search and safe subgame
-/// solving need.
+/// [`Storage::absorb`] folds these into cumulative regrets and average strategy.
 #[derive(Clone)]
 pub struct Decisions<F>
 where

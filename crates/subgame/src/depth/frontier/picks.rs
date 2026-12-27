@@ -1,34 +1,40 @@
 use crate::*;
+use mccfr::*;
 
-/// The continuation each player follows past a frontier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Picks {
-    own: Continuation,
-    other: Continuation,
+/// The continuation each player follows past a horizon.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Picks<T>(smallvec::SmallVec<[(T, Continuation); 4]>)
+where
+    T: CfrTurn;
+
+impl<T> Picks<T>
+where
+    T: CfrTurn,
+{
+    /// What `turn` follows.
+    pub fn of(&self, turn: T) -> Continuation {
+        self.0
+            .iter()
+            .find(|(other, _)| *other == turn)
+            .map(|(_, pick)| *pick)
+            .expect("every player has picked")
+    }
+
+    /// These, and `turn`'s.
+    #[must_use]
+    pub fn with(&self, turn: T, pick: Continuation) -> Self {
+        self.0.iter().copied().chain(std::iter::once((turn, pick))).collect()
+    }
 }
 
-impl Picks {
-    /// `leader` picked `lead`, and the other seat answered with `reply`.
-    pub fn new(leader: DepthSeat, lead: Continuation, reply: Continuation) -> Self {
-        match leader {
-            DepthSeat::Internal => Self {
-                own: lead,
-                other: reply,
-            },
-            DepthSeat::External => Self {
-                own: reply,
-                other: lead,
-            },
-        }
-    }
-
-    /// The internal player's.
-    pub fn own(self) -> Continuation {
-        self.own
-    }
-
-    /// The external player's.
-    pub fn other(self) -> Continuation {
-        self.other
+impl<T> FromIterator<(T, Continuation)> for Picks<T>
+where
+    T: CfrTurn,
+{
+    fn from_iter<I>(picks: I) -> Self
+    where
+        I: IntoIterator<Item = (T, Continuation)>,
+    {
+        Self(picks.into_iter().collect())
     }
 }

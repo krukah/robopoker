@@ -1,12 +1,9 @@
 # reel
 
-The Frame Function: one tree geometry, two orientations, many frames —
-generic up to the mccfr trait hierarchy. Renders any `CfrGame`'s tree as a
-scripted, deterministic animation: an authored hand explored phase by phase,
-one trajectory per frame, the chosen line freezing the way the site's Tree
-panel draws it (taken cell lit and ringed, siblings at 40%) before the next
-phase is revealed. NLHE ships in both orientations; a Kuhn reel renders from
-one ~70-line `Scenic` impl — the genericity proof.
+The Frame Function: it renders the tree of any `CfrGame` as a scripted, deterministic animation. An
+authored hand is explored phase by phase, one trajectory per frame. The chosen line then freezes as
+the site's Tree panel draws it (taken cell lit and ringed, siblings at 40%), and the next phase
+appears. NLHE and Kuhn both ship, each in two orientations.
 
 ```mermaid
 flowchart LR
@@ -30,14 +27,14 @@ flowchart LR
     lcg["Lcg<br/><i>seeded, reproducible</i>"]
     probe["Probe<br/><i>line enumeration + gain</i>"]
     film["Film&lt;G: Scenic, P: Palette&gt;<br/><i>the Frame Function</i>"]
-    span["Span&lt;'f, P&gt;<br/><i>per-street lazy Iterator</i>"]
+    span["Span&lt;'film, G, P&gt;<br/><i>per-phase lazy Iterator</i>"]
   end
   subgraph canvas ["canvas/"]
     frame["Frame = Vec&lt;Mark&gt;"]
     mark["Mark<br/><i>Block | Label | Trace | Slice | Disc</i>"]
   end
   subgraph color ["color/"]
-    paint["Palette<br/><i>Paper · Ink (SVG) · Css (CSS vars)</i>"]
+    paint["Palette<br/><i>Paper · Ink (SVG) · Css (Leptos)</i>"]
   end
   game --> scenic
   scenic --> scene
@@ -54,12 +51,12 @@ flowchart LR
   paint --> film
   film --> frame
   frame --> mark
-  mark -->|"svg()"| out["flipbook SVG · frame SVGs<br/>→ rsvg-convert + ffmpeg → GIF/PNG"]
+  mark -->|"svg()"| out["flipbook SVG · frame SVGs, -light and -dark<br/>→ any rasterizer → GIF/PNG"]
 ```
 
 ## Module layout
 
-Every directory re-exports flat, so the public API is `reel::*` regardless of depth.
+Every directory re-exports flat, so the public API is `reel::*` regardless of depth. One type per file.
 
 | Directory | Owns |
 |---|---|
@@ -73,103 +70,52 @@ Every directory re-exports flat, so the public API is `reel::*` regardless of de
 | `color/` | the paint seam — `Palette`, `Paper`, `Ink`, `Css`, `Paint`, `Tint` |
 | `panels/` | composed panels — `Panel`, `Ensemble`, `Trio`, `Curve`, `Dial`, `Sheet` |
 
+## Rules
 
-## The unification
-
-- **All layout happens in abstract (layer, slot) space**; `Orient` is a single
-  axis swap, so the horizontal (`Landscape`) and vertical (`Portrait`) trees
-  are two projections of one structure. Glyphs stay upright in both.
-- **`Mark` is pure data** — renderable to SVG strings, and mounted as
-  views by the closed-source Leptos client. Frame equality is structural, which powers the
-  no-jitter dedup.
-- **`Palette` is the paint seam**, and the site's theme is its source of
-  truth: `Paper` is the light register (the default look) and `Ink` the dark
-  one, both as concrete hex for the standalone assets; `Css` produces
-  `var(--…)` references so the client's theme owns the values. Same film,
-  three worlds. See [Registers](#registers).
-- **Generic up to mccfr**: all game specifics enter through `Scenic`
-  (`demo`/`reveals`/`phase`/`badge`/`deed`/`glyph`); menus are the REAL legal
-  actions along the demo line, not authored mirrors. `Deed` is the semantic
-  action vocabulary the palette speaks, so paint never sees an edge type.
-  `Slot` types every tile index.
-- **Major and minor ranks**: `Layer::Board` and `Layer::Settle` are the
-  boundaries that open and close a phase — each drawn on a full-height
-  lane of street material (pocket stock, felt, settlement parchment).
-  `Layer::Choice` is the minor rank that lives between them, on the tree's
-  bare striped ground. Every band, caption, and
-  token face goes through the same `faces()`/`caption()` pair, so a new
-  major rank costs one enum arm, not a second drawing path.
-- **One type per file, everywhere** — 46 modules across the directories
-  above, each owning exactly one struct/enum/trait.
+- **All layout happens in abstract (layer, slot) space.** `Orient` is a single axis swap, so the
+  horizontal (`Landscape`) and vertical (`Portrait`) trees are two projections of one structure.
+  Glyphs stay upright in both.
+- **`Mark` is pure data.** This crate renders it to SVG strings, and the client's `FilmStrip` mounts
+  it as Leptos views. Frame equality is structural, which powers the no-jitter dedup.
+- **All game specifics enter through `Scenic`.** Its menus are the real legal actions along the demo
+  line. `Deed` is the semantic action that the palette paints, so paint never sees an edge type.
+- **`Layer::Board` and `Layer::Settle` open and close a phase**, each on a full-height lane of
+  street material (pocket stock, felt, settlement parchment). `Layer::Choice` lives between them, on
+  the tree's bare striped ground.
+- **Choreography is authored.** Every "random" choice comes from a seeded `Lcg`.
+  - A phase lasts at most `SPAN` frames. Probes grow one edge per frame and reset sharply.
+  - No two consecutive edges of a line are identical. A fold or a call ends the line.
+  - Consecutive probes open with different first actions while more than one is left.
+  - The chosen line closes each phase and freezes in `fg`. Later phases stay hidden until reached.
+  - Only the completed hand lingers (`LINGER`).
+- **The settlement appears only in the closing frames.** A scene may close with a `Tally`: the seat that
+  took the pot, how the hand ended, and the result tiles. `Demo::settled` attaches it, and only
+  `close()` paints it, because an earlier one would spoil an outcome that the probes still explore.
+  Kuhn ships without one. NLHE shows the pot, then the signed net after a fold, or hero's made hand
+  after a showdown: a `Witness` never holds villain's cards, so no surface invents a winner.
 
 ## Registers
 
-`Paper` and `Ink` are the krukah design system's light and dark tokens
-(krukah/design `tokens.json`), slotted as the site maps them. Change a value there, change it here.
+`Palette` is the paint seam. `color/css.rs` names the CSS variable of each slot, so the app's theme
+owns the values. `color/paper.rs` and `color/ink.rs` hold concrete hex for the standalone assets: the
+light and dark tokens of the krukah design system (krukah/design `tokens.json`).
+`stripe` is the one exception: `Paper` and `Ink` tint alternate lanes, and the skin leaves them
+transparent.
 
-| Slot | Token | `Paper` (light) | `Ink` (dark) |
-|---|---|---|---|
-| `bg` / `inverse` / `ground` | `--tm-bg` · `--tree-band-a` | `#fafafa` bg | `#000000` bg |
-| `fg` / `range` | `--tm-fg` · `--range-color` | `#111111` ink | `#f2f2f2` ink |
-| `muted` | `--tm-muted` | `#4d4d4d` dim | `#a8a8a8` dim |
-| `border` | `--tm-border` | `#d9d9d9` line | `#262626` line |
-| `stripe` | `--tree-band-b` | black 2.5% | white 2% |
-| `felt` | `--felt` | `#096125` green ink | `#0f2813` green fill |
-| `pocket` | `--street-private` | `#f0f0f0` panel | `#0a0a0a` panel |
-| `settle` | `--street-settle` | violet fill | violet fill |
-| `white` / `black` / `red` | `--card-*` | `#fafafa` / `#111111` / red line | same |
-| `gold` | `--accent-gold` | violet line | violet line |
-| `observed` | `--hist-obs-stroke` | red line | red line |
-| `action` | `--action-*` | fold `faint`; check green, call blue, raise amber, all-in red (line step) | same, dark ramp |
+`Deed::Raise` grades the raise ink to the all-in ink over the pot ratio: `Paint::grade` in hex for
+`Paper` and `Ink`, a `color-mix()` for `Css`. `regret` blends the fold ink toward the raise ink for a
+gain and toward the call ink for a loss.
 
-`Deed::Raise` grades the raise ink to the all-in ink over pot ratio in every
-world: `Paint::grade` in hex for `Paper` and `Ink`, and for `Css` a
-`color-mix()` of the theme's raise and all-in inks. `regret` blends the fold ink
-toward the raise ink for gain and the call ink for loss, in all three.
-
-Type is one face at one weight: Fragment Mono for `Face::Text`, `Caps` (tracked
-0.1em like the tree's gutter) and `Data`, and the suit glyph for `Face::Pip`.
-Blocks are square. Install Fragment Mono before rasterizing so the rasters
-match; an SVG viewed elsewhere falls back to the platform mono.
-
-## The settlement column
-
-A scene may close with a `Tally`: the seat that took the pot (actor band),
-how the hand ended (phase band), and the result tiles. It is **optional** —
-attached by `Demo::settled`, appended by `Scene`, painted only in the
-`close()` frame. The Kuhn reel ships without one, which is the proof that
-the geometry, the spine, and the canvas all measure one column shorter when
-it isn't there.
-
-Painting it only at `close()` is deliberate: during the last phase the hand
-hasn't ended yet, and a gold band sitting there would spoil an outcome the
-probes are still exploring.
-
-NLHE fills it the same way the closed-source client's tree does — final pot, then what
-hero walked away with: the signed net when a fold settles it, hero's made
-hand when a showdown leaves villain's cards hidden. A `Witness` never holds
-villain's cards, so neither surface ever invents a winner.
-
-## Choreography invariants
-
-Authored, not random (every "stochastic" choice is a seeded `Lcg`). Every
-street lasts exactly `SPAN` frames; probes grow one edge per frame and reset
-sharply; no two consecutive identical edges within a line; folds and calls
-terminate a line; consecutive probes open with different first actions; the
-chosen non-folding line closes each street and freezes in `fg`; later streets
-stay hidden until reached; the settlement lands only on the completed hand;
-only that completed hand lingers (`LINGER`).
+Type is one face at one weight: Fragment Mono for `Face::Text`, `Caps` (tracked 0.1em like the
+tree's gutter) and `Data`, and the suit glyph for `Face::Pip`. An SVG viewed without Fragment Mono
+installed falls back to the platform mono.
 
 ## Usage
 
 ```bash
-cargo run -p reel   # → docs/assets/components/<name>-{light,dark}.svg
-                    #   + docs/assets/_frames/<name>-{light,dark}/{NNNN,still}.svg
+cargo run -p reel          # → docs/assets/components/<name>-{light,dark}.svg
+                           #   + docs/assets/_frames/<name>-{light,dark}/{NNNN,still}.svg
 ```
 
-Rust owns the frames; pixels are left to external tools. To rasterize a reel,
-convert each staged frame with `rsvg-convert -z 2` and stitch the PNGs with
-`ffmpeg -framerate 20` (a `palettegen`/`paletteuse` pass keeps the GIF small).
-
-`<name>` is `tree_v1_connected`, `tree_v1_transposed`, `triplet`, `equity`, and
-their Kuhn twins (default `kuhn` feature).
+`<name>` is `tree_v1_connected`, `tree_v1_transposed`, `triplet`, `equity`, or a Kuhn twin
+(`tree_kuhn`, `kuhn_tree_portrait`, `kuhn_triplet`, `kuhn_equity`).

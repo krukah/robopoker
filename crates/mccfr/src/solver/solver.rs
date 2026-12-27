@@ -31,15 +31,9 @@ where
         self.advance();
     }
 
-    /// Fold a batch of updates into the profile, one at a time. Map-backed profiles override
-    /// this with [`Store::absorb`], which folds distinct infosets in parallel.
+    /// Fold a batch of updates into the profile.
     fn apply(&mut self, updates: Batch<Self::F>) {
-        for ref update in updates {
-            self.update_regret(update);
-            self.update_weight(update);
-            self.update_payoff(update);
-            self.update_visits(update);
-        }
+        self.storage().absorb::<Self::R, Self::W>(updates);
     }
 
     /// Train over `trees / batch_size` batches. A run that must stop early calls [`Self::step`]
@@ -58,8 +52,7 @@ where
     /// Run `step()` in a tight loop until `deadline` expires.
     ///
     /// Used by realtime / subgame players to burn a fixed wall-clock budget on Monte Carlo CFR
-    /// refinement; per-decision regret is harvested at the relevant infoset via
-    /// [`Harvest`](super::Harvest).
+    /// refinement.
     fn spend(&mut self, deadline: std::time::Duration) -> Spent {
         let t0 = std::time::Instant::now();
         let iterations = std::iter::repeat_with(|| ())
@@ -67,51 +60,6 @@ where
             .map(|()| self.step())
             .count();
         Spent::new(iterations, t0.elapsed())
-    }
-
-    /// Accumulate regret for each edge in the counterfactual, discounted per `Self::R`.
-    fn update_regret(&mut self, cfr: &Decisions<Self::F>) {
-        let info = cfr.info();
-        let vector = cfr.regret();
-        let epoch = self.profile().t();
-        for Scored(edge, delta) in vector {
-            let total = self.profile().cum_regret(info, edge);
-            let updated = Self::R::gain(total, *delta, epoch);
-            *self.storage().mut_regret(info, edge) = updated;
-        }
-    }
-
-    /// Accumulate strategy weight for each edge in the counterfactual, per `Self::W`.
-    fn update_weight(&mut self, cfr: &Decisions<Self::F>) {
-        let info = cfr.info();
-        let vector = cfr.policy();
-        let epoch = self.profile().t();
-        for Scored(edge, delta) in vector {
-            let total = self.profile().cum_weight(info, edge);
-            let updated = Self::W::learn(total, *delta, epoch);
-            *self.storage().mut_weight(info, edge) = updated;
-        }
-    }
-
-    /// Running mean of the infoset-level EV V(I), stored redundantly per action.
-    ///
-    /// Welford's incremental update: `ev += (sample - ev) / (n + 1)`. Must run
-    /// before `update_visits`, so `cum_visits` holds the pre-increment count.
-    fn update_payoff(&mut self, cfr: &Decisions<Self::F>) {
-        let info = cfr.info();
-        for edge in info.menu() {
-            let n = self.profile().cum_visits(info, &edge);
-            let ev = self.storage().mut_payoff(info, &edge);
-            *ev += (cfr.payoff() - *ev) / (n + 1) as crate::units::Utility;
-        }
-    }
-
-    /// Increment the visit count of every info-action pair in the infoset.
-    fn update_visits(&mut self, cfr: &Decisions<Self::F>) {
-        let info = cfr.info();
-        for edge in info.menu() {
-            *self.storage().mut_visits(info, &edge) += 1;
-        }
     }
 
     /// On sampled batches, folds this worker thread's CPU time for `f` into the CPU meter (see the
@@ -141,7 +89,7 @@ where
         use rayon::iter::ParallelIterator;
         // @parallelizable — per-tree work is CPU-metered; the per-infoset update
         // stage is intentionally left unmetered (see `measured`).
-        (0..Self::batch_size())
+        self.ids()
             .into_par_iter()
             .map(|i| self.measured(|| self.tree(i)))
             .map(|t| self.record_tree(t))
@@ -158,8 +106,7 @@ where
 
     #[cfg(not(feature = "server"))]
     fn batch(&self) -> Batch<Self::F> {
-        (0..Self::batch_size())
-            .into_iter()
+        self.ids()
             .map(|i| self.tree(i))
             .map(|tree| self.record_tree(tree))
             .map(|tree| self.record_infosets(tree))
@@ -171,6 +118,12 @@ where
             })
             .collect::<Vec<_>>()
             .into()
+    }
+
+    /// The next batch's tree ids. They run on across batches, so no two trees of a run share one.
+    fn ids(&self) -> std::ops::Range<usize> {
+        let first = self.profile().t() * Self::batch_size();
+        first..first + Self::batch_size()
     }
 
     /// Records tree-level telemetry and returns the tree unchanged.

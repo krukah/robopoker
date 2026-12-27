@@ -1,7 +1,7 @@
 /// Convergence tests at 2^16 iterations.
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 use subgame::*;
 
 const N14: usize = 1 << 14;
@@ -26,19 +26,13 @@ where
         Equilibrium::averaged_policy(self.profile(), &turn, &edge)
     }
 }
-const WORLDS: usize = 2;
 
-impl<P> RpsEquilibrium for SubGameProfile<'_, P, 1>
+impl<V> RpsEquilibrium for Overlay<V>
 where
-    P: Profile<F = RpsTurn>,
+    V: Profile<F = DepthInfo<RpsTurn, 1>> + Copy,
 {
     fn averaged(&self, turn: RpsTurn, edge: RpsEdge) -> Probability {
-        (0..WORLDS)
-            .map(World::from)
-            .map(|w| turn.game::<1>().world(w))
-            .map(|i| Equilibrium::averaged_policy(self, &i, &subgame::DepthEdge::<_, 1>::Game(edge)))
-            .sum::<Probability>()
-            / WORLDS as Probability
+        self.averaged_policy(&DepthInfo::<RpsTurn, 1>::new(DepthPublic::Game(turn), ()), &DepthEdge::Game(edge))
     }
 }
 
@@ -59,13 +53,12 @@ macro_rules! subgame {
             #[test]
             fn [<subgame_ $S:lower _ $R:lower _ $W:lower>]() {
                 let ref blueprint = Tabular::<RpsEncoder, $R, $W, $S, 1>::default().solve(N14);
-                let root = RpsGame::root();
                 RpsEquilibrium::equilibrium(
-                    &SubGameSolver::<_, 1, _>::new(
-                        blueprint,
-                        Holder::new(RpsTurn::P1, blueprint.encoder().baseline().partition::<2>()),
-                        Holder::new(RpsTurn::P2, blueprint.encoder().baseline().partition::<2>()),
-                        CfrRecall::new(vec![], root),
+                    &SubgameSolver::<_, 1>::new(
+                        Trained::from(blueprint),
+                        Entry::new([], Line::new(RpsTurn::P1, RpsGame::root(), [])),
+                        [RpsTurn::P1, RpsTurn::P2].map(|turn| Range(turn, Posterior::default().add((), 1.0))),
+                        Seed::from(0),
                     )
                     .solve(N16)
                     .into_profile(),
@@ -141,7 +134,7 @@ fn mcxploitability() {
     assert!((exact - mc).abs() < 1e-6, "mc {mc:.6} != exact {exact:.6}");
 }
 
-// Subgame solver tests (all stable — SubGameSolver uses LinearRegret + LinearWeight internally)
+// Subgame solves over blueprints of each schedule
 #[rustfmt::skip] subgame!(ExternalSampling, SummedRegret,     LinearWeight,       0.050);
 #[rustfmt::skip] subgame!(ExternalSampling, LinearRegret,     LinearWeight,       0.050);
 #[rustfmt::skip] subgame!(ExternalSampling, FlooredRegret,    LinearWeight,       0.050);

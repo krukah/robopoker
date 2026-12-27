@@ -216,8 +216,6 @@ fn hamerly_elkan_equivalence() {
 /// A `Kmeans` run hands the layer its bounds back, settled on nearest centroids.
 fn kmeans_returns_settled_bounds() {
     let mut layer = Layer::<K, N, Hamerly<K>>::random();
-    **layer.centroids_mut() = layer.init_centroids();
-    *layer.boundings_mut() = layer.init_bounds();
     let mut iter = layer.kmeans().with_bound(4);
     iter.by_ref().count();
     iter.settle();

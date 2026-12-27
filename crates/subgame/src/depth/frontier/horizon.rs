@@ -1,36 +1,38 @@
+use crate::*;
 use mccfr::*;
 
-/// Where a solve stops and the blueprint takes over: the state there, the authoritative walk that
-/// led to it, and the player it is priced for.
+/// Where a solve stops and the blueprint takes over: the state there, the walk that led to it, and
+/// the player it is priced for.
 ///
-/// `prefix` holds the turns as they were walked: replaying edges would re-snap chips and re-deal
-/// cards.
+/// `prefix` holds the turns as they were walked: replaying edges would round each move and draw
+/// chance afresh.
 pub struct Horizon<'walk, G>
 where
     G: CfrGame,
 {
     prefix: &'walk Prefix<G>,
-    game: G,
-    internal: G::T,
+    twin: Twin<G>,
+    walker: G::T,
 }
 
 impl<'walk, G> Horizon<'walk, G>
 where
     G: CfrGame,
 {
-    pub fn new(prefix: &'walk Prefix<G>, game: G, internal: G::T) -> Self {
-        Self { prefix, game, internal }
+    pub fn new(prefix: &'walk Prefix<G>, twin: Twin<G>, walker: G::T) -> Self {
+        Self { prefix, twin, walker }
     }
 
     pub fn prefix(&self) -> &'walk Prefix<G> {
         self.prefix
     }
 
-    pub fn game(&self) -> &G {
-        &self.game
+    /// The state itself, which payoffs come from, beside the one to look up.
+    pub fn twin(&self) -> Twin<G> {
+        self.twin
     }
 
-    pub fn internal(&self) -> G::T {
-        self.internal
+    pub fn walker(&self) -> G::T {
+        self.walker
     }
 }

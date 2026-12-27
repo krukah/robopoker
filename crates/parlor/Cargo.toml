@@ -16,7 +16,7 @@ doctest = false
 
 [features]
 default = []
-server  = ["daybook", "nlhe", "mccfr", "subgame", "monge", "vitals", "deuce/sql", "kicker/sql"]
+server  = ["daybook", "nlhe", "mccfr", "subgame", "exact", "monge", "vitals", "deuce/sql", "kicker/sql"]
 cli     = ["dialoguer"]
 
 [dependencies]
@@ -27,6 +27,7 @@ bouncer        = { workspace = true }
 nlhe           = { workspace = true, optional = true, features = ["server"] }
 mccfr          = { workspace = true, optional = true }
 subgame        = { workspace = true, optional = true }
+exact          = { workspace = true, optional = true }
 monge          = { workspace = true, optional = true }
 daybook        = { workspace = true, optional = true }
 vitals         = { workspace = true, optional = true }
@@ -39,6 +40,9 @@ tracing        = { workspace = true }
 uuid           = "1"
 rand           = { workspace = true }
 dialoguer      = { version = "0.11", optional = true }
+
+[dev-dependencies]
+nlhe = { workspace = true, features = ["server", "fixtures"] }
 
 [lints]
 workspace = true

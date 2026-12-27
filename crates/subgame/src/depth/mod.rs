@@ -1,10 +1,8 @@
 //! Depth-limited solving for imperfect-information games.
 //!
-//! Extends the CFR framework with frontier evaluation via biased continuation strategies (Brown
-//! & Sandholm, `NeurIPS` 2018).
-//!
-//! At depth-limited frontiers (e.g. street boundaries in poker), instead of a single heuristic
-//! value, each player simultaneously chooses from D biased continuation strategies.
+//! Where a solve stops, a single value for the state would not do: it hides that players can still
+//! adapt past it. Each player instead picks one of D continuation strategies, at once and in
+//! secret (Brown & Sandholm, `NeurIPS` 2018).
 
 mod frontier;
 mod solve;

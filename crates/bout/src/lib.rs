@@ -2,6 +2,7 @@
 
 pub mod benchmark;
 pub mod lineup;
+pub mod mirror;
 pub mod mode;
 pub mod outcome;
 pub mod recorder;
@@ -15,6 +16,7 @@ mod tests;
 
 pub use benchmark::*;
 pub use lineup::*;
+pub use mirror::*;
 pub use mode::*;
 pub use outcome::*;
 pub use recorder::*;

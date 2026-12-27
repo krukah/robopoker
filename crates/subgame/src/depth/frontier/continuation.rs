@@ -1,9 +1,6 @@
-//! Opaque continuation strategy index for depth-limited frontier evaluation.
-
-/// Index of a continuation strategy at a depth-limited frontier. The count D
-/// is a const generic on the containing types; what an index *means* is up to
-/// the `DepthSampler` implementor.
-#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
+/// One of the strategies a player may follow past a horizon. The default is the blueprint's own. The
+/// solve only counts the rest; what each one plays is the [`Frontier`](crate::Frontier)'s to say.
+#[derive(Debug, Default, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Continuation(usize);
 
 impl Continuation {

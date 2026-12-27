@@ -3,7 +3,7 @@ use crate::units::*;
 /// Average-strategy sampling parameters.
 ///
 /// Biased sampling from cumulative policy:
-/// `σ'(a) = max(ε, (τ·σ(a) + β) / (Σσ + β))`
+/// `σ'(a) = max(ε, (σ(a)/τ + β) / (Σσ + β))`
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SamplingHyperParams {
     temperature: Entropy,

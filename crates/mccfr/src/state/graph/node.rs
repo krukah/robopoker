@@ -40,9 +40,8 @@ where
         self.tree.graph()
     }
 
-    /// Stable identity for the tree this node belongs to, assigned at
-    /// construction (see [`Tree::new`]). `Solver::batch` passes the `par_iter`
-    /// index so trees within one batch sample independently.
+    /// Stable identity for the tree this node belongs to, assigned at construction (see
+    /// [`Tree::new`]).
     pub fn seed(&self) -> usize {
         self.tree.id()
     }
@@ -114,9 +113,14 @@ where
             .map(|e| self.at(e.target()))
     }
 
-    /// This node's children, unbuilt: its info's menu, applied to its game on demand.
+    /// This node's children, unbuilt: what chance may deal, or else its info's menu, applied to its
+    /// game on demand.
     pub fn branches(&self) -> Branches<GameOf<F>> {
-        Branches::new(self.index(), *self.game(), self.info().menu())
+        if self.game().turn().is_chance() {
+            Branches::new(self.index(), *self.game(), self.game().deals())
+        } else {
+            Branches::new(self.index(), *self.game(), self.info().menu())
+        }
     }
 
     /// Count of direct child nodes (no allocation).
@@ -126,7 +130,7 @@ where
             .count()
     }
 
-    /// Actions on current street: count edges up to (but not including) last chance node.
+    /// Actions taken since the last chance node.
     pub fn depth(&self) -> usize {
         self.into_iter()
             .take_while(|a| a.node().game().turn().is_chance().not())
@@ -141,7 +145,7 @@ where
     {
         self.into_iter()
             .filter(|a| !a.node().game().turn().is_chance())
-            .map(|Ascent(e, p)| Choice::new(p.game().turn(), *p.info(), e))
+            .map(|Ascent(e, p)| Choice::new(*p.game(), *p.info(), e))
     }
 }
 

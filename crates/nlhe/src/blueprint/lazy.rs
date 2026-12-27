@@ -1,9 +1,11 @@
 //! DB-backed lazy blueprint store for RAM-free subgame solving.
 //!
-//! [`subgame::SubGameSolver`] touches the blueprint only through [`Profile`] + [`Clock`],
+//! [`subgame::SubgameSolver`] touches the blueprint only through [`Profile`] + [`Clock`],
 //! over a *bounded* working set: the infosets reachable inside the subtree.
 use super::*;
 use kicker::*;
+use mccfr::units::Accrual;
+use mccfr::units::Mass;
 use mccfr::*;
 use pokerkit::*;
 use std::collections::HashMap;

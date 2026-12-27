@@ -1,7 +1,7 @@
 //! Sampling strategies for MCCFR tree traversal: which branches [`TreeBuilder`] explores,
 //! trading off variance against convergence speed and cost.
 //!
-//! All are zero-cost unit structs selected via the [`Solver::S`] associated type.
+//! All are zero-cost unit structs selected via the [`Grower::S`] associated type.
 
 mod scheme;
 mod uniform;

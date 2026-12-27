@@ -1,7 +1,6 @@
 use super::super::game::*;
 use super::super::*;
 use deuce::*;
-use pokerkit::Translated;
 use pokerkit::*;
 use std::ops::Not;
 
@@ -792,9 +791,9 @@ fn translate_passes_through_non_raise() {
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
-    assert_eq!(game.translate::<Snap, _>(Action::Fold, 0, rng), Translated::Snap(Edge::Fold),);
-    assert_eq!(game.translate::<Phargmax, _>(Action::Check, 0, rng), Translated::Snap(Edge::Check),);
-    assert_eq!(game.translate::<Harmonic, _>(Action::Call(1), 0, rng), Translated::Snap(Edge::Call),);
+    assert_eq!(game.translate::<Snap, _>(Action::Fold, 0, rng), Edge::Fold,);
+    assert_eq!(game.translate::<Phargmax, _>(Action::Check, 0, rng), Edge::Check,);
+    assert_eq!(game.translate::<Harmonic, _>(Action::Call(1), 0, rng), Edge::Call,);
 }
 
 /// `Phargmax` on canonical raises produces the same edge as `Snap`
@@ -821,8 +820,8 @@ fn translate_phargmax_off_tree_returns_bracketing_edge() {
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
     let result = game.translate::<Phargmax, _>(Action::Raise(7), 0, rng);
-    let lo = Translated::Snap(Edge::Open(3));
-    let hi = Translated::Snap(Edge::Open(4));
+    let lo = Edge::Open(3);
+    let hi = Edge::Open(4);
     assert!(result == lo || result == hi, "Phargmax(Raise(7)) = {result:?} must be one of {{{lo:?}, {hi:?}}}");
 }
 
@@ -834,8 +833,8 @@ fn translate_harmonic_off_tree_always_in_bracket_set() {
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0xCAFEF00D);
-    let lo = Translated::Snap(Edge::Open(3));
-    let hi = Translated::Snap(Edge::Open(4));
+    let lo = Edge::Open(3);
+    let hi = Edge::Open(4);
     for trial in 0..100 {
         let result = game.translate::<Harmonic, _>(Action::Raise(7), 0, rng);
         assert!(
@@ -859,29 +858,46 @@ fn settle_is_stable_per_state_and_mixes_across_states() {
     assert_eq!(edges, [Edge::Open(3), Edge::Open(4)].into());
 }
 
-/// `Exact` snaps a raise that lands on (or within the relative `EXACT_SNAP_TOLERANCE` of) a
-/// grid anchor and leaves a genuinely off-grid raise `Free`.
+/// A raise strays from the grid unless it is about the size of an edge.
 #[test]
-fn translate_exact_snaps_on_anchor_else_free() {
-    use rand::SeedableRng;
-    use rand::rngs::SmallRng;
+fn a_raise_between_sizes_strays() {
     let game = Game::root();
-    let ref mut rng = SmallRng::seed_from_u64(0);
-    assert_eq!(game.translate::<Exact, _>(Action::Raise(6), 0, rng), Translated::Snap(Edge::Open(3)));
-    assert_eq!(game.translate::<Exact, _>(Action::Raise(7), 0, rng), Translated::Free(Action::Raise(7)));
+    assert!(!game.strays(Action::Raise(6), 0));
+    assert!(game.strays(Action::Raise(7), 0));
 }
 
-/// The shove guard: an off-grid raise at or above the all-in threshold snaps to
-/// `Edge::Shove` rather than escaping as `Free`, keeping `Free` reserved for genuinely off-
+/// All-in is on every menu, however many more chips a raise claims to be.
 #[test]
-fn translate_exact_off_grid_at_shove_snaps_to_shove() {
+fn a_raise_of_the_whole_stack_is_a_shove() {
     use rand::SeedableRng;
     use rand::rngs::SmallRng;
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
-    let shove = game.to_shove();
-    assert_eq!(game.translate::<Exact, _>(Action::Raise(shove), 0, rng), Translated::Snap(Edge::Shove));
-    assert_eq!(game.translate::<Exact, _>(Action::Raise(shove + 50), 0, rng), Translated::Snap(Edge::Shove));
+    [game.to_shove(), game.to_shove() + 50]
+        .into_iter()
+        .map(Action::Raise)
+        .for_each(|raise| {
+            assert!(!game.strays(raise, 0));
+            assert_eq!(game.translate::<Snap, _>(raise, 0, rng), Edge::Shove);
+        });
+}
+
+/// Facing a big bet every size is lifted to the smallest legal raise, which is then on the grid.
+#[test]
+fn a_lifted_raise_is_on_the_grid() {
+    use rand::SeedableRng;
+    use rand::rngs::SmallRng;
+    let game = [Action::Call(1), Action::Check]
+        .into_iter()
+        .fold(Game::root(), |game, action| game.apply(action));
+    let game = game.apply(game.reveal(&mut rand::rng())).apply(Action::Raise(40));
+    let least = game.raise();
+    let lifted = Edge::raises(Street::Flop, 1)
+        .filter(|edge| game.snap(game.actionize(*edge)) == least)
+        .collect::<Vec<_>>();
+    assert!(!lifted.is_empty());
+    assert!(!game.strays(least, 1));
+    assert!(lifted.contains(&game.translate::<Harmonic, _>(least, 1, &mut SmallRng::seed_from_u64(0))));
 }
 
 /// Non-raise actions resolve to the same canonical Edge under every
@@ -898,10 +914,9 @@ fn translate_non_raise_actions_invariant_across_translations() {
         (Action::Call(1), Edge::Call),
     ];
     for (action, expected) in cases {
-        assert_eq!(game.translate::<Snap, _>(action, 0, rng).snapped(), expected);
-        assert_eq!(game.translate::<Harmonic, _>(action, 0, rng).snapped(), expected);
-        assert_eq!(game.translate::<Phargmax, _>(action, 0, rng).snapped(), expected);
-        assert_eq!(game.translate::<Exact, _>(action, 0, rng), Translated::Snap(expected));
+        assert_eq!(game.translate::<Snap, _>(action, 0, rng), expected);
+        assert_eq!(game.translate::<Harmonic, _>(action, 0, rng), expected);
+        assert_eq!(game.translate::<Phargmax, _>(action, 0, rng), expected);
     }
 }
 
@@ -914,9 +929,9 @@ fn translate_snap_clamps_outside_grid() {
     let game = Game::root();
     let ref mut rng = SmallRng::seed_from_u64(0);
     // Below smallest: Raise(2) = 1 BB, smallest is BBs(2) = Open(2).
-    assert_eq!(game.translate::<Snap, _>(Action::Raise(2), 0, rng), Translated::Snap(Edge::Open(2)),);
+    assert_eq!(game.translate::<Snap, _>(Action::Raise(2), 0, rng), Edge::Open(2),);
     // Above largest: Raise(20) = 10 BB, largest is BBs(5) = Open(5).
-    assert_eq!(game.translate::<Snap, _>(Action::Raise(20), 0, rng), Translated::Snap(Edge::Open(5)),);
+    assert_eq!(game.translate::<Snap, _>(Action::Raise(20), 0, rng), Edge::Open(5),);
 }
 
 /// 6-player: BB raises their option after five limps; all five call;
@@ -1246,7 +1261,7 @@ fn past_cap_min_raise_is_not_a_shove() {
         let Some(action) = game.legal().iter().find(|a| matches!(a, Action::Raise(_))).copied() else {
             break;
         };
-        let edge = game.translate::<Snap, _>(action, past.aggression(), rng).snapped();
+        let edge = game.translate::<Snap, _>(action, past.aggression(), rng);
         edges.push(edge);
         past = Subgame::saturated(Vec::<Edge>::from(past).into_iter().chain(std::iter::once(edge)));
         game.consume(action);

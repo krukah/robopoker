@@ -1,7 +1,7 @@
 use super::node::Node;
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// Game state for Leduc Hold'em.
 ///
@@ -63,7 +63,8 @@ impl LeducGame {
         self.hole()[actor].rank()
     }
 
-    pub fn deals(&self) -> impl Iterator<Item = Card> + '_ {
+    /// The cards no one has been dealt.
+    pub fn stub(&self) -> impl Iterator<Item = Card> + '_ {
         let h0 = !matches!(self.node(), Node::Start);
         let h1 = !matches!(self.node(), Node::Start | Node::Dealt);
         let board = self.board();
@@ -87,16 +88,6 @@ impl LeducGame {
 impl CfrGame for LeducGame {
     type E = LeducEdge;
     type T = LeducTurn;
-
-    fn root() -> Self {
-        let mut cards = Card::ALL;
-        cards.swap(0, rand::random_range(0..6));
-        cards.swap(1, rand::random_range(1..6));
-        Self {
-            hole: [cards[0], cards[1]],
-            node: Node::R1(Spot::Open),
-        }
-    }
 
     fn turn(&self) -> Self::T {
         match &self.node() {
@@ -139,10 +130,19 @@ impl CfrGame for LeducGame {
         }
     }
 
-    fn depth(&self) -> usize {
-        match &self.node() {
-            Node::Start | Node::Dealt | Node::R1(_) => 0,
-            _ => 1,
+    fn deals(&self) -> impl Iterator<Item = Self::E> {
+        self.stub().map(LeducEdge::Deal)
+    }
+}
+
+impl Rooted for LeducGame {
+    fn root() -> Self {
+        let mut cards = Card::ALL;
+        cards.swap(0, rand::random_range(0..6));
+        cards.swap(1, rand::random_range(1..6));
+        Self {
+            hole: [cards[0], cards[1]],
+            node: Node::R1(Spot::Open),
         }
     }
 

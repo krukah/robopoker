@@ -7,7 +7,7 @@ pub type Replay<G> = Trail<G, Fresh>;
 
 impl<G> Replay<G>
 where
-    G: CfrGame,
+    G: Rooted,
 {
     /// The descents of an edge sequence played from the game root. Chance resolves through
     /// [`CfrGame::apply`], so a lossy chance edge deals at random.

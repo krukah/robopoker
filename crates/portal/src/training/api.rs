@@ -36,7 +36,7 @@ impl TrainingAPI {
             .map(|r| ApiStatus {
                 epoch: r.get::<_, Option<i64>>(0).unwrap_or(0),
                 infosets: r.get::<_, Option<i64>>(1).unwrap_or(0),
-                exploit: r.get(2),
+                regret: r.get(2),
                 stamped: r.get(3),
             })
             .map_err(TrainingError::Status)
@@ -62,7 +62,7 @@ impl TrainingAPI {
                         epoch: r.get(0),
                         infos: r.get(1),
                         nodes: r.get(2),
-                        exploit: r.get(3),
+                        regret: r.get(3),
                         elapsed: r.get(4),
                         stamped: r.get(5),
                     })
@@ -247,7 +247,7 @@ impl TrainingAPI {
                 rows.into_iter()
                     .map(|r| ApiConvergence {
                         epoch: r.get(0),
-                        exploit: r.get(1),
+                        regret: r.get(1),
                         delta: r.get::<_, Option<f32>>(2).unwrap_or(0.),
                         stamped: r.get(3),
                     })

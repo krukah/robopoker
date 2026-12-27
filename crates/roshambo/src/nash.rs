@@ -1,5 +1,5 @@
 use crate::*;
-use pokerkit::*;
+use mccfr::units::*;
 
 /// This game's unique equilibrium: both players play R 0.4, P 0.4, S 0.2.
 pub struct RpsNash;

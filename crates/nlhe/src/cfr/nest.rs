@@ -1,12 +1,8 @@
 use super::*;
 use kicker::Game;
-use subgame::*;
+use nesting::*;
 
-/// The one game-specific seam. The off-tree payload is a full [`kicker::Action`] — the
-/// same thing `Game::translate` already hands back in its `Translated::Free`
-/// arm, beside its grid stand-in — so `augment` is just a literal `Game::apply` with no knowledge of
-/// *what* the action is (raise, or otherwise). Nothing here assumes "off-tree
-/// == raise"; the caller decides the action, this only applies it.
+/// Any action may be the detour, not only a raise: whoever finds one decides which.
 impl Augmentable for NlheGame {
     type Off = Detour;
 
@@ -16,5 +12,9 @@ impl Augmentable for NlheGame {
 
     fn standin(detour: Detour) -> NlheEdge {
         detour.edge()
+    }
+
+    fn near(detour: Detour) -> bool {
+        detour.near()
     }
 }

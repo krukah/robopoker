@@ -5,9 +5,8 @@ use std::io::Write;
 
 /// Which bots play, and how many sessions each one gets.
 ///
-/// The session count is the knob that keeps a benchmark container API-bound rather than CPU-
-/// bound: a blueprint lookup returns instantly and wants one session, while a subgame-solving
-/// variant spends most of a decision in CFR and wants as many sessions as there are cores.
+/// A blueprint lookup returns instantly and wants one session. A searching variant already
+/// grows its trees across every core, so more sessions mean fewer iterations per decision.
 pub struct Lineup(Vec<(Variant, usize)>);
 
 impl Lineup {
@@ -40,7 +39,7 @@ impl Lineup {
     /// Whether any variant needs the blueprint hydrated into memory — `fish`
     /// alone doesn't, and hydration is minutes of startup.
     pub fn hydrates(&self) -> bool {
-        self.0.iter().any(|(v, _)| v.requires_blueprint())
+        self.0.iter().any(|(v, _)| v.bot().is_some())
     }
 
     /// Split a trailing `*N` session override off a variant token.
@@ -60,12 +59,13 @@ impl Lineup {
             std::io::stderr().lock(),
             "{complaint}\n\
              usage: --variants=a,b,c [--hands N] [--continuous] [--throttle N] [--sessions N]\n       \
-             grammar: fish | base | dirac | depth+world | depth+world+dirac\n       \
-             (`depth+world` re-solves as it plays; `dirac` plays its likeliest action)\n       \
+             variants: {}\n       \
+             (`search` re-solves as it plays; `+dirac` plays its likeliest action)\n       \
              per-variant session override: trailing `*N` on a token\n         \
-             example: base*1,dirac*1,depth+world*4\n       \
+             example: blueprint*1,search*4\n       \
              --sessions: default session count when no `*N` suffix is given (default 1).\n                   \
-             set to task vCPU count to saturate CPU during CFR think."
+             set to task vCPU count to saturate CPU during CFR think.",
+            Variant::all().map(Variant::label).collect::<Vec<_>>().join(" | "),
         )
         .expect("stderr");
         std::process::exit(1);

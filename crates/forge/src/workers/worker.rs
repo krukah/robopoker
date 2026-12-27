@@ -1,5 +1,8 @@
 use deuce::*;
 use kicker::*;
+use mccfr::units::Accrual;
+use mccfr::units::EPSILON;
+use mccfr::units::Mass;
 use mccfr::*;
 use monge::Density;
 use nlhe::*;
@@ -251,22 +254,13 @@ impl Worker {
 // update calculations
 impl Worker {
     async fn updates(&self, cfr: Decisions<NlheInfo>) -> Vec<Record> {
-        let info = cfr.info();
-        let regret_vector = cfr.regret();
-        let policy_vector = cfr.policy();
-        let infoset_payoff = cfr.payoff();
-        let epoch = self.epoch();
-        let table = self.client().memory(*info).await;
-        regret_vector
+        let info = *cfr.info();
+        Shard::new(info, self.client().memory(info).await, &[&cfr])
+            .fold::<LinearRegret, LinearWeight>(self.epoch())
+            .into_table()
             .iter()
-            .map(|Scored(edge, regret_delta)| {
-                let policy_delta = policy_vector.density(edge);
-                let action_payoff = infoset_payoff + regret_delta;
-                let old = table.read(edge);
-                let new_regret = LinearRegret::gain(old.regret(), *regret_delta, epoch);
-                let new_weight = LinearWeight::learn(old.weight(), policy_delta, epoch);
-                let new_payoff = LinearWeight::learn(Mass::from(old.payoff()), action_payoff, epoch) as Utility;
-                Record::new(*info, Edge::from(*edge), new_weight, new_regret, new_payoff, old.visits() + 1)
+            .map(|Learned(edge, seen)| {
+                Record::new(info, Edge::from(*edge), seen.weight(), seen.regret(), seen.payoff(), seen.visits())
             })
             .collect()
     }

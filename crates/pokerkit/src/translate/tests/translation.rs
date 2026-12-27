@@ -22,9 +22,6 @@ impl T {
 #[test]
 fn snap_picks_nearest() {
     let l = T::lat([0.5, 1.0, 2.0]);
-    let ref mut rng = T::seeded();
-    assert_eq!(Snap::resolve(T::obs(0.4), &l, (), rng), Translated::Snap(()));
-    assert_eq!(Snap::resolve(T::obs(0.8), &l, (), rng), Translated::Snap(()));
     assert_eq!(l.snap(T::obs(0.4)), Anchor::new(0));
     assert_eq!(l.snap(T::obs(0.8)), Anchor::new(1));
     assert_eq!(l.snap(T::obs(3.0)), Anchor::new(2));
@@ -70,30 +67,9 @@ fn harmonic_monte_carlo_matches_formula() {
 }
 
 #[test]
-fn resolve_returns_payload() {
+fn an_anchor_leads_to_its_payload() {
     let l: Lattice<T, &'static str> = [(0.5, "lo"), (1.0, "mid"), (2.0, "hi")].into_iter().collect();
     let ref mut rng = T::seeded();
-    assert_eq!(Snap::resolve(T::obs(0.4), &l, 0u32, rng), Translated::Snap("lo"),);
-    assert_eq!(Phargmax::resolve(T::obs(1.9), &l, 0u32, rng), Translated::Snap("hi"),);
-}
-
-#[test]
-fn exact_snaps_on_anchor_only() {
-    let l: Lattice<T, &'static str> = [(0.5, "lo"), (1.0, "mid"), (2.0, "hi")].into_iter().collect();
-    let ref mut rng = T::seeded();
-    assert_eq!(Exact::resolve(T::obs(1.0), &l, 42u32, rng), Translated::Snap("mid"));
-    assert_eq!(Exact::resolve(T::obs(0.5), &l, 42u32, rng), Translated::Snap("lo"));
-    assert_eq!(Exact::resolve(T::obs(0.7), &l, 42u32, rng), Translated::Free(42u32));
-    assert_eq!(Exact::resolve(T::obs(5.0), &l, 42u32, rng), Translated::Free(42u32));
-}
-
-#[test]
-fn exact_snaps_within_relative_tolerance() {
-    let l = T::lat([0.5, 1.0, 2.0]);
-    // exact hit (plus float noise) on the 1.0 anchor
-    assert_eq!(l.exact(T::obs(1.0 / 3.0 + 2.0 / 3.0)), Some(Anchor::new(1)));
-    // within the 5% relative band of 1.0 (+4%) → snaps to the anchor
-    assert_eq!(l.exact(T::obs(1.04)), Some(Anchor::new(1)));
-    // beyond the band of every anchor (20% off 1.0) → off-grid
-    assert_eq!(l.exact(T::obs(1.2)), None);
+    assert_eq!(*l.payload(Snap::anchor(T::obs(0.4), &l, rng)), "lo");
+    assert_eq!(*l.payload(Phargmax::anchor(T::obs(1.9), &l, rng)), "hi");
 }

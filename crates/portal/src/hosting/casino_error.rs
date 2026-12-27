@@ -1,12 +1,10 @@
-use pokerkit::Variant;
+use pokerkit::Bot;
 
 /// Why a [`super::Casino`] could not open, find, or bridge a room.
 #[derive(Debug, thiserror::Error)]
 pub enum CasinoError {
-    #[error("variant {} is not a live opponent", .0.label())]
-    Unspawnable(Variant),
-    #[error("variant {} needs a blueprint but this Casino was started without one", .0.label())]
-    Blueprint(Variant),
+    #[error("{0} plays from a blueprint, and this server was started without one")]
+    Blueprint(Bot),
     #[error(transparent)]
     Database(#[from] tokio_postgres::Error),
     #[error("room not found")]

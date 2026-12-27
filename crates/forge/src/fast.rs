@@ -20,7 +20,7 @@ where
     client: Arc<Client>,
     solver: Flagship<H>,
     flushed: Mutex<Instant>,
-    exploit: Mutex<pokerkit::Utility>,
+    regret: Mutex<pokerkit::Utility>,
     started: Instant,
     trajectory: Option<Trajectory>,
 }
@@ -37,7 +37,7 @@ where
             solver: NlheBlueprint::solver(client.clone()).await,
             client,
             flushed: Mutex::new(Instant::now()),
-            exploit: Mutex::new(0.),
+            regret: Mutex::new(0.),
             started: Instant::now(),
             trajectory: Trajectory::env(),
         }
@@ -48,7 +48,7 @@ where
         let epochs = profile.t();
         let infos = profile.encounters_ref().len() as i64;
         let nodes = profile.encounters_ref().values().map(|e| e.len() as i64).sum::<i64>();
-        let exploit = *self.exploit().lock().expect("poison");
+        let regret = *self.regret().lock().expect("poison");
         let elapsed = self.started().elapsed().as_secs() as i64;
         let stamped = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -72,7 +72,7 @@ where
         }
         self.client().stamp(epochs).await;
         self.client()
-            .snapshot(epochs as i64, infos, nodes, exploit, elapsed, stamped)
+            .snapshot(epochs as i64, infos, nodes, regret, elapsed, stamped)
             .await;
         // lint:allow(happy-path-log) training milestone: a checkpoint persisted at this epoch
         tracing::info!(epoch = epochs, "profile sync complete");
@@ -95,8 +95,8 @@ where
         &self.flushed
     }
 
-    fn exploit(&self) -> &Mutex<pokerkit::Utility> {
-        &self.exploit
+    fn regret(&self) -> &Mutex<pokerkit::Utility> {
+        &self.regret
     }
 
     fn started(&self) -> Instant {
@@ -149,8 +149,8 @@ where
             return;
         }
         let e = self.solver().profile().sum_regret();
-        *self.exploit().lock().expect("poison") = e;
-        tracing::debug!(exploit = e, "exploitability");
+        *self.regret().lock().expect("poison") = e;
+        tracing::debug!(regret = e, "summed regret");
         tracing::debug!("periodic flush starting...");
         let labels = [
             vitals::KeyValue::new("session_type", self.session_type()),

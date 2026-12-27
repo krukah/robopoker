@@ -1,7 +1,6 @@
 use crate::units::*;
 use crate::*;
 use monge::Density;
-use std::collections::HashMap;
 
 impl<T> Equilibrium for T where T: Profile {}
 
@@ -17,19 +16,23 @@ pub trait Equilibrium: Profile {
     /// where `BR(Pi)` is i's best-response utility against the opponent's fixed
     /// average strategy. Zero at equilibrium.
     fn exploitability(&self, tree: Tree<Self::F>) -> Utility {
-        let ref partition = tree.partition();
+        let ref sets = tree.partition();
+        let ref root = sets
+            .values()
+            .next()
+            .expect("partition")
+            .tree()
+            .at(petgraph::graph::NodeIndex::new(0));
         (0..<TurnOf<Self>>::players())
             .map(<TurnOf<Self>>::from)
-            .map(|i| self.optimal_response_payoff(partition, i))
+            .map(|hero| self.response_payoff(root, hero, sets, &mut FxHashMap::default()))
             .sum::<Utility>()
             / <TurnOf<Self>>::players() as Utility
     }
 
-    /// Expected value at an infoset, for frontier evaluation in depth-limited
-    /// search and safe subgame solving. `payoff` is already an incremental
-    /// (Welford) mean, so it needs no division by visits. EV is a property of
-    /// the infoset, not the edge; it lives on the edge because regret, weight
-    /// and visits already do.
+    /// Expected value at an infoset, to stand in for the tree below it. `payoff` is already an
+    /// incremental (Welford) mean, so it needs no division by visits. EV is a property of the
+    /// infoset, not the edge; it lives on the edge because regret, weight and visits already do.
     fn frontier_payoff(&self, info: &InfoOf<Self>) -> Utility {
         let edge = &info
             .menu()
@@ -38,10 +41,8 @@ pub trait Equilibrium: Profile {
         self.cum_payoff(info, edge)
     }
 
-    /// Leaf node value: payoff for terminals, frontier EV otherwise.
-    ///
-    /// decision ancestor's V(I), which is populated during blueprint training. Walks up past
-    /// consecutive chance nodes (e.g. multi-street runouts).
+    /// Leaf node value: payoff for terminals, V(I) otherwise. Training never visits a chance
+    /// node's info, so one reads the nearest decision above it, past any consecutive deals.
     fn terminal_value(&self, node: &Node<Self::F>, hero: TurnOf<Self>) -> Utility {
         let turn = node.game().turn();
         if turn.is_terminal() {
@@ -57,51 +58,6 @@ pub trait Equilibrium: Profile {
         }
     }
 
-    /// Expected value of an opponent-controlled subtree: recursive *descent*
-    /// weighting by the opponent's averaged strategy at each external node.
-    fn external_payoff(&self, node: &Node<Self::F>, hero: TurnOf<Self>) -> Utility {
-        self.subgamed_payoff(node, hero, None)
-    }
-
-    /// Recursive expected value using precomputed best response actions.
-    fn response_payoff(
-        &self,
-        node: &Node<Self::F>,
-        hero: TurnOf<Self>,
-        br: &HashMap<InfoOf<Self>, EdgeOf<Self>>,
-    ) -> Utility {
-        self.subgamed_payoff(node, hero, Some(br))
-    }
-
-    /// Recursive expected value. With `br` as `None` everyone plays the average
-    /// strategy; with `Some`, hero follows the BR actions and opponents don't.
-    fn subgamed_payoff(
-        &self,
-        node: &Node<Self::F>,
-        hero: TurnOf<Self>,
-        br: Option<&HashMap<InfoOf<Self>, EdgeOf<Self>>>,
-    ) -> Utility {
-        let n = node.width();
-        let value = |child: &Node<Self::F>| self.subgamed_payoff(child, hero, br);
-        let policy = |edge| self.averaged_policy(node.info(), edge);
-        match node.game().turn() {
-            _ if n == 0 => self.terminal_value(node, hero),
-            t if t == <TurnOf<Self>>::chance() => {
-                node.children().map(|Child(_, ref child)| value(child)).sum::<Utility>() / n as Utility
-            }
-            t if t == hero && br.is_some() => br
-                .and_then(|br| br.get(node.info()))
-                .map(|e| node.step(e).expect("hero unreachable without BR"))
-                .as_ref()
-                .map(value)
-                .expect("edge seen in BR"),
-            _ => node
-                .children()
-                .map(|Child(edge, ref child)| policy(edge) * value(child))
-                .sum(),
-        }
-    }
-
     /// Product of opponent strategy probabilities along the path to `node`.
     ///
     /// Walks **upward** via parent pointers, where [`Suppose::reach`] walks **downward** along a
@@ -113,46 +69,66 @@ pub trait Equilibrium: Profile {
             .product::<Probability>()
     }
 
-    /// Best response value for `hero` against opponents' average strategy.
-    ///
-    /// Picks one action per *info set*, not per node, so the response respects
-    /// the information structure.
-    fn optimal_response_payoff(
+    /// Expected value from `node` on to `hero`, who best responds while everyone else plays the
+    /// average strategy. `best` fills with the responses as they are first needed.
+    fn response_payoff(
         &self,
-        partition: &FxHashMap<InfoOf<Self>, InfoSet<Self::F>>,
+        node: &Node<Self::F>,
         hero: TurnOf<Self>,
+        sets: &FxHashMap<InfoOf<Self>, InfoSet<Self::F>>,
+        best: &mut FxHashMap<InfoOf<Self>, EdgeOf<Self>>,
     ) -> Utility {
-        let root = &partition
-            .values()
-            .next()
-            .expect("partition")
-            .tree()
-            .at(petgraph::graph::NodeIndex::new(0));
-        let response = &partition
-            .iter()
-            .filter(|(_, infoset)| infoset.head().game().turn() == hero)
-            .map(|(info, infoset)| (*info, self.optimal_cfactual_choice(infoset, hero)))
-            .collect::<HashMap<_, _>>();
-        self.response_payoff(root, hero, response)
+        let n = node.width();
+        let turn = node.game().turn();
+        if n == 0 {
+            self.terminal_value(node, hero)
+        } else if turn == hero {
+            let ref edge = self.response(node.info(), hero, sets, best);
+            self.response_payoff(&node.step(edge).expect("tree holds the whole menu"), hero, sets, best)
+        } else {
+            node.children()
+                .map(|Child(edge, ref child)| {
+                    let value = self.response_payoff(child, hero, sets, best);
+                    if turn.is_chance() {
+                        value / n as Utility
+                    } else {
+                        value * self.averaged_policy(node.info(), edge)
+                    }
+                })
+                .sum()
+        }
     }
 
-    /// Counterfactual value of an edge in an info set.
-    fn optimal_cfactual_payoff(&self, infoset: &InfoSet<Self::F>, edge: &EdgeOf<Self>, hero: &TurnOf<Self>) -> Utility {
-        infoset
-            .span()
-            .filter_map(|n| n.step(edge))
-            .map(|c| self.external_reach(&c, *hero) * self.external_payoff(&c, *hero))
-            .sum()
-    }
-
-    /// Best action at an info set: argmax over actions of counterfactual value.
-    fn optimal_cfactual_choice(&self, infoset: &InfoSet<Self::F>, hero: TurnOf<Self>) -> EdgeOf<Self> {
-        infoset
-            .info()
-            .menu()
-            .map(|edge| Scored(edge, self.optimal_cfactual_payoff(infoset, &edge, &hero)))
-            .max_by(|Scored(_, a), Scored(_, b)| a.total_cmp(b))
-            .map(|Scored(edge, _)| edge)
-            .expect("info set has actions")
+    /// The best action at an info set, by counterfactual value over all its nodes, so the response
+    /// respects the information structure. Each action is worth what `hero`'s best play below it
+    /// makes of it.
+    fn response(
+        &self,
+        info: &InfoOf<Self>,
+        hero: TurnOf<Self>,
+        sets: &FxHashMap<InfoOf<Self>, InfoSet<Self::F>>,
+        best: &mut FxHashMap<InfoOf<Self>, EdgeOf<Self>>,
+    ) -> EdgeOf<Self> {
+        best.get(info).copied().unwrap_or_else(|| {
+            info.menu()
+                .map(|edge| {
+                    Scored(
+                        edge,
+                        sets[info]
+                            .span()
+                            .filter_map(|node| node.step(&edge))
+                            .map(|ref child| {
+                                self.external_reach(child, hero) * self.response_payoff(child, hero, sets, best)
+                            })
+                            .sum::<Utility>(),
+                    )
+                })
+                .max_by(|Scored(_, a), Scored(_, b)| a.total_cmp(b))
+                .map(|Scored(edge, _)| edge)
+                .inspect(|edge| {
+                    best.insert(*info, *edge);
+                })
+                .expect("info set has actions")
+        })
     }
 }

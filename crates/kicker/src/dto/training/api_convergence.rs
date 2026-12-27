@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ApiConvergence {
     pub epoch: i64,
-    pub exploit: f32,
+    pub regret: f32,
     pub delta: f32,
     pub stamped: i64,
 }
@@ -13,8 +13,9 @@ impl ApiConvergence {
         self.epoch
     }
 
-    pub fn exploit(&self) -> f32 {
-        self.exploit
+    /// The regret summed over every information set.
+    pub fn regret(&self) -> f32 {
+        self.regret
     }
 
     pub fn delta(&self) -> f32 {

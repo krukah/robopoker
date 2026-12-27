@@ -34,8 +34,6 @@ impl Server {
         use parlor::AdversaryExt;
         use parlor::VariantExt;
         let mut seedables = pokerkit::Variant::all()
-            .iter()
-            .copied()
             .map(pokerkit::Variant::member)
             .collect::<Vec<bouncer::Member>>();
         seedables.extend(
@@ -131,9 +129,9 @@ impl Server {
                     .route(web::post().to(strategy::handlers::Handlers::strategies)),
             )
             .service(
-                web::resource("/full")
-                    .route(web::get().to(strategy::handlers::Handlers::solve_full))
-                    .route(web::post().to(strategy::handlers::Handlers::solve_full)),
+                web::resource("/solve")
+                    .route(web::get().to(strategy::handlers::Handlers::solve))
+                    .route(web::post().to(strategy::handlers::Handlers::solve)),
             )
             .service(
                 web::resource("/range")

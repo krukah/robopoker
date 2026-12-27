@@ -4,13 +4,9 @@ use super::*;
 use rand::Rng;
 
 /// Regret-based pruning with the Pluribus paper's refinements, layered over
-/// [`ExternalSampling`] at opponent nodes.
-///
-/// regrets are noisy, and pruning discards actions before their value is known.
-///
-/// whose value shifts as opponents evolve must not be ignored permanently.
-///
-/// recovered in a later phase, so correctness beats pruning efficiency there.
+/// [`ExternalSampling`] at opponent nodes. Nothing is pruned during warm-up, when regrets are
+/// noise, nor on the odd exploring visit, since an action's value shifts as opponents do. Actions
+/// that end the hand are never pruned.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PluribusSampling;
 

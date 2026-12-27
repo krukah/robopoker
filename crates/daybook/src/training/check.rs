@@ -43,14 +43,14 @@ pub trait Check: Send + Sync {
         write!(out, "\n│ Players    │ {:>13} │", commas(players)).expect("write to String");
         write!(out, "\n│ Actions    │ {:>13} │", commas(actions)).expect("write to String");
         out.push_str("\n└────────────┴───────────────┘");
-        if let Some((epoch, infos, nodes, exploit, elapsed, _stamped)) = self.latest_snapshot().await {
+        if let Some((epoch, infos, nodes, regret, elapsed, _stamped)) = self.latest_snapshot().await {
             out.push_str("\n┌────────────────────────────────┐");
             out.push_str("\n│ Latest Snapshot                │");
             out.push_str("\n├────────────┬───────────────────┤");
             write!(out, "\n│ Epoch      │ {:>17} │", commas(epoch)).expect("write to String");
             write!(out, "\n│ Infos      │ {:>17} │", commas(infos)).expect("write to String");
             write!(out, "\n│ Nodes      │ {:>17} │", commas(nodes)).expect("write to String");
-            write!(out, "\n│ Exploit    │ {:>17} │", exploit.map_or_else(|| "N/A".to_string(), |e| format!("{e:.6}")))
+            write!(out, "\n│ Sum regret │ {:>17} │", regret.map_or_else(|| "N/A".to_string(), |e| format!("{e:.6}")))
                 .expect("write to String");
             write!(out, "\n│ Elapsed    │ {:>15}s │", commas(elapsed)).expect("write to String");
             out.push_str("\n└────────────┴───────────────────┘");

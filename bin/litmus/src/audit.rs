@@ -1,8 +1,7 @@
 //! Static audit of scenarios.json against the current action grid.
 //!
-//! the test will silently see 0% regardless of policy.
-//!
-//! the current grid) → the test cannot run.
+//! A case's edge can be off its state's menu, where the test sees 0% whatever the policy, and its
+//! history can leave the grid, where the test cannot run.
 //!
 //! No database access required. Pure replay over `kicker`.
 

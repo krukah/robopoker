@@ -1,5 +1,6 @@
 use super::*;
 use kicker::*;
+use mccfr::units::EPSILON;
 use mccfr::*;
 use monge::*;
 use pokerkit::*;
@@ -151,8 +152,8 @@ impl From<ApiStrategy> for Strategy {
 impl Strategy {
     /// Collapses a probability distribution to a Dirac delta on its mode:
     /// the max-mass key gets 1.0, all others 0.0. Ties broken by
-    /// `BTreeMap` ordering. Reused by [`Strategy::argmax`] and the
-    /// `Dirac` brain in `parlor` so they share semantics.
+    /// `BTreeMap` ordering. Shared by [`Strategy::argmax`] and
+    /// `parlor`'s `Agent`, so both break ties alike.
     pub fn argmax_of<K>(probs: &BTreeMap<K, Probability>) -> BTreeMap<K, Probability>
     where
         K: Ord + Copy,

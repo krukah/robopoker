@@ -2,9 +2,7 @@
 
 Deep CFR over the game-agnostic [`mccfr`](../mccfr) framework: two function approximators replace the regret and strategy tables, and the CFR math stays the same.
 
-> Brown, N., Lerer, A., Gross, S., & Sandholm, T. (2019). **Deep Counterfactual Regret Minimization.** _ICML 2019_. [arXiv:1811.00164](https://arxiv.org/abs/1811.00164)
-
-Part of the [robopoker](https://github.com/krukah/robopoker) workspace. See the top-level README for the full crate map.
+> Brown, N., Lerer, A., Gross, S., & Sandholm, T. (2019). **Deep Counterfactual Regret Minimization.** _NeurIPS 2019_. [arXiv:1811.00164](https://arxiv.org/abs/1811.00164)
 
 ## Architecture
 
@@ -28,7 +26,7 @@ sequenceDiagram
   participant N as RegretNet + StrategyNet
   loop each epoch t, one walker p
     S->>P: K traversals
-    P->>N: est_regret · est_strategy (memoized per infoset)
+    P->>N: est_regret (memoized per infoset)
     Note over S: TrainingBatch: regret rows at p, strategy rows at opponents
     S->>N: see_regret(p, …) · see_strategy(…)
     S->>N: fit_regret(p), from p's last weights
@@ -37,18 +35,18 @@ sequenceDiagram
   S->>N: fit_strategy(), once
 ```
 
-| Module           | Holds                                                                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `network/`       | `RegretNet` and `StrategyNet`, the approximator traits. Also `MockNet`, a tabular implementation of both.                                                           |
-| `memory/`        | `Reservoir` (Algorithm R), `Sample`, a row of (infoset, iteration `t`, per-edge target), and `Memories`, the reservoirs every network keeps: one of regret rows per player, one of strategy rows.                  |
-| `profile.rs`     | `DeepProfile<N>`, which implements `mccfr::Profile` + `mccfr::Clock` over any `N: RegretNet + StrategyNet`.                                                       |
-| `memo.rs`        | `Memo`, a sharded read-through cache, and `Predictions<N>`, one per network in `DeepProfile`, so each infoset costs one forward pass per network change.            |
-| `solver.rs`      | `DeepSolver`, the training loop. Like `mccfr::Solver`, it extends `mccfr::Grower`, which builds its trees and measures exploitability.                             |
-| `batch.rs`       | `TrainingBatch` captures regret and strategy rows as each traversal is partitioned; observations wait until every frozen-net traversal finishes.                    |
-| `cfr.rs`         | `DeepCfr<N, P, S>`, a `DeepSolver` for any encoder `N`, network pair `P`, and sampling scheme `S`.                                                                  |
-| `hyperparams.rs` | `DeepHyperParams`: every knob — traversals `K`, reservoir capacity, network shape, and fitting.                                                                                              |
-| `embedding/`     | `Block`: a type's own slice of the input row (`WIDTH` values); a composite chains its parts' blocks, so an info type that is a `Block` gives `inputs` and `features` directly. `Embedder`: an infoset as `Features` (`inputs` wide), each edge as its `index` among the net's `outputs`, and the player whose network answers. A game's only input to a real net. `Mask` and `Target` lay an infoset's legal edges and a sample's target over those outputs. |
-| `candle/`        | `CfrNet<X, A, B>`: memory, a `Trainer<X, B>`, and both networks as `Fitted<A, H>` — `AdvantageNet<A>` per player, one `StrategicNet<A>` — for any candle `A: Architecture` (default `MLP`) on any `B: Backend` (default `CPU`), over any `X: Embedder`, shaped and fit by `DeepHyperParams`. Each optimizer step reads one `MiniBatch` of tensors. |
+| Module | Holds |
+|---|---|
+| `network/` | `RegretNet` and `StrategyNet`, the approximator traits, and `MockNet`, a tabular implementation of both |
+| `memory/` | `Reservoir` (Algorithm R), `Sample`, a row of (infoset, iteration `t`, per-edge target), and `Memories`, the three reservoirs a two-player network keeps |
+| `profile.rs` | `DeepProfile<N>`, a `mccfr::Profile` and `mccfr::Clock` over any `N: RegretNet + StrategyNet` |
+| `memo.rs` | `Memo`, a sharded read-through cache, and `Predictions<N>`, one per network, so each infoset costs one forward pass per network change |
+| `solver.rs` | `DeepSolver`, the training loop. Like `mccfr::Solver`, it extends `mccfr::Grower` |
+| `batch.rs` | `TrainingBatch`, the rows captured from each traversal and held until every one has finished |
+| `cfr.rs` | `DeepCfr<N, P, S>`, a `DeepSolver` for any encoder `N`, network pair `P`, and sampling scheme `S` |
+| `hyperparams.rs` | `DeepHyperParams`, every knob |
+| `embedding/` | `Embedder`, a game's only way into a real net: an infoset as `Features`, each edge as an `index` among the net's outputs, and the player whose network answers. A type whose parts are each a `Block` of the input row gets its features by chaining them |
+| `candle/` | `CfrNet<X, A, B>`, the real networks, below |
 
 ## How it maps onto `mccfr`
 
@@ -86,7 +84,7 @@ Any other backend implements `RegretNet` and `StrategyNet` on one type and passe
 
 ## `CfrNet`
 
-`CfrNet` keeps one advantage net per player, re-initialized and fit on that player's memory every time they walk, and one strategy net fit once at the end. The game enters only through `Embedder`, the device only through `Backend`, the layers only through `Architecture`, and the readout only through `Head`.
+`CfrNet` keeps one advantage net per player, refit on that player's memory every time they walk, and one strategy net fit once at the end. The game enters only through `Embedder`, the device only through `Backend`, the layers only through `Architecture`, and the readout only through `Head`.
 
 [`assets/networks.html`](assets/networks.html) draws these networks: open it in a browser to follow one forward pass for the Kuhn or RPS embedder, see which net answers in each epoch, and walk through one fit. Update it when `CfrNet`, an `Embedder`, or `DeepHyperParams` changes.
 
@@ -113,7 +111,7 @@ A prediction is one forward pass. The embedder gives every edge a fixed output `
 flowchart LR
   I["infoset I"] -->|"Embedder::features"| x["Features · 1 × inputs"]
   x -->|"Architecture::forward"| z["logits · 1 × outputs"]
-  I -->|"choices, at Embedder::index"| m["Mask · 1 × outputs"]
+  I -->|"menu, at Embedder::index"| m["Mask · 1 × outputs"]
   z --> h["Head::activate"]
   m --> h
   h -->|"read at each legal output"| o["Over‹Edge, H›"]
@@ -138,33 +136,15 @@ flowchart LR
   L -->|"AdamW step, steps times"| F
 ```
 
-For NLHE the outputs are the static bet-sizing grid, and `Edge::raises(street, depth)` only changes the mask. An illustrative mask:
-
-| output       | fold | check | call | raise 0 |  …  | raise n | shove |
-| ------------ | :--: | :---: | :--: | :-----: | :-: | :-----: | :---: |
-| facing a bet |  1   |   0   |  1   |    1    |  …  |    0    |   1   |
-| checked to   |  0   |   1   |  0   |    1    |  …  |    1    |   1   |
-
 ## Validation
 
 `cargo test -p robopoker-neural` checks Deep CFR against known solutions, the same `kuhn::KuhnNash` and `roshambo::RpsNash` the tabular tests use:
 
 | Test                                    | Network     | Bar                                                                                                      |
 | --------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
-| `cfr::tests::kuhn_matches_nash`         | `MockNet`   | all 12 Kuhn targets at the tabular tolerances, after 4,096 epochs                                        |
-| `cfr::tests::rps_matches_nash`          | `MockNet`   | within 0.02 of R 0.4, P 0.4, S 0.2                                                                       |
-| `candle::net::tests::rps_matches_nash`  | `CfrNet`    | within 0.005, as the tables (ignored; release). Passes: 0.0043                                           |
-| `candle::net::tests::kuhn_matches_nash` | `CfrNet`    | all 12 targets and exploitability at the tabular bounds (ignored; release). Passes: 0.0044-0.0089        |
+| `tests::cfr::kuhn_matches_nash`         | `MockNet`   | exploitability under 0.015 and every pure Kuhn target within 0.03, after 4,096 epochs                    |
+| `tests::cfr::rps_matches_nash`          | `MockNet`   | within 0.005 of R 0.4, P 0.4, S 0.2, after 4,096 epochs                                                  |
+| `candle::tests::rps_matches_nash`       | `CfrNet`    | the `MockNet` bar (ignored; release). Passes: 0.0043                                                     |
+| `candle::tests::kuhn_matches_nash`      | `CfrNet`    | the `MockNet` bar (ignored; release). Passes: exploitability 0.0044-0.0089                               |
 
-`MockNet` is the perfect-network reference: each fit is the exact minimizer of the paper's loss over its memory, so with unbounded memory it reproduces sampled Linear CFR. Where `MockNet` passes and `CfrNet` misses, the gap is function approximation, not the Deep CFR loop. Exploitability alone is too weak a bar: near-indifferent actions cost little to get wrong, so a profile 0.02 exploitable can still miss an equilibrium frequency by 0.1.
-
-## Invariants
-
-- `neural` depends on `mccfr`; `mccfr` never depends on `neural`. Anything the adapter needs is a `Profile` / `Clock` override in `profile.rs`.
-- `RegretNet::matched` is the only regret-matching rule: with no positive advantage it plays the argmax, not `mccfr`'s `EPSILON` floor.
-- Sampling stays on-policy (temperature 1, smoothing 0, curiosity 0), so `dfs` returns the paper's `r̃`. These knobs change the training targets, not only exploration.
-- Regret rows come from walker infosets, strategy rows from opponent infosets, unlike the tabular `Solver`.
-- Networks stay frozen for a whole epoch, and every mutation goes through `DeepProfile::net_mut`, which clears the per-infoset memos.
-- A game reaches a real network only through `Embedder`; `Backend` owns the `Device`, `Architecture` owns the layers, `Head` owns the readout.
-- Every knob lives in `DeepHyperParams`, set once with `init`. Tests run on `Default`, so the defaults are what the Nash tests validate.
-- Deep CFR trains no value network, so `cum_payoff`, `cum_visits`, and `sum_regret` carry nothing: subgame and depth-limited solving cannot use a `DeepProfile` as a blueprint.
+`MockNet` is the perfect-network reference: each fit is the exact minimizer of the paper's loss over its memory, so with unbounded memory it reproduces sampled Linear CFR. Where `MockNet` passes and `CfrNet` misses, the gap is function approximation, not the Deep CFR loop. Exploitability alone is too weak a bar: near-indifferent actions cost little to get wrong, so a profile 0.02 exploitable can still miss an equilibrium frequency by 0.1. The Kuhn tests therefore check the pure targets too.

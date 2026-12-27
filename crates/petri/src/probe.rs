@@ -1,12 +1,15 @@
 use crate::*;
 use kuhn::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 use roshambo::*;
 
 /// What the page needs from a game beyond its [`Embedder`]: the infosets to draw, and the
 /// equilibrium to draw them against.
-pub trait Probe: Embedder + Default {
+pub trait Probe
+where
+    Self: Embedder<F: CfrInfo<X: CfrPublic<G: Rooted>>> + Default,
+{
     type N: Encoding<F = Self::F> + Default + Send + Sync;
 
     fn infos() -> Vec<InfoOf<Self>>;
@@ -70,7 +73,6 @@ impl Probe for RpsEmbedder {
         RpsNash::policy(*edge)
     }
 
-    /// The bar `CfrNet` holds in `neural`'s RPS test.
     fn tolerance(_: &RpsTurn) -> Probability {
         0.05
     }

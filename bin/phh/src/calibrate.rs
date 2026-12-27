@@ -1,4 +1,4 @@
-//! Tier 1 report: observed bet sizes against the live `Size` grid.
+//! Tier 1 report: observed bet sizes against the live `Grid`.
 //!
 //! Read the table cell by cell. `medErr` is how far the median raise sits from its nearest
 //! anchor — the size information translation discards before the policy is consulted. `>max` is

@@ -3,7 +3,7 @@ use pokerkit::*;
 
 /// What an info set keeps of the betting: the current street's edges, and as much of the earlier
 /// streets as its lookback reads. Each implementor is one `--lookback`; [`Myopic`] keeps the
-/// street alone and is the historical key.
+/// street alone.
 pub trait Hindsight
 where
     Self: Copy + Default + Eq + Ord + std::hash::Hash,

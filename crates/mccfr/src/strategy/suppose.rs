@@ -3,7 +3,7 @@ use crate::*;
 
 /// An encoding whose lines of play can be told again with a player holding another hand. The game
 /// supplies the telling; what a blueprint makes of it is worked out the same way for every game.
-pub trait Suppose: Encoding {
+pub trait Suppose: Encoding<F: CfrInfo<X: CfrPublic<G: PartialEq>>> {
     /// What a player is dealt, finer than the secret it is known by.
     type Hand: Copy + Ord;
     /// A line of play as one seat saw it.
@@ -25,16 +25,39 @@ pub trait Suppose: Encoding {
         hand: Self::Hand,
     ) -> impl Iterator<Item = Played<GameOf<Self>>>;
 
-    /// How likely `turn` was to play `line` with `hand`: the product of the blueprint's averaged
-    /// policy over its own decisions, and 1 if it made none.
-    fn reach<P>(&self, blueprint: &P, line: &Self::Line, turn: TurnOf<Self>, hand: Self::Hand) -> Probability
+    /// How likely `turn` was to do what it did at each decision of its own on `line` with `hand`, by
+    /// how many decisions came before it. An action counts under each of its [`Choice::aliases`].
+    fn odds<P>(
+        &self,
+        blueprint: &P,
+        line: &Self::Line,
+        turn: TurnOf<Self>,
+        hand: Self::Hand,
+    ) -> impl Iterator<Item = (usize, Probability)>
     where
         P: Profile<F = Self::F>,
     {
         self.choices(self.suppose(line, turn, hand))
-            .filter(|choice| choice.turn() == turn)
-            .map(|choice| blueprint.averaged_policy(choice.info(), choice.edge()))
-            .product()
+            .enumerate()
+            .filter(move |(_, choice)| choice.turn() == turn)
+            .map(|(decisions, choice)| {
+                (
+                    decisions,
+                    choice
+                        .aliases()
+                        .map(|ref edge| blueprint.averaged_policy(choice.info(), edge))
+                        .sum(),
+                )
+            })
+    }
+
+    /// How likely `turn` was to play `line` with `hand`: the product of its [`Self::odds`], and 1 if
+    /// it made no decision.
+    fn reach<P>(&self, blueprint: &P, line: &Self::Line, turn: TurnOf<Self>, hand: Self::Hand) -> Probability
+    where
+        P: Profile<F = Self::F>,
+    {
+        self.odds(blueprint, line, turn, hand).map(|(_, odds)| odds).product()
     }
 
     /// What `line` says `turn` holds, hand by hand.

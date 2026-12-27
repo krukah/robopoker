@@ -1,0 +1,25 @@
+[package]
+name         = "robopoker-nesting"
+version      = "3.0.0"
+edition      = "2024"
+rust-version = "1.100"
+authors      = ["Kelechi Ukah <ukahkelechi@gmail.com>"]
+description  = "Off-tree action nesting: a subgame solve over the action really taken"
+license      = "MIT"
+repository   = "https://github.com/krukah/robopoker"
+keywords     = ["subgame", "nesting", "cfr", "game-theory"]
+categories   = ["algorithms", "mathematics", "game-development"]
+
+[lib]
+name    = "nesting"
+doctest = false
+
+[dependencies]
+mccfr    = { version = "3.0", path = "../mccfr", default-features = false }
+subgame  = { workspace = true }
+monge    = { workspace = true }
+rand     = { workspace = true }
+smallvec = "1"
+
+[lints]
+workspace = true

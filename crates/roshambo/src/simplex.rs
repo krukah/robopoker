@@ -1,6 +1,6 @@
 use crate::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// Barycentric coordinates on a 2-simplex (equilateral triangle).
 ///

@@ -1,4 +1,5 @@
 use super::*;
+use crate::*;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -30,6 +31,30 @@ impl ApiSolved {
 
     pub fn elapsed_ms(&self) -> u32 {
         self.elapsed_ms
+    }
+
+    /// This answer as it plays at `recall`, the hand it was asked about. A blueprint answers in the
+    /// words it was told the hand in; a solve knew the real one.
+    #[must_use]
+    pub fn played<R>(&self, recall: &R) -> Self
+    where
+        R: Recall,
+    {
+        let here = |edge: &Edge| match self.kind() {
+            Kind::Blueprint => recall.reply(*edge),
+            Kind::Solve => *edge,
+        };
+        let masses = self.policy().accumulated().iter();
+        let visits = self.policy().visits().iter();
+        Self {
+            policy: ApiStrategy {
+                choices: recall.menu(),
+                accumulated: recall.merge(masses.map(|(edge, mass)| (here(edge), *mass)).collect()),
+                visits: visits.map(|(edge, count)| (recall.name(here(edge)), *count)).collect(),
+                ..self.policy().clone()
+            },
+            ..self.clone()
+        }
     }
 }
 

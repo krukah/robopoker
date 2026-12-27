@@ -10,7 +10,7 @@ pub trait Stage: Send + Sync {
     async fn stage(&self);
     async fn merge(&self);
     async fn stamp(&self, n: usize);
-    async fn snapshot(&self, epoch: i64, infos: i64, nodes: i64, exploit: Utility, elapsed: i64, stamped: i64);
+    async fn snapshot(&self, epoch: i64, infos: i64, nodes: i64, regret: Utility, elapsed: i64, stamped: i64);
 }
 
 #[async_trait::async_trait]
@@ -53,14 +53,14 @@ impl Stage for Client {
             .expect("update epoch");
     }
 
-    async fn snapshot(&self, epoch: i64, infos: i64, nodes: i64, exploit: Utility, elapsed: i64, stamped: i64) {
+    async fn snapshot(&self, epoch: i64, infos: i64, nodes: i64, regret: Utility, elapsed: i64, stamped: i64) {
         let sql = format!(
             "INSERT INTO {t} (epoch, infos, nodes, exploit, elapsed, stamped) VALUES ($1, $2, $3, $4, $5, $6)",
             t = snapshot()
         );
         Measure::measure(
             "stage.snapshot",
-            self.execute(&sql, &[&epoch, &infos, &nodes, &{ exploit }, &elapsed, &stamped]),
+            self.execute(&sql, &[&epoch, &infos, &nodes, &{ regret }, &elapsed, &stamped]),
         )
         .await
         .expect("insert snapshot");
@@ -81,9 +81,9 @@ impl Stage for Arc<Client> {
         self.as_ref().stamp(n).await;
     }
 
-    async fn snapshot(&self, epoch: i64, infos: i64, nodes: i64, exploit: Utility, elapsed: i64, stamped: i64) {
+    async fn snapshot(&self, epoch: i64, infos: i64, nodes: i64, regret: Utility, elapsed: i64, stamped: i64) {
         self.as_ref()
-            .snapshot(epoch, infos, nodes, exploit, elapsed, stamped)
+            .snapshot(epoch, infos, nodes, regret, elapsed, stamped)
             .await;
     }
 }

@@ -1,90 +1,65 @@
 # daybook
 
-PostgreSQL pipeline with `Schema`, `Row`, `Streamable` traits for bulk I/O.
+The PostgreSQL layer: the `Schema`, `Row` and `Streamable` traits for bulk I/O, and the name of every table.
 
-Table naming keys off the `(Version × Regime)` training universe — three classes, three macros:
+## `float4` panic (read before writing any SQL)
+
+**Always cast the outermost SQL expression to `float4` when the Rust target is `f32`.** PostgreSQL silently promotes `float4` → `float8` in arithmetic with integers and other types, and the `tokio-postgres` deserializer panics at runtime on a type mismatch.
+
+```sql
+-- ❌ SUM(baseline)::float4 / NULLIF(COUNT(*), 0)   → division re-promotes to float8
+-- ✅ (SUM(baseline) / NULLIF(COUNT(*), 0))::float4 → cast the final expression
+```
+
+## Table versioning
+
+A table name depends on what the table derives from. Pick the macro in `src/tables/names.rs`:
 
 ```mermaid
 flowchart TD
-  U["(Version × Regime)<br/>training universe"]
-  U --> T["table!<br/><i>no suffix</i><br/>actions · hands · players · rooms<br/>sessions · users · benchmark · litmus"]
-  U --> V["versioned!<br/><i>suffix _version</i><br/>abstraction · isomorphism · street<br/>transitions · metric · mechinterp"]
-  U --> R["regime!<br/><i>suffix _regime_version</i><br/>blueprint · epoch · fingerprint<br/>snapshot · staging"]
+  U["What does the table derive from?"]
+  U -->|"nothing, or a score"| T["table!<br/><i>no suffix</i><br/>actions · hands · players · rooms<br/>sessions · users · benchmark · litmus"]
+  U -->|"clustering"| V["versioned!<br/><i>_version</i><br/>abstraction · isomorphism · street<br/>transitions · metric · mechinterp"]
+  U -->|"a trained strategy"| R["regime!<br/><i>_regime[_lookback]_version</i><br/>blueprint · epoch · snapshot<br/>staging · fingerprint"]
 ```
 
-Full column reference + ER diagram of every table is in [**Schema reference**](#schema-reference) below.
+`V1` is the only version, so the tables of a default run are `blueprint_pluribus_summary_v1` and `abstraction_v1`. The lookback suffix (`--lookback`, see [`nlhe/README.md`](../nlhe/README.md)) is empty for `street`, and `_initiative`, `_summary` (the default) or `_full` otherwise. A six-max build (the `sixmax` feature of `pokerkit`) puts `_6max` before the regime.
 
-## PostgreSQL Type Safety
-
-**Always explicitly cast SQL expressions to `float4` when Rust expects `f32`.** PostgreSQL silently promotes `float4` to `float8` (double precision) in arithmetic with integers or other types. The `tokio-postgres` deserializer will panic at runtime if the SQL result type doesn't match the Rust type exactly.
-
-```sql
--- ❌ BAD: SUM(float4) / COUNT(bigint) → float8, panics when Rust expects Option<f32>
-SELECT SUM(baseline)::float4 / NULLIF(COUNT(*), 0)
-
--- ✅ GOOD: Cast the final expression
-SELECT (SUM(baseline) / NULLIF(COUNT(*), 0))::float4
-```
-
-Common pitfalls:
-
-- `AVG(float4)` → returns `float8`
-- `float4 / integer` → returns `float8`
-- `SUM(float4)::float4 / COUNT(*)` → the division re-promotes to `float8`
-- Always cast the **outermost expression**, not intermediate subexpressions
-
-## Database Table Versioning
-
-The `(Version × Regime)` Cartesian product is the "training universe". Tables fall into three classes based on what they depend on. Pick the right macro in `crates/daybook/src/tables/names.rs`:
-
-| Class                               | Macro        | Suffix                | Tables                                                          |
-| ----------------------------------- | ------------ | --------------------- | --------------------------------------------------------------- |
-| Shared (game obs / auth)            | `table!`     | none                  | `actions`, `hands`, `players`, `rooms`, `sessions`, `users`     |
-| Versioned (abstraction-derived)     | `versioned!` | `_<version>`          | `abstraction`, `isomorphism`, `street`, `transitions`, `metric`, `mechinterp` |
-| Training-derived (regime × version) | `regime!`    | `_<regime>[_<lookback>]_<version>` | `blueprint`, `epoch`, `snapshot`, `staging`, `fingerprint` |
-
-The lookback suffix (`--lookback`, see `crates/nlhe/README.md`) is empty for the default `street`, so existing table names are unchanged.
-
-**Note**: `regime!` always suffixes both regime and version (and `_6max` first under the `sixmax` feature). There's no regime-only-without-version macro because every regime-dependent table is a strategy keyed by InfoIds, and InfoIds embed abstraction IDs from the active version. Regime-only suffixing would let two versions corrupt each other's strategy data.
-
-`V1` is the sole live version: training-derived tables are `blueprint_pluribus_v1`, `epoch_pluribus_v1`, etc.; clustering tables are `abstraction_v1`, `metric_v1`, etc. A future version bump forks all of these cleanly under a new suffix.
-
-**Rule**: any new table that derives from clustering output → `versioned!`. Any new table that derives from a trained strategy → `regime!`. Raw game observations → `table!`.
+`regime!` always carries the version too. A strategy row is keyed by an InfoId, which embeds bucket ids of the active version, so two versions in one table would corrupt each other.
 
 ### Scoreboard exception (`benchmark`, `litmus`)
 
-The `benchmark` (Slumbot bb/100) and `litmus` (structural pass/fail) tables in `src/leaderboard/` derive from a trained strategy but deliberately use `table!`, **not** `regime!`. The `regime!` rationale — that InfoId-keyed rows share a byte representation across versions and would corrupt each other — does not apply: these rows are scalar *measurements about* a strategy, each carrying its own `regime` / `version` / `fingerprint` as explicit columns, and are never joined to a blueprint by InfoId. A single shared table is what makes "rank every fingerprint" one query (see `Scoreboard::leaderboard`) instead of a `UNION` over discovered regime-suffixed tables. The `fingerprint` column (`kicker::Regimen::digest`, a hash of the regime's `Shape`) is finer than `(regime, version)` and pins each score to the exact game tree that produced it. Score columns are `DOUBLE PRECISION` to avoid the `float4` panic. Surfaced by `bin/scoreboard` and the `convert` `scoreboard`/`brd` command.
+These two tables in `src/leaderboard/` score a trained strategy, and still use `table!`. Their rows are scalar measurements that carry their own `regime`, `version` and `fingerprint` columns, and never join a blueprint by InfoId. One shared table lets `Scoreboard::leaderboard` rank every configuration without a `UNION` over suffixed tables. `fingerprint` is a hash of the `kicker::Shape` (`Regimen::digest`), so it pins each score to the exact game tree that produced it. Read them with `bin/scoreboard`, or `scoreboard` (`brd`) in `convert`.
 
 ## Regime fingerprint
 
-The `(Regime × Version)` pair is the table-naming key, but it's too coarse to detect drift in regime-affecting **constants** (bet-sizing arrays, `STACK`, `MAX_RAISE_REPEATS`, …) — those silently change `Edge::Raise` semantics while leaving the byte representation identical. Two trainers that share `(Pluribus, V1)` but disagree on `RAISES` will accumulate regret on the same blueprint rows with different action meanings.
+The table name does not change when a regime constant does (bet sizes, `STACK`, `MAX_RAISE_REPEATS`, …). Two trainers that share a name but disagree on `PLURIBUS_INDICES` would accumulate regret on the same rows with different action meanings.
 
-The `fingerprint_<regime>_<version>` table holds a single row with a textual fingerprint of every regime-affecting constant (the active `kicker::Regimen::config()`, a `Shape`). Trainer `Fast`/`Slow` startup compares the live fingerprint against the stored one:
+So the `fingerprint` table holds one row, the rendered `kicker::Shape` of every such constant. `trainer --fast` and `--slow` compare it with the live one at startup:
 
-- **No row** → first run; fingerprint is recorded.
-- **Match** → continue.
-- **Mismatch** → `panic!` with a `+ live / - stored` diff naming the changed constants.
+- **No row**: the first run. The trainer records the fingerprint.
+- **Match**: continue.
+- **Mismatch**: `panic!` with a `+ live / - stored` diff that names the changed constants.
 
-**To resolve a mismatch:** revert the constant change, bump `Version` (forks tables cleanly), or run `trainer --reset` (drops and recreates blueprint, truncates epoch + snapshot + fingerprint; the next training run re-fingerprints). The backend runs the same comparison at startup but only logs the diff.
+The backend makes the same comparison (`Fingerprint::report`), but only logs the diff and keeps serving.
 
-**When you add a new regime-affecting constant**, add it to `Shape::common()` in `crates/kicker/src/betting/regime/shape.rs`, or to the regime's own `Regimen::sizing()` in `regimen.rs`. Anything you forget is silent drift that the runtime check won't catch.
+**To resolve a mismatch**, revert the constant, bump `Version`, or run `trainer --regime <regime> --version <version> --reset`, which recreates the blueprint table and empties epoch, snapshot and fingerprint.
 
-**Adding a future `Version`** (when bumping K-means params):
+**When you add a regime constant**, add it to `Shape::common` in `crates/kicker/src/betting/regime/shape.rs`, or to the regime's own `Regimen::sizing` beside it. The check cannot see a constant you forget.
 
-1. Add the variant to the enum in `crates/pokerkit/src/runtime/version.rs`; update `Display`, `suffix()`, and `clustering_suffix()` matches (clap derives the CLI parse)
-2. Bump `KMEANS_*_CLUSTER_COUNT` constants in `crates/pokerkit/src/consts.rs` (clustering is deterministic via hashed seeds — same params give identical clusters, so a new version is only meaningful with new params)
-3. Recompile the trainer
-4. `trainer --version <vN> --fast` auto-clusters fresh into `_<vN>`-suffixed tables, then trains
-5. **Caveat**: `Layer<K, N, B>` is const-generic, so one binary has one set of K. To run two versions concurrently from the same binary, refactor `Street::k()` to runtime dispatch.
+## Adding a version
+
+Clustering is deterministic (hashed seeds), so a new version only means something with new k-means parameters.
+
+1. Add the variant to the enum in `crates/pokerkit/src/runtime/version.rs`, with its `Display`, `suffix()` and `clustering_suffix()` arms. Clap derives the CLI parse.
+2. Change the `KMEANS_*_CLUSTER_COUNT` constants in `crates/pokerkit/src/consts.rs`.
+3. Rebuild and deploy the trainer. `trainer --regime <regime> --version <vN> --fast` clusters into the `_<vN>` tables, then trains.
+
+`Layer` takes K as a const generic, so one binary has one set of K. To run two versions from one binary, move `Street::k()` to runtime dispatch.
 
 ## Schema reference
 
-Every table, its columns, and relationships. Only the live-game cluster
-(`users`/`sessions`/`rooms`/`hands`/`players`/`actions`) declares real
-`REFERENCES` foreign keys; the abstraction, training, and scoreboard links are
-*logical* — keyed by encoded integers (`abs`/`obs`/`present`) or string tags
-(`regime`/`version`/`fingerprint`), not DB-enforced. Names below are **base
-names**; real names carry the suffix from the table above.
+Only the live-game tables (`users`, `sessions`, `rooms`, `hands`, `players`, `actions`) declare `REFERENCES` foreign keys. The other links are logical: encoded integers (`abs`, `obs`, `present`) or string tags (`regime`, `version`, `fingerprint`). The names below are base names, without the suffix.
 
 ```mermaid
 erDiagram
@@ -166,10 +141,10 @@ erDiagram
         smallint present
         bigint choices
         int context
-        real weight
-        real regret
+        float8 weight
+        float8 regret
         real payoff
-        int visits
+        bigint visits
     }
     EPOCH {
         text key PK
@@ -188,6 +163,12 @@ erDiagram
         bigint edge
         bytea past
         smallint present
+        bigint choices
+        int context
+        float8 weight
+        float8 regret
+        real payoff
+        bigint visits
     }
     FINGERPRINT {
         text config PK
@@ -242,43 +223,27 @@ erDiagram
     BLUEPRINT ||--o{ LITMUS : "scored, by fingerprint"
 ```
 
-### Live game data (`table!` — shared)
+What the columns do not say:
 
-Real foreign keys, `ON DELETE CASCADE` where noted. Written by `bouncer` (auth) and `parlor` (gameplay).
+| Table | Written by | Notes |
+|---|---|---|
+| `users` | `bouncer` | `hashword` is Argon2; each bot has a row |
+| `sessions` | `bouncer` | deleted with its user |
+| `rooms` | `parlor`, `bout` | `stakes` is the big blind (2); rooms of older benchmark sessions hold the stack depth |
+| `hands` | `parlor`, `bout` | one completed hand |
+| `players` | `parlor`, `bout` | `user_id` is NULL for an anonymous player; `visibility` is 0 hidden, 1 shown, 2 mucked; deleted with its hand |
+| `actions` | `parlor`, `bout` | `elapsed_ms` is the decision time; deleted with its hand |
+| `street` | `forge` | 4 rows, derived from the clustering |
+| `abstraction` | `forge` | 782 rows, derived from the clustering |
+| `isomorphism` | `lloyd` | canonical hand → bucket, ~138M rows |
+| `transitions` | `lloyd` | bucket → next-street bucket, with mass `dx`; at most 135K rows |
+| `metric` | `lloyd` | EMD between two buckets of a street; `tri` is the triangular index of the pair; ~79K rows |
+| `mechinterp` | `bin/mechinterp` | one gloss per bucket, from the `rosetta` crate |
+| `blueprint` | `forge`, `nlhe` | unique on `(past, present, choices, context, edge)`; `context` packs the live seats and whose turn it is, and is 0 heads-up |
+| `epoch` | `forge` | one row, `key='current'` |
+| `snapshot` | `forge` | one row per flush; `exploit` is a sum-regret proxy |
+| `staging` | `forge` | `UNLOGGED` copy of `blueprint` for `COPY`, merged and dropped at each flush |
+| `benchmark` | `bout` | append-only, one row per run, opponent and variant; `bb` is bb/100, `conf` a 95% half-width, `aivat` the opponent's own luck-adjusted score or NULL |
+| `litmus` | `bin/litmus` | append-only, one row per catalog run |
 
-- **`users`** — accounts. `id` UUID PK; `username`/`email` unique; `hashword` (Argon2).
-- **`sessions`** — JWT sessions. `user_id` → `users(id)` CASCADE; `token_hash`, `expires_at`, `revoked`.
-- **`rooms`** — a table/room. `stakes` = big-blind size.
-- **`hands`** — one completed hand. `room_id` → `rooms(id)`; `board`/`dealer`/`pot` encoded.
-- **`players`** — per-hand seat occupancy. PK `(hand_id, seat)`; `user_id` → `users(id)` (NULL for bots); `hole`, `stack`, `visibility` (0=hidden/1=shown/2=mucked), `pnl`.
-- **`actions`** — per-hand move log. PK `(hand_id, seq)`; `player_id` → `users(id)`; `encoded` action, `elapsed_ms` decision time.
-
-### Abstraction pipeline (`versioned!` → `_v1`)
-
-Deterministic products of hierarchical K-means + Sinkhorn; rebuilt per clustering version, keyed by encoded IDs (no declared FKs). Written by `lloyd`, driven by `forge`.
-
-- **`street`** — 4-row metadata (obs/abs counts per street).
-- **`abstraction`** — cluster buckets. `abs` id, `street`, `population`, `equity`.
-- **`isomorphism`** — canonical-hand → bucket map. `obs` → `abs`; `equity`, `position`.
-- **`transitions`** — next-street bucket flow. `prev`→`next` with mass `dx`.
-- **`metric`** — pairwise EMD between buckets, `tri` = triangular-index-encoded pair.
-- **`mechinterp`** — one derived gloss per bucket: `abs` PK, `name`, `description`. Written by `bin/mechinterp` via the `rosetta` crate, which samples each bucket's members and reads their card features. Versioned because a bucket id only means something inside the clustering that produced it.
-
-### Training artifacts (`regime!` → `_pluribus_v1`)
-
-Depend on both clustering and bet-sizing regime. Written by `forge` (trainer) and `nlhe` (profile serialization).
-
-- **`blueprint`** — the MCCFR strategy. Unique key `(past, present, choices, context, edge)`; `past` is `BIGINT` or `BYTEA` by path width; `weight`/`regret`/`payoff`/`visits`. (No `geometry`/SPR column — the InfoSet key carries no SPR bucket.)
-- **`epoch`** — single-row training counter (`key='current'`).
-- **`snapshot`** — append-only per-flush training log: `epoch`, `infos`, `nodes`, `exploit` (sum-regret proxy), `elapsed`, `stamped`.
-- **`staging`** — ephemeral `UNLOGGED` COPY buffer, `(LIKE blueprint)`, merged then dropped each flush.
-- **`fingerprint`** — single-row guard holding `Regimen::config()`; trainer panics on drift.
-
-### Scoreboard (`table!` — shared)
-
-Cross-fingerprint success metrics — see [Scoreboard exception](#scoreboard-exception-benchmark-litmus) above for the naming rationale, and `src/leaderboard/`. Surfaced by `bin/scoreboard` and the `convert` `scoreboard`/`brd` command.
-
-- **`benchmark`** — one row per benchmark run, per `opponent` × `variant`: `bb` (bb/100), `conf` (95% CI half-width), `stddev`, optional `aivat`/`aivat_conf`, `hands`, blueprint `epoch`. `FLOAT8` to avoid the `float4` deserializer panic.
-- **`litmus`** — one row per litmus catalog run: `pass`/`fail`/`skip`/`error` counts, blueprint `epoch`.
-
-Both are append-only; `fingerprint` is `Regimen::digest` (finer than `(regime, version)`) pinning each score to the exact game tree that produced it.
+The score columns are `FLOAT8`, which avoids the `float4` panic.

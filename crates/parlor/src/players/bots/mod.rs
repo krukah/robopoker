@@ -1,16 +1,13 @@
 mod agent;
-mod blueprint;
-mod brain;
-mod dirac;
 mod model;
-mod mount;
-mod resolve;
-mod zoo;
+mod notes;
+mod responder;
+mod solved;
+#[cfg(test)]
+mod tests;
+
 pub use agent::*;
-pub use blueprint::*;
-pub use brain::*;
-pub use dirac::*;
 pub use model::*;
-pub use mount::*;
-pub use resolve::*;
-pub use zoo::*;
+pub use notes::*;
+pub use responder::*;
+pub use solved::*;

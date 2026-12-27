@@ -2,18 +2,20 @@ use crate::*;
 use mccfr::units::Utility;
 use mccfr::*;
 
-/// How an encoder values a depth-limited frontier against a blueprint. The default, uniform
-/// payoffs at the blueprint's frontier value, ignores which continuation each player picks.
-pub trait Frontier<const D: usize>: Encoding {
-    /// The secret `turn` holds, whoever is to act.
-    fn holding(&self, game: &GameOf<Self>, turn: TurnOf<Self>) -> SecretOf<Self>;
+/// An encoder that can price the rest of a hand against a blueprint.
+pub trait Frontier: Encoding {
+    /// Continuations it tells apart. The first is the blueprint as it stands.
+    const PICKS: usize;
 
-    fn payoff<P, R>(&self, blueprint: &P, at: &Horizon<GameOf<Self>>, picks: Picks, rng: &mut R) -> Utility
+    /// What the walker wins when every player follows its pick from `at` on.
+    fn payoff<P, R>(
+        &self,
+        blueprint: &P,
+        at: &Horizon<GameOf<Self>>,
+        picks: &Picks<TurnOf<Self>>,
+        rng: &mut R,
+    ) -> Utility
     where
         P: Profile<F = Self::F>,
-        R: rand::Rng + ?Sized,
-    {
-        let _ = (picks, rng);
-        blueprint.frontier_payoff(&self.encode(at.game(), at.prefix().nearest()))
-    }
+        R: rand::Rng + ?Sized;
 }

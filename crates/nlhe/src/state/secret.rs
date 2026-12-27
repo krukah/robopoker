@@ -5,7 +5,7 @@ use mccfr::*;
 use monge::Support;
 
 /// NLHE private information — the hand abstraction bucket. Newtype over
-/// `deuce::Abstraction`.
+/// [`Abstraction`].
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub struct NlheSecret(Abstraction);
 

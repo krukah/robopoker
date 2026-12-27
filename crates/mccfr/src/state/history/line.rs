@@ -51,7 +51,8 @@ where
         })
     }
 
-    fn edges(&self) -> &[G::E] {
+    /// Every edge played, from the root on.
+    pub fn edges(&self) -> &[G::E] {
         &self.edges
     }
 }

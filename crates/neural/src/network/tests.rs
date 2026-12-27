@@ -1,9 +1,9 @@
 use super::mock::*;
 use crate::*;
 use kuhn::*;
+use mccfr::units::*;
 use mccfr::*;
 use monge::Density;
-use pokerkit::*;
 
 type KuhnNet = MockNet<KuhnInfo>;
 

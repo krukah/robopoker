@@ -38,38 +38,10 @@ where
     type F = N::F;
 }
 
-/// The solver stands in for its encoder, so subgame wrappers can take either.
-impl<N, R, W, S, const B: usize> Encoding for Tabular<N, R, W, S, B>
-where
-    N: Encoding,
-    R: RegretSchedule,
-    W: WeightSchedule,
-    S: SamplingScheme,
-{
-    fn seed(&self, game: &GameOf<Self>) -> InfoOf<Self> {
-        self.encoder().seed(game)
-    }
-
-    fn info(&self, tree: &Tree<Self::F>, leaf: LeafOf<Self>) -> InfoOf<Self> {
-        self.encoder().info(tree, leaf)
-    }
-
-    fn public<P>(&self, game: &GameOf<Self>, past: P) -> PublicOf<Self>
-    where
-        P: IntoIterator<Item = EdgeOf<Self>>,
-    {
-        self.encoder().public(game, past)
-    }
-
-    fn secret(&self, game: &GameOf<Self>) -> SecretOf<Self> {
-        self.encoder().secret(game)
-    }
-}
-
 impl<N, R, W, S, const B: usize> Grower for Tabular<N, R, W, S, B>
 where
-    N::F: 'static,
     N: Encoding + Send + Sync,
+    GameOf<N>: Rooted,
     R: RegretSchedule,
     W: WeightSchedule,
     S: SamplingScheme,
@@ -85,12 +57,16 @@ where
     fn profile(&self) -> &Book<N::F> {
         self.profile()
     }
+
+    fn root(&self, _: usize) -> GameOf<N> {
+        <GameOf<N>>::root()
+    }
 }
 
 impl<N, R, W, S, const B: usize> Solver for Tabular<N, R, W, S, B>
 where
     N: Encoding + Send + Sync,
-    N::F: 'static,
+    GameOf<N>: Rooted,
     R: RegretSchedule,
     W: WeightSchedule,
     S: SamplingScheme,
@@ -109,16 +85,12 @@ where
     fn advance(&mut self) {
         self.profile_mut().increment();
     }
-
-    fn apply(&mut self, updates: Batch<Self::F>) {
-        self.profile_mut().absorb::<R, W>(updates);
-    }
 }
 
 impl<N, R, W, S, const B: usize> std::fmt::Display for Tabular<N, R, W, S, B>
 where
     N: Encoding + Send + Sync,
-    N::F: 'static,
+    GameOf<N>: Rooted,
     R: RegretSchedule,
     W: WeightSchedule,
     S: SamplingScheme,

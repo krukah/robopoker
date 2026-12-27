@@ -25,6 +25,8 @@ Superhuman-scale poker AI written from scratch in Rust, seeking functional parit
 | **Optimal transport** | Sinkhorn⁵ over generic `Density`/`Support` measures |
 | **Hierarchical k-means clustering** | River to preflop over 3.1 T isomorphic⁴ situations, by Earth Mover's Distance², k-means++ seeded and Elkan-accelerated |
 | **Generic MCCFR framework** | Pluggable regret/policy/sampling, held to closed-form equilibria on Kuhn, Leduc, RPS |
+| **Real-time search¹⁰,¹²** | A depth-limited re-solve for any game, with off-tree bets at their real size and concrete hands |
+| **Local best response¹⁸** | A lower bound on what a blueprint loses to a player who knows it, for any game |
 | **Action translation⁷,⁸** | Pseudo-harmonic mapping over finite lattices |
 | **Deep CFR¹³** | Networks in place of regret and strategy tables, held to tabular Kuhn and RPS equilibria, trainable in a browser |
 | **AIVAT variance reduction** | Low-variance evaluation over hand histories with known strategy information |
@@ -32,7 +34,7 @@ Superhuman-scale poker AI written from scratch in Rust, seeking functional parit
 | **Mechanistic interpretability** | Each abstraction bucket described mechanically from a sample of its own hands |
 | **SQL support** | Binary `COPY IN` bulk I/O, tables fingerprinted against silent constant drift |
 | **Telemetry** | OpenTelemetry metrics from one registered table, to any OTLP backend |
-| **Evaluation: Slumbot PnL** | **−13.1 bb/100** against live [Slumbot](https://www.slumbot.com) over 86 K hands (§ [Evaluation](#evaluation)) |
+| **Evaluation: Slumbot PnL** | **−13.1 bb/100** against live [Slumbot](https://www.slumbot.com) over 86 K hands, with an earlier search (§ [Evaluation](#evaluation)) |
 | **Evaluation: GTO Heuristics** | Litmus suite holding the 169-cell range object to GTO invariants (§ [Evaluation](#evaluation)) |
 
 ## Method
@@ -51,7 +53,7 @@ flowchart LR
     N["neural<br/>Deep CFR"]
   end
   subgraph S3["3 · search"]
-    F["subgame<br/>depth-limited re-solve"]
+    F["subgame + nesting + exact<br/>depth-limited re-solve"]
   end
   C --> DB[("daybook<br/>PostgreSQL")]
   DB --> D
@@ -76,9 +78,11 @@ flowchart LR
 
 ### 3 · Real-time search — the blueprint as prior, the spot re-solved
 
-- `DepthEdge<E, D>` — a depth-limited¹⁰ frontier with biased continuations
-- `World` — belief partitioned into worlds for safe¹² re-solving; `Exact` deals concrete hands, each by its own reach
-- `SubGameSolver` — composes both; off-grid bets reach the tree through `pokerkit`'s `Lattice`⁷,⁸
+- `subgame` — `SubgameSolver` starts where the street did and stops at the next deal, where every player picks one of four biased continuations¹⁰ priced by the blueprint
+- `nesting` — `Nest` offers a bet the grid lacks where it was made, at its real size¹²; `pokerkit`'s `Harmonic` translation⁷,⁸ names the grid bet that the blueprint reads it as
+- `exact` — `Exact` deals concrete hands, each by its own reach, and learns by bucket or by hand
+- `parlor` — a bot is two choices, `search` or `blueprint`, and `dirac` to play the likeliest action; notes on each solve set the ranges of the next
+- `lbr` — `LocalResponse`¹⁸ prices every bet against a blueprint's ranges, one decision at a time; `exploit` plays it over whole hands
 
 ### 4 · Deep CFR¹³ — networks in place of the tables
 
@@ -91,7 +95,7 @@ flowchart LR
 
 ### In chips — live play against Slumbot
 
-Nine variants, played through [`bout`](crates/bout): `depth` = depth-limited subgame¹⁰, `world` = safe multi-world subgame¹², `dirac` = argmax the post-search policy. The best three:
+Nine variants, played through [`bout`](crates/bout): `depth` = depth-limited subgame¹⁰, `world` = safe multi-world subgame¹², `dirac` = argmax the policy. The best three:
 
 | Variant       |  Hands |    bb/100 | 95% CI |
 | :------------ | -----: | --------: | -----: |
@@ -99,7 +103,7 @@ Nine variants, played through [`bout`](crates/bout): `depth` = depth-limited sub
 | `depth+dirac` | 86.2 K |     −25.3 | ± 14.3 |
 | `dirac`       |  480 K |     −28.4 |  ± 6.0 |
 
-<sub><b>Table 1.</b> 1.96·σ/√n over per-hand pnl. Every `dirac` variant beats every non-`dirac` one: sampling temperature, not search, is the dominant loss. The `depth`-only and `world`-only solvers are since retired; the live search is `depth+world`.</sub>
+<sub><b>Table 1.</b> 1.96·σ/√n over per-hand pnl. Every `dirac` variant beat every non-`dirac` one. One solver, `search`, has since replaced `depth` and `world` and fixes how they read a hand, so these rows do not measure it. `dirac` is now `blueprint+dirac`.</sub>
 
 ### In shape — the litmus suite
 
@@ -121,7 +125,7 @@ Nine variants, played through [`bout`](crates/bout): `depth` = depth-limited sub
 
 ## Implementation
 
-🟢 published to [crates.io](https://crates.io) · ⚪ internal. Edges point to dependencies.
+🟢 on [crates.io](https://crates.io), or joining it at the next release · ⚪ internal. Edges point to dependencies.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 15, "rankSpacing": 25}}}%%
@@ -132,7 +136,10 @@ graph TD
   monge["monge<br/><i>optimal transport · EMD</i>"]
   kicker["kicker<br/><i>poker game engine</i>"]
   mccfr["mccfr<br/><i>game-agnostic CFR engine</i>"]
-  subgame["subgame<br/><i>safe + depth-limited solving</i>"]
+  subgame["subgame<br/><i>depth-limited solving</i>"]
+  nesting["nesting<br/><i>off-tree actions</i>"]
+  exact["exact<br/><i>concrete hands</i>"]
+  lbr["lbr<br/><i>local best response</i>"]
   elkan["elkan<br/><i>generic Elkan k-means</i>"]
   vitals["vitals<br/><i>telemetry</i>"]
   daybook["daybook<br/><i>postgres persistence</i>"]
@@ -144,13 +151,17 @@ graph TD
   deuce --> pokerkit
   kicker --> pokerkit
   kicker --> deuce
-  mccfr --> pokerkit
-  mccfr --> kicker
   mccfr --> monge
   mccfr -.-> vitals
-  subgame --> pokerkit
   subgame --> mccfr
   subgame --> monge
+  nesting --> mccfr
+  nesting --> subgame
+  nesting --> monge
+  exact --> mccfr
+  exact --> subgame
+  lbr --> mccfr
+  lbr --> subgame
   daybook --> pokerkit
   daybook --> deuce
   daybook --> kicker
@@ -167,7 +178,9 @@ graph TD
   nlhe --> monge
   nlhe --> mccfr
   nlhe --> subgame
-  neural --> pokerkit
+  nlhe --> nesting
+  nlhe --> exact
+  nlhe --> lbr
   neural --> mccfr
   neural --> monge
   nlhe -.-> daybook
@@ -179,7 +192,7 @@ graph TD
   rosetta -.-> daybook
   lloyd -.-> daybook
 
-  class pokerkit,deuce,monge,kicker,mccfr,subgame,elkan,vitals,daybook,nlhe,lloyd,neural,rosetta pub
+  class pokerkit,deuce,monge,kicker,mccfr,subgame,nesting,exact,lbr,elkan,vitals,daybook,nlhe,lloyd,neural,rosetta pub
 ```
 
 | Crate                           |     | Description                                                                                |
@@ -191,13 +204,16 @@ graph TD
 | [`lloyd`](crates/lloyd)         | 🟢  | Hierarchical k-means hand abstraction with EMD                                             |
 | [`kicker`](crates/kicker)       | 🟢  | Poker game engine: state, edges, settlement, witness/perfect recall                        |
 | [`mccfr`](crates/mccfr)         | 🟢  | Game-agnostic MCCFR framework with pluggable regret/policy/sampling                        |
-| [`subgame`](crates/subgame)     | 🟢  | Safe (world-partitioned) and depth-limited subgame solving                                 |
+| [`subgame`](crates/subgame)     | 🟢  | Real-time depth-limited subgame solving for any game                                       |
+| [`nesting`](crates/nesting)     | 🟢  | Off-tree actions inside a subgame solve, at their real size (`robopoker-nesting`)          |
+| [`exact`](crates/exact)         | 🟢  | Concrete hands for a subgame solve, each dealt by its own reach (`robopoker-exact`)        |
+| [`lbr`](crates/lbr)             | 🟢  | Local best response: a lower bound on exploitability (`robopoker-lbr`)                     |
 | [`nlhe`](crates/nlhe)           | 🟢  | No-Limit Hold'em solver and abstraction                                                    |
 | [`neural`](crates/neural)       | 🟢  | Deep CFR: networks in place of MCCFR's regret and strategy tables (`robopoker-neural`)     |
 | [`rosetta`](crates/rosetta)     | 🟢  | Names every abstraction bucket from a sample of its hands (`robopoker-rosetta`)            |
 | [`daybook`](crates/daybook)     | 🟢  | PostgreSQL bulk I/O via `Schema`/`Row`/`Streamable`                                        |
 | [`vitals`](crates/vitals)       | 🟢  | OpenTelemetry init and a centrally-registered metric table                                 |
-| [`robopoker`](crates/robopoker) | 🟢  | Facade re-exporting nine of the published crates under stable aliases                      |
+| [`robopoker`](crates/robopoker) | 🟢  | Facade re-exporting twelve of the library crates under stable aliases                      |
 
 ## Appendix
 
@@ -207,11 +223,11 @@ graph TD
 | ----------------------------- | --- | ------------------------------------------------------------------------------- |
 | [`petri`](crates/petri)       | ⚪  | Deep CFR on Kuhn and RPS, compiled to WebAssembly and drawn in a browser        |
 | [`forge`](crates/forge)       | ⚪  | Training orchestration: clustering, fast/slow MCCFR, and Deep CFR               |
-| [`parlor`](crates/parlor)     | ⚪  | Async game coordinator with pluggable players and hand-history records          |
+| [`parlor`](crates/parlor)     | ⚪  | Async game coordinator, its four bots, and hand-history records                 |
 | [`portal`](crates/portal)     | ⚪  | Unified HTTP/WebSocket backend (analysis API and game hosting)                  |
 | [`bouncer`](crates/bouncer)   | ⚪  | JWT and Argon2 authentication, session management                               |
 | [`arena`](crates/arena)       | ⚪  | Hand-history analysis with AIVAT variance reduction                             |
-| [`bout`](crates/bout)         | ⚪  | Benchmark harness for playing the blueprint against external bots               |
+| [`bout`](crates/bout)         | ⚪  | Benchmark harness: our bots against external ones, or against each other        |
 | [`spar`](crates/spar)         | ⚪  | Slumbot client on `bout`                                                        |
 | [`litmus`](crates/litmus)     | ⚪  | Strategic litmus tests for blueprint validation                                 |
 | [`phh`](crates/phh)           | ⚪  | Poker-hand-history parsing and chip-exact replay                                |
@@ -254,7 +270,8 @@ Everything but `--deep`, `lints`, `phh-cli conform`/`calibrate`/`agree`, and `ph
 cargo run --release --bin trainer -- --cluster          # §1: abstraction, river → preflop
 cargo run --release --bin trainer -- --fast             # §2: MCCFR blueprint
 cargo run --release --bin trainer -- --deep nets        # §4: Deep CFR on NLHE; strategy net → nets/
-cargo run --release --bin slumbot -- --variants base*1,dirac*1 --hands 4096
+cargo run --release --bin slumbot -- --variants search*1,search+dirac*1 --hands 4096
+cargo run --release --bin exploit -- --from turn        # what the blueprint loses to a local best response
 cargo run --release --bin scoreboard                    # every fingerprint by bb/100, litmus alongside
 cargo run --release --bin litmus-cli -- --regime pluribus --version v1
 cargo run --release --bin phh-cli -- conform            # corpus at $PHH_DATA
@@ -282,6 +299,7 @@ nix flake check                                          # format, flake.lock, l
 15. (2017). DeepStack: Expert-level artificial intelligence in heads-up no-limit poker. [(Science)](https://arxiv.org/abs/1701.01724)
 16. (2018). Superhuman AI for heads-up no-limit poker: Libratus beats top professionals. [(Science)](https://www.science.org/doi/10.1126/science.aao1733)
 17. (2020). Combining Deep Reinforcement Learning and Search for Imperfect-Information Games. [(NeurIPS)](https://arxiv.org/abs/2007.13544)
+18. (2017). Equilibrium Approximation Quality of Current No-Limit Poker Bots. [(AAAI Workshop)](https://arxiv.org/abs/1612.07547)
 
 ## License
 

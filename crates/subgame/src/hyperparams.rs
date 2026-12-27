@@ -1,22 +1,15 @@
-//! Hyperparameters for safe + depth-limited subgame solving.
-
-use crate::depth::FrontierHyperParams;
-
-/// Per-decision real-time refinement parameters, composing
-/// [`FrontierHyperParams`] for the depth-limited leaf evaluation.
+/// How long a solve may take over a decision, and how wide it works.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SubgameHyperParams {
     timeout_ms: u64,
     batch: usize,
-    frontier: FrontierHyperParams,
 }
 
 impl SubgameHyperParams {
-    pub fn new(timeout_ms: u64, batch: usize, frontier: FrontierHyperParams) -> Self {
+    pub fn new(timeout_ms: u64, batch: usize) -> Self {
         Self {
             timeout_ms,
             batch: batch.max(1),
-            frontier,
         }
     }
 
@@ -29,11 +22,6 @@ impl SubgameHyperParams {
     pub fn batch(&self) -> usize {
         self.batch
     }
-
-    /// Depth-limited frontier evaluation parameters.
-    pub fn frontier(&self) -> &FrontierHyperParams {
-        &self.frontier
-    }
 }
 
 impl Default for SubgameHyperParams {
@@ -42,7 +30,6 @@ impl Default for SubgameHyperParams {
             // Time budget (ms) for real-time subgame solving per decision.
             timeout_ms: 5000,
             batch: 1 << 5,
-            frontier: FrontierHyperParams::default(),
         }
     }
 }

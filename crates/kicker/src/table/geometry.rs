@@ -1,18 +1,12 @@
-//! Pot geometry — discrete SPR (stack-to-pot ratio) bucket on the infoset.
+//! Pot geometry — discrete SPR (stack-to-pot ratio) bucket.
 //!
 //! `Edge::Raise` is pot-relative, but the *meaning* of a pot-relative size
 //! depends on stack depth. A 300%-pot bet on a 6bb pot at 100bb stack is a 18bb feeler; the
 //! same encoded edge on a 60bb pot is functionally identical to all-in.
 use crate::GameN;
 
-/// Discrete SPR (stack-to-pot ratio) bucket on the infoset. 4 buckets covering the meaningful
-/// range of HU 100bb stack-to-pot ratios.
-///
-/// value distinction collapses.
-///
-/// commits.
-///
-/// odds.
+/// Discrete SPR (stack-to-pot ratio) bucket: 4 of them cover the range of HU 100bb play.
+/// Shown beside a strategy and checked by litmus. It is no part of an info-set key.
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(u8)]
 pub enum SPR {
@@ -26,7 +20,6 @@ pub enum SPR {
 impl SPR {
     /// Bucket boundaries on the SPR axis. Must stay sorted ascending.
     /// Final bucket (`Deep`) is open-ended above the last threshold.
-    /// Listed here for the regime fingerprint to detect drift.
     pub const BOUNDARIES: [f32; 3] = [1.5, 4.0, 10.0];
 
     /// Bucket from a continuous SPR value.

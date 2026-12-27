@@ -143,4 +143,4 @@ impl Default for DeepHyperParams {
     }
 }
 
-pokerkit::hyperparams!(DeepHyperParams);
+mccfr::hyperparams!(DeepHyperParams);

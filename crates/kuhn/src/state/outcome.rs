@@ -1,5 +1,5 @@
 use crate::*;
-use pokerkit::*;
+use mccfr::units::*;
 
 /// Terminal outcome of a Kuhn hand.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]

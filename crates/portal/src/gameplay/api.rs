@@ -14,31 +14,16 @@ impl GameplayAPI {
         Self(client)
     }
 
-    fn bot_uuids() -> Vec<uuid::Uuid> {
-        pokerkit::Variant::all()
-            .iter()
-            .copied()
-            .map(pokerkit::Variant::uuid)
-            .chain(
-                pokerkit::Adversary::all()
-                    .iter()
-                    .copied()
-                    .map(pokerkit::Adversary::uuid),
-            )
-            .collect()
-    }
-
     pub async fn summary(&self, req: &GetSummary) -> Result<Summary, GameplayError> {
         let uid = ID::<Member>::from(req.user());
-        let bots = Self::bot_uuids();
         let (limit, offset) = (req.limit(), req.offset());
         let (rows, population) = match (req.hero_human(), req.against_human(), req.against(), req.stakes()) {
             (true, _, _, _) => {
-                (self.0.eval_pnl_human_hero(&bots, limit, offset).await?, self.0.eval_count_human_hero(&bots).await?)
+                (self.0.eval_pnl_human_hero(limit, offset).await?, self.0.eval_count_human_hero().await?)
             }
             (_, true, _, _) => (
-                self.0.eval_pnl_human_against(uid, &bots, limit, offset).await?,
-                self.0.eval_count_human_against(uid, &bots).await?,
+                self.0.eval_pnl_human_against(uid, limit, offset).await?,
+                self.0.eval_count_human_against(uid).await?,
             ),
             (_, _, Some(opp), _) => (
                 self.0.eval_pnl_against(uid, ID::from(opp), limit, offset).await?,
@@ -62,12 +47,8 @@ impl GameplayAPI {
     async fn hands(&self, uid: ID<Member>, req: &GetSummary) -> Result<Vec<ID<HandRecord>>, GameplayError> {
         let (limit, offset) = (req.limit(), req.offset());
         Ok(match (req.hero_human(), req.against_human(), req.against(), req.stakes()) {
-            (true, _, _, _) => self.0.eval_hands_human_hero(&Self::bot_uuids(), limit, offset).await?,
-            (_, true, _, _) => {
-                self.0
-                    .eval_hands_human_against(uid, &Self::bot_uuids(), limit, offset)
-                    .await?
-            }
+            (true, _, _, _) => self.0.eval_hands_human_hero(limit, offset).await?,
+            (_, true, _, _) => self.0.eval_hands_human_against(uid, limit, offset).await?,
             (_, _, Some(opp), _) => self.0.eval_hands_against(uid, ID::from(opp), limit, offset).await?,
             (_, _, _, Some(s)) => self.0.eval_hands_by_stakes(uid, s, limit, offset).await?,
             _ => self.0.eval_hands(uid, limit, offset).await?,
@@ -110,7 +91,7 @@ impl GameplayAPI {
             }
         }
         let summary = Metrics::summarize(&recaps);
-        Ok(Aivat::summarize(&summary, &results))
+        Ok(Aivat::summarize(&summary, results))
     }
 
     pub async fn hand_recap(&self, id: uuid::Uuid) -> Result<ApiRecap, GameplayError> {

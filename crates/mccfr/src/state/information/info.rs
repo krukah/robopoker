@@ -6,7 +6,9 @@ use crate::*;
 /// Groups the game states a player can't distinguish, so CFR computes exactly
 /// one strategy per info set. Every state in a set must therefore offer the
 /// same available actions.
-pub trait CfrInfo: Clone + Copy + PartialEq + Eq + Ord + Send + Sync + std::hash::Hash + std::fmt::Debug {
+pub trait CfrInfo:
+    Clone + Copy + PartialEq + Eq + Ord + Send + Sync + std::hash::Hash + std::fmt::Debug + 'static
+{
     type Y: CfrSecret;
     type X: CfrPublic;
 

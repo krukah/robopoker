@@ -1,52 +1,91 @@
 # forge
 
-Automated MCCFR training-pipeline orchestration that streams data directly to PostgreSQL.
-
-## High-Level Overview
+The training pipeline: it clusters hands into buckets, trains the blueprint, and streams both to PostgreSQL.
 
 ```mermaid
 flowchart TD
-  T["cargo run --bin trainer --<br/>[--status | --cluster | --fast | --slow | --deep]"]
-  T --> S["status<br/>(query)"]
-  T --> C["cluster<br/>(PreTraining)"]
-  T --> TR["train<br/>(Trainer)"]
-  C --> P1["Phase 1 · Clustering<br/>(offline)"]
-  TR --> P2["Phase 2 · Blueprint<br/>(MCCFR)"]
-  P1 -.->|required by| P2
+  T["bin/trainer --regime … --version …"]
+  T -->|"--status"| S["print the state"]
+  T -->|"--recluster · --reset · --forget"| X["drop or empty tables"]
+  T -->|"--cluster"| P1["PreTraining::run<br/>cluster the streets still missing"]
+  T -->|"--fast · --slow"| P1
+  P1 -->|"--fast"| F["FastSession<br/>in memory, one machine"]
+  P1 -->|"--slow"| W["SlowSession<br/>one Worker per CPU"]
+  T -->|"--deep"| D["DeepSession<br/>neural, no database"]
+  P1 --> DB[("PostgreSQL")]
+  F --> DB
+  W --> DB
 ```
-
-1. **Clustering Phase**: Reduce 3.1 trillion poker situations into 782 abstract buckets (101 + 256 + 256 + 169)
-2. **Blueprint Phase**: Train MCCFR strategies on the abstracted game tree
 
 ## Usage
 
+`trainer` takes exactly one mode. Every mode but `--deep` needs `DB_URL`.
+
 ```bash
 # Check current state
-cargo run --bin trainer -- --status
+cargo run --bin trainer -- --regime pluribus --version v1 --status
 
 # Run clustering only
-cargo run --bin trainer -- --cluster
+cargo run --bin trainer -- --regime pluribus --version v1 --cluster
 
-# Drop every clustering table, so the next --cluster/--fast/--slow rebuilds the abstraction
-cargo run --bin trainer -- --recluster
+# Train in memory (clusters first if needed)
+cargo run --release --bin trainer -- --regime pluribus --version v1 --fast
 
-# Run fast in-memory training (includes clustering if needed)
-cargo run --bin trainer -- --fast
+# Train straight against Postgres (clusters first if needed; only with --lookback street)
+cargo run --release --bin trainer -- --regime pluribus --version v1 --lookback street --slow
 
-# Run distributed training (includes clustering if needed)
-cargo run --bin trainer -- --slow
+# Drop the clustering tables, so the next run rebuilds them
+cargo run --bin trainer -- --regime pluribus --version v1 --recluster
 
-# Drop the blueprint and truncate epoch, snapshot, fingerprint; --forget truncates hand histories
-cargo run --bin trainer -- --reset
+# Drop and recreate the blueprint table; empty epoch, snapshot and fingerprint
+cargo run --bin trainer -- --regime pluribus --version v1 --reset
+
+# Empty the hand history tables
+cargo run --bin trainer -- --regime pluribus --version v1 --forget
 
 # Deep CFR on NLHE (FullInfo + NlheEmbedder); no database. Saves the strategy net to DIR
-# (default ./nets) every TrainingHyperParams flush interval and on stop
-cargo run --release --bin trainer -- --deep [DIR]
+# (default ./nets) every `TrainingHyperParams` flush interval and on stop
+cargo run --release --bin trainer -- --regime pluribus --version v1 --deep [DIR]
 ```
+
+`Q` + Enter, SIGTERM, or the end of `TRAIN_DURATION` (`2h`, `30m`, `1d`) finishes the current batch, saves, and stops.
+
+## Clustering
+
+`PreTraining::run` works backwards from the river, because the buckets of a street are clusters over the buckets of the next one. It clusters only the streets that the `isomorphism` table does not hold yet, so a stopped run resumes at the first missing street.
+
+```mermaid
+flowchart LR
+  River["RIVER<br/>equity percent, no k-means"] -->|lookup| Turn["TURN<br/>TurnLayer"]
+  Turn -->|lookup + metric| Flop["FLOP<br/>FlopLayer"]
+  Flop -->|lookup + metric| Preflop["PREFLOP<br/>PrefLayer, 1:1"]
+```
+
+Each street streams its artifacts by binary `COPY` through the `Streamable` trait: `Lookup` to `isomorphism`, `Metric` to `metric`, and `Future` to `transitions` (the river has only a lookup). `PreTraining` then builds the indexes and derives the `abstraction` and `street` tables. Sizes, distances, bounds and cost per street are in [`lloyd/README.md`](../lloyd/README.md).
+
+## Training
+
+Both sessions implement `Trainer`, whose `train` loop runs `step`, `checkpoint` and `flush` until the stop signal, then `sync`.
+
+```mermaid
+flowchart LR
+  subgraph FAST["--fast"]
+    F1["step<br/>128 trees across rayon"] --> F2["flush every 30 min<br/>and at the end"]
+    F2 --> F3["stage → COPY → merge<br/>→ stamp epoch → snapshot"]
+  end
+  subgraph SLOW["--slow"]
+    S1["step<br/>one tree per worker"] --> S2["each worker writes<br/>straight to Postgres"]
+  end
+```
+
+- **Fast** is bound by memory and runs on one machine. `Launch` picks the key type `H` that `--lookback` names. `TrainingHyperParams` sets the flush interval.
+- **Slow** is bound by I/O, and several machines can share one database.
+
+The tables are in [`daybook/README.md`](../daybook/README.md#schema-reference).
 
 ## Trajectory
 
-With `TRAJECTORY_DIR` set, fast training also writes every save to `<epoch>.parquet` in that directory. Each file holds the whole profile, every column of the blueprint table plus `epoch`. Postgres keeps only the latest values, so these files are the training history. One save of the 12.5M-row summary blueprint comes to roughly 100–200 MB.
+With `TRAJECTORY_DIR` set, fast training also writes every save to `<epoch>.parquet` in that directory: the whole profile, every column of the blueprint table plus `epoch`. Postgres keeps only the latest values, so these files are the training history. One save of the 12.5M-row summary blueprint comes to roughly 100–200 MB.
 
 Query the folder with [DuckDB](https://duckdb.org). It skips files whose `epoch` falls outside the filter.
 
@@ -74,194 +113,3 @@ SELECT avg(tv) AS tv, avg((tv > 0)::int) AS moved FROM (
 ```
 
 Regret and weight carry the schedule's discounting, so a raw delta mixes decay with learning. Policy distances don't depend on that scaling.
-
----
-
-## Phase 1: Clustering (PreTraining)
-
-**Entry Point:** `PreTraining::run()` in `src/pretraining.rs`; streets already in the `isomorphism` table are skipped.
-
-The clustering phase processes streets in **reverse order** (River → Turn → Flop → Preflop) because each street's abstraction depends on the _next_ street's lookup and metric.
-
-### Reverse Dependency Chain
-
-```mermaid
-flowchart LR
-  River["RIVER<br/>123M obs · K=101<br/>Lookup::grow()"] -->|lookup| Turn["TURN<br/>14M obs · K=256<br/>Layer::cluster()"]
-  Turn -->|lookup + metric| Flop["FLOP<br/>1.3M obs · K=256<br/>Layer::cluster()"]
-  Flop -->|lookup + metric| Preflop["PREFLOP<br/>169 obs · K=169<br/>Layer::cluster()"]
-```
-
-Each street produces a `lookup` (iso→abs), plus `metric` and `future` (except River); the next-coarser street loads those artifacts.
-
-### Street Parameters
-
-| Street  | N           | K   | Metric     | Space                  | Loads                    | Produces                   |
-| ------- | ----------- | --- | ---------- | ---------------------- | ------------------------ | -------------------------- |
-| River   | 123,156,254 | 101 | `f32::abs` | `Probability`          | N/A                      | lookup                     |
-| Turn    | 13,960,050  | 256 | `W1`       | `Density<Probability>` | Lookup River             | lookup, metric, transition |
-| Flop    | 1,286,792   | 256 | `EMD`      | `Density<Abstraction>` | Lookup Turn, Metric Turn | lookup, metric, transition |
-| Preflop | 169         | 169 | `EMD`      | `Density<Abstraction>` | Lookup Flop, Metric Flop | lookup, metric, transition |
-
-- **N**: Number of isomorphic observations on this street
-- **K**: Number of abstraction clusters (river uses equity buckets 0-100%)
-- **Metric**: Distance function for clustering (`W1` = Wasserstein-1, `EMD` = Earth Mover's Distance)
-- **Space**: Element type being compared in the metric
-
-### Per-Street Processing Detail
-
-#### River Clustering (`Lookup::grow`)
-
-```mermaid
-flowchart TD
-  I["IsomorphismIterator(River)"] --> E["iso.equity()<br/>exact hand strength, ties half"]
-  E --> A["Abstraction from<br/>equity percent (0-100 buckets)"]
-  A --> L["Lookup → isomorphism table"]
-```
-
-No k-means (equity buckets *are* the abstractions) and no metric (equity distance is just `|e1 - e2|`).
-
-#### Turn / Flop / Preflop Clustering (`Layer::cluster()`)
-
-```mermaid
-flowchart TD
-  S1["1 · LOAD DEPENDENCIES<br/>Metric + Lookup from next street"] --> S2["2 · BUILD HISTOGRAMS<br/>iso.children() → abstractions → Histogram"]
-  S2 --> S3["3 · K-MEANS++ INIT<br/>sample ∝ D(x)² until K centroids"]
-  S3 --> S4["4 · K-MEANS ITERS<br/>Elkan bounds (flop) · Hamerly bounds (turn)"]
-  S4 --> S5["5 · PRODUCE ARTIFACTS<br/>lookup · metric · future → Postgres"]
-```
-
-### Data Flow Through Tables
-
-```mermaid
-flowchart TD
-  R["River 123M · equity()"] --> ISOa["isomorphism (obs, abs)"]
-  T["Turn 14M · children()+lookup"] --> TH["Histogram → Hamerly<br/>K=256, W1"]
-  TH --> OUTt["isomorphism · metric · transitions"]
-  F["Flop 1.3M"] --> FH["Histogram → Elkan<br/>K=256, EMD"]
-  FH --> OUTf["isomorphism · metric · transitions"]
-  P["Preflop 169"] --> PH["Histogram → 1:1<br/>K=169"]
-  PH --> OUTp["isomorphism · metric · transitions"]
-  OUTt -.->|metric| FH
-  OUTf -.->|metric| PH
-```
-
----
-
-## Phase 2: Blueprint Training
-
-**Entry Point:** `Mode::run()` in `src/mode.rs`; the loop is the default `Trainer::train()` in `src/trainer.rs`.
-
-```mermaid
-flowchart TD
-  M["Mode::run()"] --> FS["FastSession::new (--fast)<br/>Flagship · in-memory"]
-  M --> SS["SlowSession::new (--slow)<br/>Pool of Workers · Postgres"]
-  FS --> RC["PreTraining::run()<br/>cluster if needed · Fingerprint::check"]
-  SS --> RC
-  RC -->|"loop: step() → checkpoint() → flush()"| TT["Trainer::train()"]
-  TT -->|"fast: every flush interval and on exit"| FSY["stage → COPY → merge → stamp(n) → snapshot"]
-  TT -->|"slow"| SSY["direct writes (no-op sync)"]
-  FSY --> DB[("PostgreSQL<br/>blueprint · epoch · snapshot")]
-  SSY --> DB
-```
-
-### Fast vs Slow Mode Comparison
-
-```mermaid
-flowchart TB
-  subgraph FAST["FAST MODE (fast.rs)"]
-    direction TB
-    F1["Flagship<br/>regret · policy in memory"] --> F2["step()"]
-    F2 --> F3["single box · memory-bound"]
-    F3 --> F4["flush every interval, sync on exit<br/>stage · COPY · merge · stamp(n)"]
-  end
-  subgraph SLOW["SLOW MODE (slow.rs)"]
-    direction TB
-    S1["Pool of Worker<br/>one per core"] --> S2["step() async<br/>(tokio)"]
-    S2 --> S3["direct DB writes"]
-    S3 --> S4["already persisted<br/>(no sync needed)"]
-  end
-```
-
-- **Fast**: memory-bound, single machine.
-- **Slow**: state lives in Postgres, I/O-bound.
-
-Both implement the `Trainer` trait:
-
-```rust
-#[async_trait]
-pub trait Trainer: Send + Sync + Sized {
-    fn client(&self) -> &Arc<Client>;
-    async fn sync(self);
-    async fn step(&mut self);
-    async fn epoch(&self) -> usize;
-    async fn summary(&self) -> String;
-    async fn checkpoint(&self) -> Option<Checkpoint>;
-    async fn flush(&mut self) {}
-    fn session_type(&self) -> &'static str { "generic" }
-    async fn train(mut self) { ... }
-}
-```
-
-`--deep [DIR]` takes neither path: `DeepSession` trains Deep CFR on `nlhe::FullInfo` with no database.
-
----
-
-## Database Schema
-
-### Core Tables
-
-```mermaid
-flowchart LR
-  subgraph CL["clustering tables"]
-    iso["isomorphism ~138M<br/>obs BIGINT · abs SMALLINT"]
-    met["metric<br/>tri INT · dx REAL"]
-    tr["transitions<br/>prev · next · dx (weight)"]
-  end
-  subgraph BP["training tables"]
-    bp["blueprint (grows)<br/>past · present · choices · context · edge<br/>weight · regret · payoff · visits"]
-    ep["epoch (1 row)<br/>key TEXT · value BIGINT"]
-  end
-```
-
-- `isomorphism` maps every isomorphic hand to its abstraction bucket.
-- `metric` holds pairwise abstraction distances, used by the previous street's EMD.
-- `transitions` holds the distribution over next-street abstractions per abstraction.
-- `blueprint` stores the MCCFR strategy per information set — upserted via a staging table on each flush (FastSession) or written directly by workers (SlowSession).
-
-### Derived Tables
-
-| Table         | Columns                           | Rows | Description                   |
-| ------------- | --------------------------------- | ---- | ----------------------------- |
-| `abstraction` | `abs, street, population, equity` | 782  | Summary stats per abstraction |
-| `street`      | `street, nobs, nabs`              | 4    | Summary stats per street      |
-
----
-
-## Streaming Protocol
-
-All data uses **PostgreSQL binary COPY** via the `Streamable` trait:
-
-```mermaid
-flowchart LR
-  R["T::rows() iterator"] --> W["BinaryCopyInWriter"] --> DB["PostgreSQL table"]
-```
-
-Implementors: `Lookup` (isomorphism), `Metric` (metric), `Future` (transitions). The blueprint streams the same way into `staging`.
-
----
-
-## Resumability
-
-| Feature           | Mechanism                                                 |
-| ----------------- | --------------------------------------------------------- |
-| Progress tracking | Skips streets already present in `isomorphism`            |
-| Rebuild           | `--recluster` drops every clustering table                |
-| Epoch persistence | `epoch` table tracks MCCFR iteration count                |
-| Graceful shutdown | Press `Q + Enter` to finish current batch and sync        |
-
----
-
-## Key Insight
-
-> Clustering flows **backwards** (river → preflop) because each street's abstraction depends on the _next_ street's distribution, while training flows **forwards** through the game tree, building blueprint strategies via MCCFR iterations.

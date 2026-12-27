@@ -49,26 +49,26 @@ where
         self.updates
     }
 
-    /// One update folded into the table: the same reads and writes, in the same order, as
-    /// `Solver`'s `update_regret`, `update_weight`, `update_payoff`, `update_visits`.
+    /// One update folded into the table. Regrets and payoffs read the visits so far, so the visit
+    /// is counted last.
     fn accrue<R, W>(&mut self, update: &Decisions<F>, epoch: usize)
     where
         R: RegretSchedule,
         W: WeightSchedule,
     {
-        self.regret::<R>(update, epoch);
+        self.regret::<R>(update);
         self.weight::<W>(update, epoch);
         self.payoff(update);
         self.visits(update);
     }
 
-    fn regret<R>(&mut self, update: &Decisions<F>, epoch: usize)
+    fn regret<R>(&mut self, update: &Decisions<F>)
     where
         R: RegretSchedule,
     {
         update.regret().into_iter().for_each(|Scored(edge, delta)| {
-            let total = self.cell(edge).regret_mut();
-            *total = R::gain(*total, *delta, epoch);
+            let cell = self.cell(edge);
+            *cell.regret_mut() = R::gain(cell.regret(), *delta, cell.visits() + 1);
         });
     }
 
@@ -82,6 +82,7 @@ where
         });
     }
 
+    /// The infoset's own value, stored redundantly per action.
     fn payoff(&mut self, update: &Decisions<F>) {
         update.info().menu().for_each(|edge| {
             let n = self.table().get(&edge).map_or_default(Encounter::visits);

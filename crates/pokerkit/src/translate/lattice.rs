@@ -126,9 +126,6 @@ where
     }
 }
 
-// Snap-family algorithms return `Anchor` directly, always on-grid. `exact`
-// returns `None` off-grid, which `resolve` lifts to `Translated::Free`.
-
 impl<A, P> Lattice<A, P>
 where
     A: Axis,
@@ -179,16 +176,5 @@ where
         } else {
             bracket.hi()
         }
-    }
-
-    /// Exact-hit lookup for Brown-style abstraction-free translation: `Some(anchor)` iff
-    /// `observed` falls within the relative
-    /// [`EXACT_SNAP_TOLERANCE`](crate::EXACT_SNAP_TOLERANCE) of an anchor scalar (anchors and
-    /// observations are both rational bet ratios), else `None`.
-    pub fn exact(&self, observed: Scalar<A>) -> Option<Anchor> {
-        let x = observed.value();
-        self.scalars()
-            .position(|a| (a - x).abs() <= crate::EXACT_SNAP_TOLERANCE * a.abs().max(1.0))
-            .map(Anchor::new)
     }
 }

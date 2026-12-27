@@ -1,23 +1,33 @@
 //! [`Model`] — a hydrated blueprint behind its key type.
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use deuce::Hole;
 use deuce::Observation;
+use deuce::Street;
+use exact::ByBucket;
 use kicker::*;
+use mccfr::Diary;
 use mccfr::Posterior;
+use mccfr::Profile;
+use mccfr::Scored;
 use nlhe::*;
-use subgame::ByBucket;
+use pokerkit::Probability;
+use subgame::Seed;
 
+use super::Responder;
 use super::Solved;
-use super::Tag;
 use crate::Player;
 
 /// Everything a server asks of a blueprint, without naming its [`Hindsight`]. Every
 /// `Flagship<H>` is one; [`crate::Players::hydrate_blueprint`] picks `H` from `--lookback`.
 pub trait Model: Send + Sync {
-    /// The bot at `tag`'s cube cell, playing this blueprint.
-    fn player(&'static self, tag: Tag) -> Box<dyn Player>;
+    /// The player who wins the most off this blueprint, one decision at a time, from the street
+    /// `from` on: see [`Responder`].
+    fn responder(&'static self, from: Street) -> Box<dyn Player>;
 
+    /// What the blueprint plays here.
+    fn policy(&self, recall: &Witness) -> BTreeMap<Edge, Probability>;
     /// The abstraction bucket of an observation.
     fn abstraction(&self, obs: &Observation) -> Abstraction;
 
@@ -30,16 +40,26 @@ pub trait Model: Send + Sync {
     /// See [`NlheSolver::decisions`].
     fn decisions(&self, recall: &Witness, subject: NlheTurn) -> usize;
 
-    /// A re-solve at the live decision.
-    fn full(&self, recall: &Witness, deadline: Duration) -> Solved;
+    /// The one way a live decision is re-solved: see [`NlheEncoder::live`]. `None` if the deadline
+    /// passed before any tree got to it.
+    fn solve(&self, diary: &Diary<Hole>, recall: &Witness, seed: Seed, deadline: Duration) -> Option<Solved>;
 }
 
 impl<H> Model for Flagship<H>
 where
     H: Hindsight,
 {
-    fn player(&'static self, tag: Tag) -> Box<dyn Player> {
-        Tag::zoo(tag, self)
+    fn responder(&'static self, from: Street) -> Box<dyn Player> {
+        Box::new(Responder::new(self, from))
+    }
+
+    fn policy(&self, recall: &Witness) -> BTreeMap<Edge, Probability> {
+        self.profile()
+            .averaged_strategy(&self.key(recall))
+            .into_iter()
+            .filter(|Scored(edge, _)| edge.is_choice())
+            .map(|Scored(edge, p)| (recall.reply(Edge::from(edge)), p))
+            .collect()
     }
 
     fn abstraction(&self, obs: &Observation) -> Abstraction {
@@ -58,12 +78,7 @@ where
         NlheSolver::decisions(self, recall, subject)
     }
 
-    fn full(&self, recall: &Witness, deadline: Duration) -> Solved {
-        let exact = self.exact::<ByBucket>(recall);
-        Solved::run(
-            self.adapt_full(&exact, recall),
-            exact.lift(self.rooted(recall), Hole::from(recall.seen())),
-            deadline,
-        )
+    fn solve(&self, diary: &Diary<Hole>, recall: &Witness, seed: Seed, deadline: Duration) -> Option<Solved> {
+        Solved::live::<_, ByBucket>(self, diary, recall, seed, deadline)
     }
 }

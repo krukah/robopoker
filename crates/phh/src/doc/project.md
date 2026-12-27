@@ -1,8 +1,8 @@
 Classifying a multiway hand against our heads-up game tree.
 
-Our blueprint is `pokerkit::N = 2`. A 6-max log is not that game, but most of
-it collapses onto that game: ~90% of Pluribus pots that see a flop see it
-heads-up. The question is which of those collapse *faithfully*.
+Our blueprint is `pokerkit::N = 2`. A 6-max log is not that game, but ~90% of
+Pluribus pots that see a flop see it heads-up. The question is which of those
+collapse *faithfully*.
 
 The discriminator is postflop action order. In 6-max, betting opens left of
 the button, so the small blind acts first on every postflop street. In

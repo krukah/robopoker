@@ -1,8 +1,7 @@
-//! What each reply to a frontier's first pick is worth.
 use crate::Continuation;
 use mccfr::units::Utility;
 
-/// The internal player's payoff per reply.
+/// What each of the walker's replies to the others' picks wins it.
 #[derive(Debug, Clone, Copy)]
 pub struct Payoffs<const D: usize>([Utility; D]);
 

@@ -142,7 +142,7 @@ impl IntoIterator for Metric {
             Metric::Pref(d) => d.into_iter(),
             Metric::Flop(d) => d.into_iter(),
             Metric::Turn(d) => d.into_iter(),
-            Metric::Rive => unreachable!(),
+            Metric::Rive => Box::new(std::iter::empty()),
         }
     }
 }

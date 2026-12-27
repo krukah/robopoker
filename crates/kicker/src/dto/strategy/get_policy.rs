@@ -15,6 +15,9 @@ pub struct GetPolicy {
     /// tournament bot's off-100BB spots).
     #[serde(default = "Request::default_stacks")]
     pub stacks: [Chips; N],
+    /// The seat on the button. A caller that seats its hero by position leaves it at 0.
+    #[serde(default)]
+    pub dealer: Position,
 }
 
 impl GetPolicy {
@@ -33,6 +36,10 @@ impl GetPolicy {
     pub fn stacks(&self) -> [Chips; N] {
         self.stacks
     }
+
+    pub fn dealer(&self) -> Position {
+        self.dealer
+    }
 }
 
 impl From<&Witness> for GetPolicy {
@@ -42,6 +49,16 @@ impl From<&Witness> for GetPolicy {
             seen: recall.seen(),
             past: recall.actions().iter().copied().filter(Action::is_choice).collect(),
             stacks: recall.stacks(),
+            dealer: recall.dealer(),
         }
+    }
+}
+
+impl TryFrom<&GetPolicy> for Witness {
+    type Error = PlayError;
+
+    fn try_from(asked: &GetPolicy) -> Result<Self, Self::Error> {
+        Self::initial_with(asked.turn(), Arrangement::from(asked.seen()), asked.stacks(), asked.dealer())
+            .try_extend(asked.past().to_vec())
     }
 }

@@ -47,8 +47,7 @@ impl BiasHyperParams {
 
 impl Default for BiasHyperParams {
     fn default() -> Self {
-        // Scaled two orders of magnitude above per-visit regret swings so the bias
-        // persists for ~hundreds of visits instead of being washed out on the first update.
+        // Two orders of magnitude above one visit's regret, so that the bias outlasts the first visits.
         Self {
             folds: 100.0,
             raise: 10.0,

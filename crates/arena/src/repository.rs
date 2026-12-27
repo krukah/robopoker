@@ -3,7 +3,6 @@ use bouncer::Member;
 use daybook::*;
 use deuce::*;
 use kicker::*;
-use nlhe::NlheSecret;
 use parlor::records::{Hand as HandRecord, Participant, Play, Visibility};
 use pokerkit::*;
 use std::sync::Arc;
@@ -180,12 +179,7 @@ impl EvaluationRepository for Arc<Client> {
             .map(|rows| rows.iter().map(|r| (r.get(0), r.get(1))).collect())
     }
 
-    async fn eval_pnl_human_hero(
-        &self,
-        _: &[uuid::Uuid],
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<(Chips, Chips)>, PgErr> {
+    async fn eval_pnl_human_hero(&self, limit: i64, offset: i64) -> Result<Vec<(Chips, Chips)>, PgErr> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!(
             "SELECT p.pnl, h.pot FROM {} h JOIN {} p ON p.hand_id = h.id WHERE p.user_id IS NULL ORDER BY h.id DESC LIMIT $1 OFFSET $2",
@@ -199,7 +193,6 @@ impl EvaluationRepository for Arc<Client> {
     async fn eval_pnl_human_against(
         &self,
         user: ID<Member>,
-        _: &[uuid::Uuid],
         limit: i64,
         offset: i64,
     ) -> Result<Vec<(Chips, Chips)>, PgErr> {
@@ -213,12 +206,7 @@ impl EvaluationRepository for Arc<Client> {
             .map(|rows| rows.iter().map(|r| (r.get(0), r.get(1))).collect())
     }
 
-    async fn eval_hands_human_hero(
-        &self,
-        _: &[uuid::Uuid],
-        limit: i64,
-        offset: i64,
-    ) -> Result<Vec<ID<HandRecord>>, PgErr> {
+    async fn eval_hands_human_hero(&self, limit: i64, offset: i64) -> Result<Vec<ID<HandRecord>>, PgErr> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!(
             "SELECT h.id FROM {} h JOIN {} p ON p.hand_id = h.id WHERE p.user_id IS NULL ORDER BY h.id DESC LIMIT $1 OFFSET $2",
@@ -232,7 +220,6 @@ impl EvaluationRepository for Arc<Client> {
     async fn eval_hands_human_against(
         &self,
         user: ID<Member>,
-        _: &[uuid::Uuid],
         limit: i64,
         offset: i64,
     ) -> Result<Vec<ID<HandRecord>>, PgErr> {
@@ -276,13 +263,13 @@ impl EvaluationRepository for Arc<Client> {
             .map(|row| row.get(0))
     }
 
-    async fn eval_count_human_hero(&self, _: &[uuid::Uuid]) -> Result<i64, PgErr> {
+    async fn eval_count_human_hero(&self) -> Result<i64, PgErr> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!("SELECT COUNT(*) FROM {} WHERE user_id IS NULL", players()));
         self.query_one(sql.as_str(), &[]).await.map(|row| row.get(0))
     }
 
-    async fn eval_count_human_against(&self, user: ID<Member>, _: &[uuid::Uuid]) -> Result<i64, PgErr> {
+    async fn eval_count_human_against(&self, user: ID<Member>) -> Result<i64, PgErr> {
         static SQL: OnceLock<String> = OnceLock::<String>::new();
         let sql = SQL.get_or_init(|| format!(
             "SELECT COUNT(*) FROM {} p WHERE p.user_id = $1 AND EXISTS (SELECT 1 FROM {} p2 WHERE p2.hand_id = p.hand_id AND p2.user_id IS NULL)",
@@ -291,33 +278,6 @@ impl EvaluationRepository for Arc<Client> {
         self.query_one(sql.as_str(), &[&user.inner()])
             .await
             .map(|row| row.get(0))
-    }
-
-    async fn eval_policy(
-        &self,
-        past: nlhe::Past,
-        present: NlheSecret,
-        choices: Path,
-        context: Field,
-    ) -> Result<Vec<(Edge, f32, f32)>, PgErr> {
-        static SQL: OnceLock<String> = OnceLock::<String>::new();
-        let sql = SQL.get_or_init(|| {
-            format!(
-                "SELECT edge, weight::float4, payoff FROM {} WHERE past = $1 AND present = $2 AND choices = $3 AND context = $4",
-                blueprint()
-            )
-        });
-        self.query(sql.as_str(), &[&past, &present, &choices, &context])
-            .await
-            .map(|rows| rows.iter().map(|r| (r.get(0), r.get(1), r.get(2))).collect())
-    }
-
-    async fn eval_abstraction(&self, iso: Isomorphism) -> Result<Option<Abstraction>, PgErr> {
-        static SQL: OnceLock<String> = OnceLock::<String>::new();
-        let sql = SQL.get_or_init(|| format!("SELECT abs FROM {} WHERE obs = $1", isomorphism()));
-        self.query_opt(sql.as_str(), &[&iso])
-            .await
-            .map(|opt| opt.map(|row| row.get(0)))
     }
 
     async fn eval_chance_correction(

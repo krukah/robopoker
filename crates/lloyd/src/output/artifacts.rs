@@ -12,11 +12,12 @@ pub struct Artifacts {
     future: Future,
 }
 
+/// The river's: its distance is the difference in equity, and it leads to no other street.
 impl From<Lookup> for Artifacts {
     fn from(lookup: Lookup) -> Self {
         Self {
             lookup,
-            metric: Metric::default(),
+            metric: Metric::Rive,
             future: Future::default(),
         }
     }

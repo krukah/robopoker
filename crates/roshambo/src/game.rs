@@ -1,6 +1,6 @@
 use super::*;
+use mccfr::units::*;
 use mccfr::*;
-use pokerkit::*;
 
 /// Game state for Rock-Paper-Scissors, encoded as a node index.
 ///
@@ -12,11 +12,6 @@ pub struct RpsGame(u8);
 impl CfrGame for RpsGame {
     type E = RpsEdge;
     type T = RpsTurn;
-
-    /// Creates the root game state (node 0, P1 to act).
-    fn root() -> Self {
-        Self(0)
-    }
 
     /// Returns whose turn it is based on node index.
     fn turn(&self) -> Self::T {
@@ -50,11 +45,10 @@ impl CfrGame for RpsGame {
 
     /// Computes payoff at terminal nodes.
     ///
-    /// Uses `ASYMMETRIC_UTILITY` to weight Scissors outcomes differently,
-    /// shifting equilibrium away from uniform 1/3 each.
+    /// Rounds with Scissors in them count double, which moves the equilibrium off 1/3 each.
     fn payoff(&self, turn: Self::T) -> Utility {
         const P_WIN: Utility = 1.;
-        const S_WIN: Utility = P_WIN * ASYMMETRIC_UTILITY;
+        const S_WIN: Utility = 2. * P_WIN;
         let direction = match turn {
             RpsTurn::P1 => 0. + 1.,
             RpsTurn::P2 => 0. - 1.,
@@ -70,5 +64,12 @@ impl CfrGame for RpsGame {
             _ => unreachable!(),
         };
         direction * payoff
+    }
+}
+
+impl Rooted for RpsGame {
+    /// Creates the root game state (node 0, P1 to act).
+    fn root() -> Self {
+        Self(0)
     }
 }

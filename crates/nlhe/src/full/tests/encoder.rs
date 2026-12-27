@@ -46,7 +46,10 @@ fn cards_are_canonical_and_split_by_street() {
     (0..1 << 10)
         .map(|_| Witness::from(Street::random()))
         .for_each(|witness| {
-            let cards = FullEncoder.secret(&NlheGame::from(witness.head())).cards();
+            let cards = FullEncoder
+                .encode(&NlheGame::from(witness.head()), std::iter::empty())
+                .secret()
+                .cards();
             assert_eq!(cards.observation(), Observation::from(Isomorphism::from(witness.head().sweat())));
             assert_eq!(cards.street(), witness.street());
         });

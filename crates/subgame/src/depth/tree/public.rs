@@ -1,14 +1,14 @@
-//! Public state for frontier-augmented games.
 use crate::*;
 use mccfr::*;
 
+/// The base game's public half, tagged at a horizon with the seat of the player picking there.
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub enum DepthPublic<X, const D: usize>
 where
     X: CfrPublic,
 {
     Game(X),
-    Pick(X, DepthSeat),
+    Pick(X, usize),
 }
 
 impl<X, const D: usize> DepthPublic<X, D>
@@ -52,9 +52,5 @@ where
 
     fn count(&self) -> usize {
         self.game().as_ref().map_or(D, X::count)
-    }
-
-    fn observed(&self) -> Option<MenuOf<Self>> {
-        self.game().as_ref().and_then(X::observed).map(DepthEdge::Game)
     }
 }

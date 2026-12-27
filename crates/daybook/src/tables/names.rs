@@ -104,7 +104,7 @@ regime!(
      panics on startup if the live fingerprint differs from the stored \
      one — guards against silent drift in bet-sizing / stack constants \
      that share Edge serialization but change action semantics. Run \
-     `--mode reset` to clear and re-fingerprint."
+     `--reset` to clear and re-fingerprint."
 );
 
 // Scoreboard tables (cross-fingerprint measurements). Deliberately `table!`, NOT `regime!`.

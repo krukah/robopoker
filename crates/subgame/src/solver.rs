@@ -1,119 +1,148 @@
-//! Subgame solver: range-dealt re-solving down to depth-limited frontiers.
-//!
-//! `step()` samples a world from the belief distribution, restricts the observed game state
-//! through [`Stratum::restrict`], and runs standard CFR on the resulting tree. World separation
-//! comes from [`WorldInfo`] tagging and frontier evaluation from [`DepthGame`] wrapping.
 use crate::*;
-use mccfr::units::Probability;
-use mccfr::units::Utility;
 use mccfr::*;
+use rand::Rng;
 
-/// The live re-solver: both hands dealt from their ranges, and every deal a frontier.
-pub struct SubGameSolver<'blueprint, const W: usize, const L: usize, N>
+/// What a solve over `N` has learned so far, on top of the blueprint `N` reads.
+pub type SubgameProfile<N, const D: usize> = Overlay<View<<N as Source>::Blueprint, DepthLens<InfoOf<N>, D>>>;
+
+/// Re-solves a live hand: every player dealt from its range at the [`Entry`], play followed to a
+/// horizon, and the blueprint's word taken for the rest, under any of `D` continuations.
+pub struct SubgameSolver<N, const D: usize>
 where
-    N: DepthSampler<L, Blueprint: Clock>,
+    N: Source + Redeal,
 {
-    encoder: SubGameEncoder<'blueprint, N, L>,
-    profile: SubGameProfile<'blueprint, N::Blueprint, L>,
-    own: HolderOf<N, W>,
-    foe: HolderOf<N, W>,
-    recall: CfrRecall<GameOf<N>>,
+    encoder: DepthEncoder<N, D>,
+    profile: SubgameProfile<N, D>,
+    ranges: Vec<RangeOf<N>>,
+    entry: Entry<GameOf<N>>,
+    deals: usize,
+    seed: Seed,
 }
 
-impl<'blueprint, const W: usize, const L: usize, N> SubGameSolver<'blueprint, W, L, N>
+impl<N, const D: usize> SubgameSolver<N, D>
 where
-    N: Redeal + DepthSampler<L, Blueprint: Clock>,
+    N: Source + Redeal,
 {
-    /// `own` is the internal player as the external one sees it; `foe` the reverse.
-    pub fn new(source: &'blueprint N, own: HolderOf<N, W>, foe: HolderOf<N, W>, recall: CfrRecall<GameOf<N>>) -> Self {
-        assert_ne!(own.turn(), foe.turn(), "a subgame has one holder per seat");
+    /// `ranges` holds what every player has as the others see it, the hero included. Two solves
+    /// from one `seed` agree after as many steps.
+    pub fn new<I>(source: N, entry: Entry<GameOf<N>>, ranges: I, seed: Seed) -> Self
+    where
+        I: IntoIterator<Item = RangeOf<N>>,
+    {
+        const { assert!(0 < D && D <= N::PICKS, "a solve can offer only what its source can price") };
+        let mut ranges = ranges.into_iter().collect::<Vec<_>>();
+        ranges.sort_by_key(|Range(turn, _)| *turn == entry.hero());
+        assert_eq!(ranges.len(), <TurnOf<N>>::players(), "every player has one range");
+        let view = View::new(source.blueprint());
+        let line = Self::line(&entry);
+        let encoder = DepthEncoder::new(source, entry.past().clone(), seed);
+        let played = encoder
+            .choices(line.steps(line.root()))
+            .map(|choice| (choice.info().public(), *choice.edge()))
+            .collect::<Vec<_>>();
         Self {
-            encoder: SubGameEncoder::new(source, recall.descents().clone(), foe.sample(&mut rand::rng())),
-            profile: Overlay::from(View::new(source.blueprint())),
-            own,
-            foe,
-            recall,
+            encoder,
+            profile: Overlay::new(view, played),
+            ranges,
+            entry,
+            deals: 0,
+            seed,
         }
     }
 
-    pub fn into_profile(self) -> SubGameProfile<'blueprint, N::Blueprint, L> {
+    /// Solves through `deals` more deals before stopping, rather than at the next one.
+    #[must_use]
+    pub fn through(self, deals: usize) -> Self {
+        assert!(deals <= N::REACH, "the source's encoding does not hold past {} deals", N::REACH);
+        Self { deals, ..self }
+    }
+
+    pub fn source(&self) -> &N {
+        self.encoder.inner()
+    }
+
+    pub fn into_profile(self) -> SubgameProfile<N, D> {
         self.profile
     }
 
-    fn encoder_mut(&mut self) -> &mut SubGameEncoder<'blueprint, N, L> {
-        &mut self.encoder
+    /// What the solve learned at the decision it was for, held with `secret`, or `None` if no tree
+    /// ever got there.
+    pub fn harvest(&self, secret: SecretOf<N>) -> Option<Harvested<EdgeOf<N>>> {
+        let ref info = self.decision(secret);
+        info.menu()
+            .map(|ref edge| self.profile().cum_visits(info, edge))
+            .max()
+            .filter(|visits| *visits > 0)
+            .map(|visits| Harvested::new(visits, self.reap(info)))
     }
 
-    fn own(&self) -> &HolderOf<N, W> {
-        &self.own
-    }
-
-    fn foe(&self) -> &HolderOf<N, W> {
-        &self.foe
-    }
-
-    fn recall(&self) -> &CfrRecall<GameOf<N>> {
-        &self.recall
-    }
-
-    /// The entry with both hands dealt. The external player always trains against the internal
-    /// player's whole range, never the live hand, which it cannot see. The internal player
-    /// trains its live hand half the time, since that is the one the harvest reads.
-    fn deal<R>(&self, world: World, rng: &mut R) -> DepthGame<GameOf<N>, L>
-    where
-        N: Sync,
-        N::Blueprint: Sync,
-        R: rand::Rng + ?Sized,
-    {
-        let source = self.encoder().inner();
-        let walker = self.profile().walker();
-        let game = self.foe().stratum(world).restrict(source, &self.recall().game(), rng);
-        let game = if walker == self.foe().turn() || rng.random::<bool>() {
-            self.own().stratum(self.own().sample(rng)).restrict(source, &game, rng)
-        } else {
-            game
-        };
-        DepthGame::new(game, self.own().turn(), walker)
-    }
-}
-
-impl<const W: usize, const L: usize, N> SubGameSolver<'_, W, L, N>
-where
-    N: Redeal + DepthSampler<L, Blueprint: Clock> + Sync,
-    N::Blueprint: Sync,
-{
-    /// One world's share of a harvest.
-    fn reap(&self, info: InfoOf<Self>) -> impl Iterator<Item = Reaped<EdgeOf<N>>> + '_ {
+    /// What the solve plays at the decision it was for with any `secret` at all, which is what the
+    /// blueprint does where no tree got to it.
+    pub fn strategy(&self, secret: SecretOf<N>) -> impl Iterator<Item = Scored<EdgeOf<N>>> {
         self.profile()
-            .averaged_strategy(&info)
+            .averaged_strategy(&self.decision(secret))
             .into_iter()
-            .filter_map(move |Scored(ref edge, policy)| {
+            .filter_map(|Scored(edge, policy)| Some(Scored(edge.game()?, policy)))
+    }
+
+    fn decision(&self, secret: SecretOf<N>) -> InfoOf<Self> {
+        let line = Self::line(self.entry());
+        <InfoOf<Self>>::join(self.encoder().public(&line.head(), line.edges().iter().rev().copied()), secret)
+    }
+
+    fn reap(&self, info: &InfoOf<Self>) -> impl Iterator<Item = Reaped<EdgeOf<N>>> {
+        self.profile()
+            .averaged_strategy(info)
+            .into_iter()
+            .filter_map(|Scored(ref edge, policy)| {
                 Some(Reaped::new(
                     edge.game()?,
-                    policy / W as Probability,
-                    self.profile().cum_visits(&info, edge),
-                    self.profile().action_value(&info, edge) / W as Utility,
-                    self.profile().cum_regret(&info, edge).max(0.0),
+                    policy,
+                    self.profile().action_value::<<Self as Solver>::R>(info, edge),
+                    self.profile().mean_regret::<<Self as Solver>::R>(info, edge),
                 ))
             })
     }
+
+    /// The entry's line as the solve plays it. It really happened, so no horizon cuts it short.
+    fn line(entry: &Entry<GameOf<N>>) -> Line<GameOf<Self>> {
+        Line::new(
+            entry.hero(),
+            DepthGame::new(entry.root(), entry.hero(), usize::MAX),
+            entry.line().edges().iter().copied().map(DepthEdge::Game),
+        )
+    }
+
+    fn entry(&self) -> &Entry<GameOf<N>> {
+        &self.entry
+    }
+
+    fn ranges(&self) -> &[RangeOf<N>] {
+        &self.ranges
+    }
+
+    fn deals(&self) -> usize {
+        self.deals
+    }
+
+    fn seed(&self) -> Seed {
+        self.seed
+    }
 }
 
-impl<const W: usize, const L: usize, N> CfrSpec for SubGameSolver<'_, W, L, N>
+impl<N, const D: usize> CfrSpec for SubgameSolver<N, D>
 where
-    N: Redeal + DepthSampler<L, Blueprint: Clock> + Sync,
-    N::Blueprint: Sync,
+    N: Source + Redeal,
 {
-    type F = WorldInfo<DepthInfo<InfoOf<N>, L>>;
+    type F = DepthInfo<InfoOf<N>, D>;
 }
 
-impl<'blueprint, const W: usize, const L: usize, N> Grower for SubGameSolver<'blueprint, W, L, N>
+impl<N, const D: usize> Grower for SubgameSolver<N, D>
 where
-    N: Redeal + DepthSampler<L, Blueprint: Clock> + Sync,
-    N::Blueprint: Sync,
+    N: Source + Redeal,
 {
-    type P = SubGameProfile<'blueprint, N::Blueprint, L>;
-    type N = SubGameEncoder<'blueprint, N, L>;
+    type P = SubgameProfile<N, D>;
+    type N = DepthEncoder<N, D>;
     type S = ExternalSampling;
 
     fn encoder(&self) -> &Self::N {
@@ -124,18 +153,30 @@ where
         &self.profile
     }
 
-    /// Dealt afresh for every tree, so a batch covers many hands.
-    fn root(&self) -> GameOf<Self> {
-        self.deal(self.encoder().world(), &mut rand::rng())
+    /// Every hand dealt afresh, so a batch covers many. The others always train against the hero's
+    /// whole range, since they cannot see its hand. The hero trains that hand half the time, since
+    /// it is the one the harvest reads.
+    fn root(&self, id: usize) -> GameOf<Self> {
+        let ref mut rng = self.seed().rng(id);
+        let hero = self.entry().hero();
+        let walker = self.profile().walker();
+        let live = walker == hero && rng.random::<bool>();
+        DepthGame::new(
+            self.ranges()
+                .iter()
+                .filter(|Range(turn, _)| !live || *turn != hero)
+                .fold(self.entry().root(), |game, range| self.source().restrict(&game, range, rng)),
+            walker,
+            self.deals(),
+        )
     }
 }
 
-impl<const W: usize, const L: usize, N> Solver for SubGameSolver<'_, W, L, N>
+impl<N, const D: usize> Solver for SubgameSolver<N, D>
 where
-    N: Redeal + DepthSampler<L, Blueprint: Clock> + Sync,
-    N::Blueprint: Sync,
+    N: Source + Redeal,
 {
-    type R = SummedRegret;
+    type R = LinearRegret;
     type W = LinearWeight;
 
     fn batch_size() -> usize {
@@ -148,34 +189,5 @@ where
 
     fn storage(&mut self) -> &mut Self::P {
         &mut self.profile
-    }
-
-    fn apply(&mut self, updates: Batch<Self::F>) {
-        self.storage().absorb::<Self::R, Self::W>(&updates);
-    }
-
-    /// One world per batch: its trees share the encoder that tags them.
-    fn step(&mut self) {
-        let world = self.foe().sample(&mut rand::rng());
-        self.encoder_mut().with_world(world);
-        self.apply(self.batch());
-        self.profile().metrics().into_iter().for_each(Metrics::inc_epoch);
-        self.advance();
-    }
-}
-
-impl<const W: usize, const L: usize, N> Harvest for SubGameSolver<'_, W, L, N>
-where
-    N: Redeal + DepthSampler<L, Blueprint: Clock> + Sync,
-    N::Blueprint: Sync,
-{
-    type Base = InfoOf<N>;
-
-    /// The mean over the worlds, each of which learned the decision alone.
-    fn harvest(&self, base: InfoOf<N>) -> Harvested<EdgeOf<N>> {
-        World::all::<W>()
-            .map(|world| base.game::<L>().world(world))
-            .flat_map(|info| self.reap(info))
-            .collect()
     }
 }

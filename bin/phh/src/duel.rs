@@ -7,12 +7,12 @@
 //! Read `delta` against `t`.
 
 use crate::CliError;
-use crate::minds::Minds;
+use crate::mind::Mind;
 use crate::render::Table;
-use kicker::Retrospect;
+use parlor::Agent;
 use phh::Ledger;
 use phh::Record;
-use pokerkit::Variant;
+use pokerkit::Bot;
 use std::io::Write;
 
 /// Runouts sampled per decision when the log left the board short.
@@ -28,9 +28,10 @@ const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
-    /// Bot to score: `base`, `dirac`, `depth+world`, or `depth+world+dirac`.
-    #[arg(long, default_value = "base")]
-    pub variant: String,
+    /// Bot to score. One that searches solves at every rollout decision, seconds each, so pair it
+    /// with a small `--limit`.
+    #[arg(long, default_value_t = Bot::new(false, false))]
+    pub bot: Bot,
 
     /// Restrict to one player's decisions, e.g. `Pluribus`.
     #[arg(long)]
@@ -48,27 +49,20 @@ pub struct Args {
     #[arg(long, default_value_t = SEED)]
     pub seed: u64,
 
-    /// Consult the subgame solver at every rollout decision instead of the
-    /// blueprint. Seconds per lookup — pair it with a small `--limit`.
-    #[arg(long)]
-    pub solve: bool,
-
     /// Score only the first N decisions.
     #[arg(long)]
     pub limit: Option<usize>,
 
     /// Score a running backend over HTTP instead of hydrating from `$DB_URL`.
     /// Slower per lookup but needs no credentials — see [`crate::remote`]. The
-    /// deployment serves whichever blueprint it was started with, so `--variant`
-    /// here selects the *solver* route rather than a local brain, and `--solve`
-    /// is implied by any variant that has one.
+    /// deployment serves whichever blueprint it was started with.
     #[arg(long)]
     pub api: Option<String>,
 }
 
 impl Args {
-    fn variant(&self) -> &str {
-        &self.variant
+    fn bot(&self) -> Bot {
+        self.bot
     }
 
     fn player(&self) -> Option<&str> {
@@ -85,10 +79,6 @@ impl Args {
 
     fn seed(&self) -> u64 {
         self.seed
-    }
-
-    fn solve(&self) -> bool {
-        self.solve
     }
 
     fn limit(&self) -> Option<usize> {
@@ -116,15 +106,12 @@ impl Args {
         Ok(())
     }
 
-    /// The in-memory path: hydrate the blueprint once, then roll out serially. Every
-    /// lookup is a map read, so there is nothing for concurrency to hide.
+    /// The in-memory path: hydrate the blueprint once, then roll out serially. A lookup is a map
+    /// read, and a solve already takes every core, so there is nothing for concurrency to hide.
     async fn local(spots: &[phh::Spot], args: &Args) -> Result<Ledger, CliError> {
-        let variant = Variant::parse(args.variant()).ok_or(CliError::Variant)?;
         writeln!(std::io::stderr().lock(), "hydrating the blueprint ...")?;
-        let oracle = Minds::from((variant, args.solve()))
-            .active()
-            .await
-            .ok_or(CliError::Fish)?;
+        let model = parlor::Players::hydrate_blueprint(daybook::Pool::db().await).await;
+        let oracle = Mind::from(Agent::new(args.bot(), model));
         Ok(spots
             .iter()
             .filter_map(|spot| {
@@ -135,17 +122,12 @@ impl Args {
 
     /// The over-the-wire path: memoize and fan out across spots, because the wall
     /// clock is round trips.
-    ///
-    /// `--variant` picks the route. `base` is a blueprint lookup; every other cell
-    /// runs a CFR re-solve on the backend at roughly a second apiece, so pair those
-    /// with a small `--limit` unless you mean to occupy the deployment for hours.
     fn remote(api: &str, spots: &[phh::Spot], args: &Args) -> Result<Ledger, CliError> {
-        let variant = Variant::parse(args.variant()).ok_or(CliError::Variant)?;
-        let route = crate::remote::Remote::endpoint(variant).ok_or(CliError::Fish)?;
-        let oracle = crate::remote::Remote::new(api, route);
+        let oracle = crate::remote::Remote::new(api, args.bot());
         writeln!(
             std::io::stderr().lock(),
-            "route /strategy/{route}{}",
+            "route /strategy/{}{}",
+            oracle.route(),
             if oracle.solves() { " — a CFR re-solve per lookup" } else { "" }
         )?;
         let ledger = crate::remote::Remote::ledger(&oracle, spots, args.worlds(), args.seed());
@@ -163,7 +145,7 @@ impl Args {
         writeln!(
             out,
             "## Decision value — {who} vs `{}` ({} of {} spots scored, {} rollouts)\n",
-            args.variant(),
+            args.bot(),
             Table::commas(all.n()),
             Table::commas(attempted),
             Table::commas(all.worlds()),

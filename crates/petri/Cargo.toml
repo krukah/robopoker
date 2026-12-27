@@ -15,7 +15,6 @@ test       = false
 doctest    = false
 
 [dependencies]
-pokerkit     = { workspace = true, features = ["client"] }
 monge        = { workspace = true }
 mccfr        = { version = "3.0", path = "../mccfr", default-features = false }
 neural       = { package = "robopoker-neural", version = "3.0", path = "../neural", default-features = false }

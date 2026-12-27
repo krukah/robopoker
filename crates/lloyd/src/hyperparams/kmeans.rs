@@ -16,10 +16,9 @@ pub struct KmeansHyperParams {
 
 impl KmeansHyperParams {
     pub const DEFAULT: Self = Self {
-        flop_iterations: 32, // was 20
-        turn_iterations: 32, // was 24
-        // 0.0 disables early termination — pick a real value once drift
-        // values from a real run are visible in Grafana.
+        flop_iterations: 32,
+        turn_iterations: 32,
+        // 0.0 disables early termination
         drift_threshold: 0.0,
     };
 

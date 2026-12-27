@@ -25,3 +25,15 @@ fn pair_abstractions_roundtrip() {
     assert_eq!(a, ra);
     assert_eq!(b, rb);
 }
+
+/// The river's distance is the difference in equity, so it leaves the table to the other streets.
+#[test]
+fn the_river_has_no_distances_to_save() {
+    assert_eq!(
+        Artifacts::from(Lookup::from(std::collections::BTreeMap::new()))
+            .metric()
+            .into_iter()
+            .count(),
+        0
+    );
+}

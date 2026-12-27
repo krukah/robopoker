@@ -12,18 +12,19 @@ pub trait Grower: CfrSpec {
 
     fn profile(&self) -> &Self::P;
 
-    fn root(&self) -> GameOf<Self> {
-        <GameOf<Self>>::root()
-    }
+    /// Where tree `id` starts: a fresh deal for each.
+    fn root(&self, id: usize) -> GameOf<Self>;
 
-    /// `id` is the tree's batch-local identifier (see [`Tree::new`]), so trees within a batch
-    /// get distinct, deterministic ids.
+    /// `id` tells this tree's random draws from every other's (see [`Tree::new`]).
     fn tree(&self, id: usize) -> Tree<Self::F> {
-        TreeBuilder::<_, _, Self::S>::new(self.encoder(), self.profile(), self.root(), id).build()
+        TreeBuilder::<_, _, Self::S>::new(self.encoder(), self.profile(), self.root(id), id).build()
     }
 
     /// Exploitability over a fully-expanded tree, delegated to the Profile.
-    fn exploitability(&self) -> crate::units::Utility {
+    fn exploitability(&self) -> crate::units::Utility
+    where
+        GameOf<Self>: Rooted,
+    {
         self.profile().exploitability(
             TreeBuilder::<_, _, VanillaSampling>::new(
                 self.encoder(),
@@ -40,7 +41,10 @@ pub trait Grower: CfrSpec {
     /// `exploitability_root()` deals fresh each call, so the mean converges to
     /// true expected exploitability at O(1/√n). It is an *upper* bound: per-deal
     /// best response is less constrained than per-infoset (Jensen's inequality).
-    fn mxploitability(&self, n: usize) -> crate::units::Utility {
+    fn mxploitability(&self, n: usize) -> crate::units::Utility
+    where
+        GameOf<Self>: Rooted,
+    {
         (0..n).map(|_| self.exploitability()).sum::<crate::units::Utility>() / n as crate::units::Utility
     }
 }

@@ -6,7 +6,7 @@
 use pokerkit::*;
 
 /// Big-blind-relative axis. Used for preflop opening spots, where the
-/// canonical lattice is `Size::BBs(_)`.
+/// canonical lattice is `Edge::Open(_)`.
 pub struct BB;
 
 impl Axis for BB {}
