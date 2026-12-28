@@ -9,8 +9,10 @@ use std::hash::{Hash, Hasher};
 // Caches `OT_ε(h, h)`: correct only while the three invariants in README.md
 // ("Self-cost cache") hold, else it serves stale values.
 const SELF_COST_CACHE_LIMIT: usize = 1 << 18;
+
 thread_local! {
     pub(super) static SELF_COST_CACHE: RefCell<HashMap<u64, Energy>> = RefCell::new(HashMap::new());
+    static SCRATCH: RefCell<Scratch> = const { RefCell::new(Scratch::empty()) };
 }
 
 /// Entropic optimal transport via Sinkhorn iteration: EMD (Wasserstein-1) between two
@@ -30,6 +32,8 @@ pub struct Sinkhorn<'emd> {
     lhs: Potential,
     /// RHS potential (dual variable).
     rhs: Potential,
+    /// Transport cost cached by `minimize()` to avoid re-scanning potentials in `cost()`.
+    cached_cost: Option<Energy>,
 }
 
 impl<'emd> Sinkhorn<'emd> {
@@ -61,13 +65,56 @@ impl<'emd> Sinkhorn<'emd> {
         &mut self.rhs
     }
 
-    /// Runs Sinkhorn iteration until convergence.
+    fn cached_cost(&self) -> Option<Energy> {
+        self.cached_cost
+    }
+
+    fn cached_cost_mut(&mut self) -> &mut Option<Energy> {
+        &mut self.cached_cost
+    }
+
+    /// Runs Sinkhorn iteration until convergence, precomputing the Gibbs kernel
+    /// once so scaling reduces to contiguous dot products. Falls back to the
+    /// log-domain path if regularization risks `f32` underflow or loses finiteness.
     fn sinkhorn(&mut self) {
+        let solved = SCRATCH.with_borrow_mut(|scratch| self.sinkhorn_kernel(scratch));
+        if !solved {
+            self.sinkhorn_log_domain();
+        }
+    }
+
+    /// Log-domain Sinkhorn fallback for extreme regularization scales.
+    pub(super) fn sinkhorn_log_domain(&mut self) {
+        *self.cached_cost_mut() = None;
+        *self.phi_mut() = Potential::uniform(self.mu());
+        *self.psi_mut() = Potential::uniform(self.nu());
         for _ in 0..Self::iterations() {
             if self.relax() < Self::tolerance() {
                 break;
             }
         }
+    }
+
+    /// Linear-domain Sinkhorn scaling over the compact support using precomputed `K` and `K^T`.
+    fn sinkhorn_kernel(&mut self, scratch: &mut Scratch) -> bool {
+        if !scratch.prepare(self.mu(), self.nu(), self.metric(), Self::temperature()) {
+            return false;
+        }
+        if scratch.is_empty() {
+            *self.cached_cost_mut() = Some(0.0);
+            return true;
+        }
+        if !scratch.solve(Self::iterations(), Self::tolerance()) {
+            return false;
+        }
+        let cost = scratch.cost();
+        if !cost.is_finite() {
+            return false;
+        }
+        scratch.write_lhs(self.phi_mut());
+        scratch.write_rhs(self.psi_mut());
+        *self.cached_cost_mut() = Some(cost);
+        true
     }
 
     fn relax(&mut self) -> Energy {
@@ -201,6 +248,10 @@ impl Coupling for Sinkhorn<'_> {
     }
 
     fn cost(&self) -> Energy {
+        if let Some(cost) = self.cached_cost() {
+            debug_assert!(cost.is_finite());
+            return cost;
+        }
         self.phi()
             .support()
             .flat_map(|x| self.psi().support().map(move |y| (x, y)))
@@ -218,6 +269,7 @@ impl<'emd> From<(&'emd Histogram, &'emd Histogram, &'emd Metric)> for Sinkhorn<'
             nu,
             lhs: Potential::uniform(mu),
             rhs: Potential::uniform(nu),
+            cached_cost: None,
         }
     }
 }
